@@ -2,6 +2,8 @@
 
 > 이 레포의 결정 이력(보류·기각·번복) — 규약은 karina 하니스 `skills/REPO-DECISIONS.md`. 최신이 위. 옛 이력은 `docs/decisions-archive.md`.
 
+- [2026-11-29] Karina reflect ccb4d5d6 하니스 수정 6건(v3.73.0 — 채택 6) — 기각: 역슬래시 처방이 없는 도구를 권하는 문제에 `screen-verifier` tools 에 Write 를 더하는 안 — 「레포 파일을 쓰지 않는다」 에이전트에 쓰기 도구를 주면 그 경계가 문면으로만 남아, `agent_id` 입력에 `chr(92)` 갈래를 싣는 hook 문면으로 고쳤다 · 처방 `$(printf '\134')` — 따옴표 heredoc·작은따옴표 `python -c` 안에서 치환되지 않는다(계획 리뷰 MAJOR)
+  - 범위 밖: 대장 「chain-plan 코디네이터 검증 명령을 `run-verify.py` 밖에서 띄우면 경고」 — 체인 코디네이터 hook 축이라 implement 루프의 시한 규칙과 따로 둔다 · 대장 「grep 정규식의 역슬래시 경고 줄이기」 — 경고 조건 축(사용자 보류 유지)
 - [2026-11-28] Karina reflect 5eab2c76 하니스 수정 5건(v3.72.0 — 채택 4) — 번복: 새 주석 편집 게이트의 새 파일 Write 첫 시도 차단(2026-11-03) → 경고로 내리고 커밋 게이트가 막는다. 막힌 새 파일을 모델이 통째 다시 써 차단 4회·재작성 4회(사용자 답 「새 파일 Write 만 경고」 — 기존 파일 Write·Edit 는 차단 유지)
   - 범위 밖: screen-verifier tools 에 Monitor 추가 — 요구의 다른 안 「상한 있는 Bash until 루프」 가 3.71.1(aa933476)에 이미 있다 · 다른 hook 경고의 세션 디듑 — 요구가 screen-verifier 경고만 지목했다
   - 기각: 원본 이탈 판정 근거 없음을 완료 커밋에서 차단하는 안 — 비안전 차단 신설은 사용자 지시가 필요해 경고 사본으로 둔다
