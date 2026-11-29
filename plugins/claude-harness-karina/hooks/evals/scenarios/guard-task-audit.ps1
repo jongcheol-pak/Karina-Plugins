@@ -325,6 +325,14 @@ try {
     ($teOrigin + @('- 판정: T1 원본 목록 대신 표를 썼다 — 더 단순 — 근거: 없음 — 틀리면: 재작업')) | Set-Content -LiteralPath $tePlan -Encoding UTF8
     $r = Invoke-TaCase (New-TaCommitCmd $taTitle $teOk)
     Assert-Case -Name 'task-evidence: 원본 줄 task 의 근거 없는 「대신」 판정 줄은 경고 (TE-origin)' -R $r -ExpectExit 0 -ExpectContains '원본 이탈 판정 줄 근거 없음'
+    Assert-Case -Name 'task-evidence: 원본 이탈 항목은 plan.md 근거 칸 수정을 처방한다 (TE-origin-fix)' -R $r -ExpectExit 0 -ExpectContains '보충 커밋 본문은 읽지 않는다'
+    Assert-Case -Name 'task-evidence: 원본 이탈 항목뿐이면 보충 커밋을 권하지 않는다 (TE-origin-noamend)' -R $r -ExpectExit 0 -ExpectNotContains '--allow-empty'
+    Assert-Case -Name 'task-evidence: 원본 이탈 항목뿐이어도 비차단 고지는 남긴다 (TE-origin-notice)' -R $r -ExpectExit 0 -ExpectContains '커밋을 막지 않습니다'
+    $teOriginAcc = @($teOrigin | ForEach-Object { if ($_ -like '- **원본**:*') { $_; '- **Acceptance**: `a · b` 참 (착수 0 · 기대 1) · 둘째 기준' } else { $_ } })
+    ($teOriginAcc + @('- 판정: T1 원본 목록 대신 표를 썼다 — 더 단순 — 근거: 없음 — 틀리면: 재작업')) | Set-Content -LiteralPath $tePlan -Encoding UTF8
+    $r = Invoke-TaCase (New-TaCommitCmd $taTitle ($teOk + "`n" + 'Acceptance: 첫째 — 참'))
+    Assert-Case -Name 'task-evidence: 다른 항목과 섞이면 보충 커밋 처방을 유지한다 (TE-origin-mixed)' -R $r -ExpectExit 0 -ExpectContains '--allow-empty'
+    ($teOrigin + @('- 판정: T1 원본 목록 대신 표를 썼다 — 더 단순 — 근거: 없음 — 틀리면: 재작업')) | Set-Content -LiteralPath $tePlan -Encoding UTF8
     & git -C $taRoot -c user.email=t@t -c user.name=t commit -q --allow-empty -m $taTitle -m $teOk 2>$null
     $teCp = (& pwsh -NoProfile -File $teCheck $tePlan -Base $teBase 2>&1) -join ' '; $teCpCode = $LASTEXITCODE
     Assert-Case -Name 'task-evidence: 같은 plan 을 check-plan -Base 도 origin-unjustified T1 로 낸다 (사본 정합)' -R @{ code = $teCpCode; out = "cp=$teCp" } -ExpectExit 1 -ExpectContains 'origin-unjustified T1'

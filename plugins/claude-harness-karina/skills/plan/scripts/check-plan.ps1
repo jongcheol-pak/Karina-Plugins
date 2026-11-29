@@ -89,6 +89,7 @@
 #   origin-unjustified T<N>      task 단위가 아니라 「## Progress Log」 줄 단위 — 「- 판정:」·「- 판정(정정):」 줄 중 콜론 뒤 첫 낱말이 T<N>(T<N>-<M> 포함)이고
 #                                그 task 블록에 「- **원본**:」 줄이 있으며 줄에 「대신」·「옮기지 않음」·「빼」·「뺀」·「생략」·「제외」 가 든 것의 근거 칸(「— 근거:」 뒤 「— 틀리면:」 앞까지)에
 #                                「ask 답」·「사용자 답」·「→ <출력>」 이 없거나 근거 칸이 없음(줄 번호는 그 판정 줄 · [x] 여부와 무관 — implement/references/code-style.md「원본을 옮길 때」)
+#                                닫는 법은 보충 커밋이 아니다 — plan.md 그 판정 줄의 근거 칸을 고치고 대조를 다시 돈다(이 검사는 커밋 본문을 읽지 않는다)
 #   acceptance-evidence·no-red-evidence·no-screen-verdict·origin-unjustified 판정의 사본이 scripts/guard-task-audit.ps1 의 Get-TaskEvidenceLines 에 있다 —
 #                                한쪽을 고치면 다른 쪽도 고친다(골든 guard-task-audit 의 「사본 정합」 케이스가 대조한다)
 #   no-goal-measure G<N>         task 단위가 아니라 「## Goal」 표의 G<N> 행 단위 — BASE..HEAD 커밋 본문(제목 무관)과 「## Progress Log」 어디에도
