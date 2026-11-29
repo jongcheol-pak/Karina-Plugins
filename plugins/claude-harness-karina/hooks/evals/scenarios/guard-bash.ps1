@@ -743,6 +743,20 @@ $r = Invoke-SvCase $bwRepo ('& "' + $bwRepo + '\.claude\skills\verify-app\helper
 Assert-Case -Name "screen-verifier: 역슬래시 절대 경로의 & 호출도 경고" -R $r -ExpectExit 0 -ExpectContains $svMark
 $r = Invoke-SvCase $bwRepo 'cd x; bash .claude/skills/verify-app/run.sh'
 Assert-Case -Name "screen-verifier: 앞 세그먼트 뒤의 bash 실행도 경고" -R $r -ExpectExit 0 -ExpectContains $svMark
+function Invoke-BsAgentCase([string]$Command, [string]$AgentId = '') {
+    $o = @{ session_id = 'bs-agent'; tool_name = 'Bash'; cwd = $bwRepo; tool_input = @{ command = $Command } }
+    if ($AgentId) { $o.agent_id = $AgentId }
+    return Invoke-Hook 'guard-bash.ps1' ($o | ConvertTo-Json -Compress)
+}
+$bsHeredoc = "python - <<'PY'`n" + 'x = ''C:\\''' + "`nprint(x)`nPY"
+$r = Invoke-BsAgentCase $bsHeredoc 'agent-sv1'
+Assert-Case -Name "bash-backslash: 서브에이전트의 heredoc 차단은 Write 없이 쓸 수 있는 chr(92) 갈래를 싣는다" -R $r -ExpectExit 2 -ExpectContains 'chr(92)'
+$r = Invoke-BsAgentCase 'grep -n ''a\\b'' x.txt' 'agent-sv1'
+Assert-Case -Name "bash-backslash: 서브에이전트의 작은따옴표 경고도 chr(92) 갈래를 싣는다" -R $r -ExpectExit 0 -ExpectContains 'chr(92)'
+$r = Invoke-BsAgentCase $bsHeredoc
+Assert-Case -Name "bash-backslash: 메인 입력의 heredoc 차단에는 서브에이전트 갈래가 없다 (음성)" -R $r -ExpectExit 2 -ExpectNotContains 'chr(92)'
+$r = Invoke-BsAgentCase ("python - <<'PY'`n" + 'x = ''C:'' + chr(92)' + "`nprint(x)`nPY") 'agent-sv1'
+Assert-Case -Name "bash-backslash: 처방대로 chr(92) 로 고친 heredoc 은 차단·경고 없음 (음성)" -R $r -ExpectExit 0 -ExpectNotContains '역슬래시'
 $r = Invoke-SvCase $bwRepo 'S=.claude/skills/verify-app/helpers; pwsh -NoProfile -File $S/launch.ps1 -Fresh'
 Assert-Case -Name "screen-verifier: 같은 명령의 변수 대입으로 넘긴 스킬 경로 실행도 경고" -R $r -ExpectExit 0 -ExpectContains $svMark
 $r = Invoke-SvCase $bwRepo 'S=".claude/skills/verify-app/helpers" && bash "${S}/run.sh"'

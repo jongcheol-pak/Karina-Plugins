@@ -333,6 +333,8 @@ dot-source 는 다섯 남아 있다 — 커밋 시점 검사인 `guard-commit-se
 
 **차단 메시지는 명령이 `git commit` 이면 「Write 로 메시지 파일을 만들어 `git commit -F <파일>`」 한 줄을 더 낸다(2026-11-20)** — 14일 로그의 이 차단 41건 중 3건이 커밋 heredoc 이었고, 종전 안내(「python <파일> 로 실행」)는 커밋 본문에는 맞지 않았다.
 
+**입력에 `agent_id` 가 실리면(서브에이전트) heredoc·`python -c` 차단과 경고에 「경로는 `/` 로 쓰고, python 안의 역슬래시 글자는 `chr(92)` 로」 한 줄을 더 낸다(2026-11-29 · reflect ccb4d5d6)** — 처방의 Write·PowerShell 도구가 `screen-verifier`(tools: Bash, Read, Glob, Grep, Skill) 같은 에이전트에 없어, Karina plan 4 검증 에이전트 둘이 차단 뒤 Write 를 불러 「No such tool available: Write」 를 2회 받았다. `$(printf '\134')` 는 따옴표 heredoc·작은따옴표 `python -c` 안에서 치환되지 않아(차단이 걸리는 두 자리) 쓰지 않는다. 쓰기형 `sed`·`perl` 차단에는 싣지 않는다 — 파일을 고치지 않는 검증 에이전트가 갈 자리가 아니다. `agent_type` 은 `--agent` 메인 세션에도 실려 거름 필드로 쓰지 않는다(`reply-language-rationale.md`).
+
 ## §22 block-python-newcode: python·셸 명령(sed·printf·echo·cat·tee)으로 소스 파일에 새 코드·주석을 쓰는 명령 차단
 
 **왜 막는가.** 새 주석 편집 게이트(`comment-gate-rationale.md`)는 Edit·Write 에만 닿는다 — python 스크립트가 소스 파일을 직접 쓰면 그 게이트를 거치지 않는다. 2026-11-11~12 Karina 체인(plan 4~11) 워커는 `src/*.rs` 에 쓰는 python 명령을 476회 냈고, 그중 새 항목(그 시각 직전 커밋에 없던 `fn`·`struct`·`const` 이름)을 넣은 것이 174회, 본문에 `///` 가 든 것이 92회였다. 커밋 게이트 차단 24회 중 16회가 이 경로로 들어온 주석이었다. 규칙(`skills/implement/references/code-style.md`「새 코드·주석 줄」 — 새 코드·주석은 Edit·Write)이 문면으로 있었는데도 났다. 사용자 지시(2026-11-13 「차단으로 올림」)로 비안전 차단을 들였다(`docs/harness-conventions.md` 「안전 임계 hook 의 차단 동작 변경」 ⑤).
