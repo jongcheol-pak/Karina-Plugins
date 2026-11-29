@@ -183,7 +183,7 @@ function Get-TaskEvidenceLines([string]$AgentsPath, [string]$TaskId, [string]$Me
             if ($l -match '^##\s') { $inProg = $l -match '^##\s+Progress Log'; continue }
             if ($inProg) { [string]$l }
         })
-        $originBare = @($prog | Where-Object { $_ -match ('^- 판정(?:\([^)]*\))?:\s*T' + $TaskId + '(?:-\d+)?(?!\d)') -and $_ -match '대신|옮기지 않음' } | Where-Object {
+        $originBare = @($prog | Where-Object { $_ -match ('^- 판정(?:\([^)]*\))?:\s*T' + $TaskId + '(?:-\d+)?(?!\d)') -and $_ -match '대신|옮기지 않음|빼|뺀|생략|제외' } | Where-Object {
             $basis = if ($_.Contains('— 근거:')) { ($_.Substring($_.IndexOf('— 근거:') + 5) -split '— 틀리면:', 2)[0] } else { '' }
             $basis -notmatch 'ask 답|사용자 답|→\s*\S'
         })
@@ -227,7 +227,7 @@ function Get-TaskEvidenceLines([string]$AgentsPath, [string]$TaskId, [string]$Me
         $out += "  - 화면 판정 줄 없음 — ``- **화면**:`` 줄이 있는 task 다. 본문에 ``화면: HEAD 참|거짓 — <스크린샷>`` 또는 ``화면: 미촬영(HUMAN-VERIFY) · 사유 <…> · 시도 <…>`` 줄을 둔다$seen"
     }
     if ($originBare.Count) {
-        $out += "  - 원본 이탈 판정 줄 근거 없음 $($originBare.Count)줄 — ``- **원본**:`` 줄 task 의 「대신」·「옮기지 않음」 판정 줄은 근거 칸에 ``<명령> → <출력 요지>``·``사용자 답``·``ask 답 <id>`` 를 싣는다(skills/implement/references/code-style.md「원본을 옮길 때」): ``$(([string]$originBare[0]).Trim())``"
+        $out += "  - 원본 이탈 판정 줄 근거 없음 $($originBare.Count)줄 — ``- **원본**:`` 줄 task 의 「대신」·「옮기지 않음」·「빼」·「생략」·「제외」 꼴 판정 줄은 근거 칸에 ``<명령> → <출력 요지>``·``사용자 답``·``ask 답 <id>`` 를 싣는다(skills/implement/references/code-style.md「원본을 옮길 때」): ``$(([string]$originBare[0]).Trim())``"
     }
     $verify = @(Get-Content -LiteralPath $AgentsPath -Encoding UTF8 -ErrorAction SilentlyContinue | Where-Object { $_ -match '^\s*-\s*\*\*Verify \(앱 조작\)\*\*\s*:\s*(.*)$' } | Select-Object -First 1)
     $verifyOn = $verify.Count -and ($verify[0] -replace '^\s*-\s*\*\*Verify \(앱 조작\)\*\*\s*:\s*', '') -notmatch '^\W*없음'

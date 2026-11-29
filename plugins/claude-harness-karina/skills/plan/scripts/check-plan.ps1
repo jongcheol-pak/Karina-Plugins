@@ -87,7 +87,7 @@
 #                                「image-diff: ERROR」 로 시작하면(조작은 성공) 시도 칸 없이 note
 #                                (판정 사본: scripts/guard-task-audit.ps1 Get-TaskEvidenceLines)
 #   origin-unjustified T<N>      task 단위가 아니라 「## Progress Log」 줄 단위 — 「- 판정:」·「- 판정(정정):」 줄 중 콜론 뒤 첫 낱말이 T<N>(T<N>-<M> 포함)이고
-#                                그 task 블록에 「- **원본**:」 줄이 있으며 줄에 「대신」·「옮기지 않음」 이 든 것의 근거 칸(「— 근거:」 뒤 「— 틀리면:」 앞까지)에
+#                                그 task 블록에 「- **원본**:」 줄이 있으며 줄에 「대신」·「옮기지 않음」·「빼」·「뺀」·「생략」·「제외」 가 든 것의 근거 칸(「— 근거:」 뒤 「— 틀리면:」 앞까지)에
 #                                「ask 답」·「사용자 답」·「→ <출력>」 이 없거나 근거 칸이 없음(줄 번호는 그 판정 줄 · [x] 여부와 무관 — implement/references/code-style.md「원본을 옮길 때」)
 #   acceptance-evidence·no-red-evidence·no-screen-verdict·origin-unjustified 판정의 사본이 scripts/guard-task-audit.ps1 의 Get-TaskEvidenceLines 에 있다 —
 #                                한쪽을 고치면 다른 쪽도 고친다(골든 guard-task-audit 의 「사본 정합」 케이스가 대조한다)
@@ -331,7 +331,7 @@ if ($Base) {
     $originTasks = @($taskBlocks | Where-Object { @($_.Lines | Where-Object { Test-Prefix $_.Text $originLabel }).Count } | ForEach-Object { $_.Id })
     if ($originTasks.Count) {
         $judgeRx = '^- ' + (Get-Text @(0xD310, 0xC815)) + '(?:\([^)]*\))?:\s*T(\d+)(?:-\d+)?(?!\d)'    # - 판정: · - 판정(정정):
-        $departRx = (Get-Text @(0xB300, 0xC2E0)) + '|' + (Get-Text @(0xC62E, 0xAE30, 0xC9C0, 0x20, 0xC54A, 0xC74C))    # 대신 | 옮기지 않음
+        $departRx = ((@(0xB300, 0xC2E0), @(0xC62E, 0xAE30, 0xC9C0, 0x20, 0xC54A, 0xC74C), @(0xBE7C), @(0xBE80), @(0xC0DD, 0xB7B5), @(0xC81C, 0xC678)) | ForEach-Object { Get-Text $_ }) -join '|'    # 대신 | 옮기지 않음 | 빼 | 뺀 | 생략 | 제외
         $basisHead = [char]0x2014 + ' ' + (Get-Text @(0xADFC, 0xAC70)) + ':'    # — 근거:
         $wrongHead = [char]0x2014 + ' ' + (Get-Text @(0xD2C0, 0xB9AC, 0xBA74)) + ':'    # — 틀리면:
         $basisOkRx = 'ask ' + (Get-Text @(0xB2F5)) + '|' + (Get-Text @(0xC0AC, 0xC6A9, 0xC790, 0x20, 0xB2F5)) + '|' + [char]0x2192 + '\s*\S'    # ask 답 | 사용자 답 | → <출력>

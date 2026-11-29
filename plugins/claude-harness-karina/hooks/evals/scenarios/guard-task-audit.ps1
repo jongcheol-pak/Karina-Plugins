@@ -336,6 +336,11 @@ try {
     (($teOrigin | Where-Object { $_ -notlike '- **원본**:*' }) + @('- 판정: T1 원본 목록 대신 표를 썼다 — 더 단순 — 근거: 없음 — 틀리면: 재작업')) | Set-Content -LiteralPath $tePlan -Encoding UTF8
     $r = Invoke-TaCase (New-TaCommitCmd $taTitle $teOk)
     Assert-Case -Name 'task-evidence: 원본 줄이 없는 task 의 「대신」 판정 줄은 재지 않는다 (TE-origin-none)' -R $r -ExpectExit 0 -ExpectSilent $true
+    ($teOrigin + @('- 판정: T1 원본의 수 꼬리는 빼고 잰다 — 근거: `ActivityItem` 필드 — 틀리면: 재작업')) | Set-Content -LiteralPath $tePlan -Encoding UTF8
+    $r = Invoke-TaCase (New-TaCommitCmd $taTitle $teOk)
+    Assert-Case -Name 'task-evidence: 원본 줄 task 의 근거 없는 「빼고」 판정 줄도 경고 (TE-origin-omit)' -R $r -ExpectExit 0 -ExpectContains '원본 이탈 판정 줄 근거 없음'
+    $teCp = (& pwsh -NoProfile -File $teCheck $tePlan -Base $teBase 2>&1) -join ' '; $teCpCode = $LASTEXITCODE
+    Assert-Case -Name 'task-evidence: 같은 plan 을 check-plan -Base 도 origin-unjustified T1 로 낸다 (사본 정합 · 빼고)' -R @{ code = $teCpCode; out = "cp=$teCp" } -ExpectExit 1 -ExpectContains 'origin-unjustified T1'
     ($teOrigin + @('```text', '- 판정: T1 원본 목록 대신 표를 썼다 — 더 단순 — 근거: 없음 — 틀리면: 재작업', '```')) | Set-Content -LiteralPath $tePlan -Encoding UTF8
     $r = Invoke-TaCase (New-TaCommitCmd $taTitle $teOk)
     Assert-Case -Name 'task-evidence: 코드 펜스 안의 예시 판정 줄은 재지 않는다 (TE-origin-fence)' -R $r -ExpectExit 0 -ExpectSilent $true

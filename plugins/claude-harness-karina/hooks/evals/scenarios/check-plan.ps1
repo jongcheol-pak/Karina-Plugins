@@ -482,6 +482,14 @@ $r = Invoke-CheckEvidence ($cpDone + "`n## Progress Log`n`n" + $cpNoBasis + "`n"
 Assert-Case -Name "check-plan 원본: 원본 줄이 없는 task 의 판정 줄은 재지 않는다 (CO-none)" -R $r -ExpectExit 0 -ExpectNotContains 'origin-unjustified'
 $r = Invoke-CheckEvidence ($cpOrigin + "- 판정(정정): D1 원본 목록 대신 표 — 더 단순 — 근거: 없음`n- 판정: T1 읽기 순서를 정한다 — 근거: 없음 — 틀리면: 재작업`n") $ev.dir $ev.base
 Assert-Case -Name "check-plan 원본: T 가 아닌 지목과 이탈 낱말 없는 판정 줄은 재지 않는다 (CO-scope)" -R $r -ExpectExit 0 -ExpectNotContains 'origin-unjustified'
+$r = Invoke-CheckEvidence ($cpOrigin + "- 판정: T1 원본의 수 꼬리는 빼고 잰다 — 근거: ``ActivityItem`` 필드 — 틀리면: 재작업`n") $ev.dir $ev.base
+Assert-Case -Name "check-plan 원본: 「빼고」 판정 줄의 필드 근거는 근거가 아니다 (CO-omit)" -R $r -ExpectExit 1 -ExpectContains 'origin-unjustified T1'
+$r = Invoke-CheckEvidence ($cpOrigin + "- 판정: T1 원본 툴팁은 생략 — 근거: 없음`n") $ev.dir $ev.base
+Assert-Case -Name "check-plan 원본: 「생략」 판정 줄도 잡는다 (CO-omit-skip)" -R $r -ExpectExit 1 -ExpectContains 'origin-unjustified T1'
+$r = Invoke-CheckEvidence ($cpOrigin + "- 판정: T1 원본 정렬 옵션 제외 — 근거: 없음`n") $ev.dir $ev.base
+Assert-Case -Name "check-plan 원본: 「제외」 판정 줄도 잡는다 (CO-omit-exclude)" -R $r -ExpectExit 1 -ExpectContains 'origin-unjustified T1'
+$r = Invoke-CheckEvidence ($cpOrigin + "- 판정: T1 원본 꼬리를 뺀 목록 — 근거: ``cargo test`` → 3 passed — 틀리면: 재작업`n") $ev.dir $ev.base
+Assert-Case -Name "check-plan 원본: 「뺀」 판정 줄도 출력 근거면 통과한다 (CO-omit-basis)" -R $r -ExpectExit 0 -ExpectNotContains 'origin-unjustified'
 
 $ev = New-EvidenceRepo @()
 [System.IO.File]::WriteAllText((Join-Path $ev.dir 'AGENTS.md'), "# AGENTS.md`n`n- **Plan check**: ``exit 3```n", (New-Object System.Text.UTF8Encoding($false)))
