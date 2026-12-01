@@ -27,4 +27,5 @@ claude plugin enable karina@karina-plugins
 | `karina-browser-use` | Karina 앱 안의 브라우저 탭을 열고, 페이지를 읽고, 요소를 조작한다 | [skills/browser-use/SKILL.md](skills/browser-use/SKILL.md) |
 | `karina-computer-use` | Karina 밖의 Windows 앱 창을 접근성 트리·클릭·입력·스크린샷으로 조작한다 | [skills/computer-use/SKILL.md](skills/computer-use/SKILL.md) |
 | `karina-orchestration` | 여러 에이전트 터미널 사이의 메시지·작업 의존 관계·워커 배정을 관리한다 | [skills/orchestration/SKILL.md](skills/orchestration/SKILL.md) |
+| `karina-plugin-authoring` | Karina 플러그인을 만들고 시험하고 내보낸다 | [skills/plugin-authoring/SKILL.md](skills/plugin-authoring/SKILL.md) |
 | `karina-workspace` | Karina 가 관리하는 레포·worktree·터미널을 `karina-cli` 로 다룬다 | [skills/workspace/SKILL.md](skills/workspace/SKILL.md) |
