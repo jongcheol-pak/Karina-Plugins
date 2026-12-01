@@ -836,6 +836,7 @@ function Invoke-BlockPythonNewCode {
             "[HARNESS] BLOCKED: python 스크립트로 소스 파일에 새 코드·주석을 씁니다 — $($v.Target) : $($v.Line)",
             '  - 새 코드·주석은 Edit·Write 도구로 쓰세요. 쓰는 순간의 주석 게이트는 python 쓰기에 닿지 않습니다.',
             '  - 기계적 치환은 바꿀 줄과 같은 꼴의 검색 리터럴을 두거나 한 줄 리터럴로 하세요.',
+            '  - 임시 폴더 실험이면 스크립트 안 대상 리터럴을 절대 임시 경로(C:/Users/<이름>/AppData/Local/Temp/… · /tmp/…)로 적으세요 — 인자·변수로 이은 경로와 앞 cd 는 판정에 쓰지 않습니다.',
             '  - 같은 명령을 다시 내도 통과하지 않습니다. 이 판정이 틀렸으면 멈추고 사용자에게 보고하세요.')
     }
     $cmdRaw = [string]$data.tool_input.command
@@ -851,6 +852,7 @@ function Invoke-BlockPythonNewCode {
             "[HARNESS] BLOCKED: 셸 명령으로 소스 파일에 새 코드·주석을 씁니다 — $($w.Target) : $line",
             '  - 새 코드·주석은 Edit·Write 도구로 쓰세요. 쓰는 순간의 주석 게이트는 sed·printf·echo·cat·tee 쓰기에 닿지 않습니다.',
             '  - 기계적 치환은 한 줄 sed 로, 바꿀 줄과 같은 꼴의 검색 패턴을 두세요.',
+            '  - 임시 폴더 실험이면 쓰기 대상을 절대 임시 경로($TEMP/… · /tmp/…)로 적으세요 — 앞 cd 는 판정에 쓰지 않습니다.',
             '  - 같은 명령을 다시 내도 통과하지 않습니다. 이 판정이 틀렸으면 멈추고 사용자에게 보고하세요.')
     }
     return New-HookResult

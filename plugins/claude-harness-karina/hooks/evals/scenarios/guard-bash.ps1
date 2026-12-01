@@ -567,6 +567,13 @@ $pnMsg = 'python 스크립트로 소스 파일에 새 코드·주석을 씁니�
 $snMsg = '셸 명령으로 소스 파일에 새 코드·주석을 씁니다'
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "python - <<'EOF'`np='src/fixture.rs'`nt=open(p).read()`nt=t.replace('    projects: P,\n}', '    projects: P,\n    dir: PathBuf,\n}')`nopen(p,'w').write(t)`nEOF")
 Assert-Case -Name "python 새 코드: pub 없는 새 필드 줄 → 차단 (PN-field)" -R $r -ExpectExit 2 -ExpectContains $pnMsg
+Assert-Case -Name "python 새 코드: 차단 메시지가 절대 임시 경로 리터럴로 통과하는 길을 알린다 (SN-py-temp-hint)" -R $r -ExpectExit 2 -ExpectContains '절대 임시 경로'
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "python - <<'EOF'`np='/tmp/probe/fixture.rs'`nt=open(p).read()`nt=t.replace('    projects: P,\n}', '    projects: P,\n    dir: PathBuf,\n}')`nopen(p,'w').write(t)`nEOF")
+Assert-Case -Name "python 새 코드 (음성): 대상 리터럴을 절대 임시 경로로 고친 명령은 통과 (SN-py-abs-temp)" -R $r -ExpectExit 0 -ExpectNotContains $pnMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "cd `"`$TEMP/probe`" && printf 'pub fn added() {}\n' >> src/main.rs")
+Assert-Case -Name "셸 새 코드: 앞 cd 가 임시 폴더여도 상대 대상 쓰기는 차단을 유지하고 통과 길을 알린다 (SN-cd-temp)" -R $r -ExpectExit 2 -ExpectContains '절대 임시 경로'
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "printf 'pub fn added() {}\n' >> `"`$TEMP/probe/src/main.rs`"")
+Assert-Case -Name "셸 새 코드 (음성): 대상을 절대 임시 경로로 고친 명령은 통과 (SN-abs-temp)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "python - <<'EOF'`np='cfg.yaml'`nopen(p,'w').write('name: x\nport: 1\n')`nEOF")
 Assert-Case -Name "python 새 코드 (음성): yaml 키 줄은 필드로 보지 않는다 (PN-field-yaml)" -R $r -ExpectExit 0 -ExpectNotContains $pnMsg
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "sed -i '12s|    projects: P,|    projects: P,\n    dir: PathBuf,|' src/fixture.rs")
