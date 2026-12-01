@@ -486,7 +486,7 @@ function Invoke-WarnScreenVerifier {
     $sm = [regex]::Match(($verify -replace '\\', '/'), 'skills/[^/\s`"'']+')
     if (-not $sm.Success) { return New-HookResult }
     $key = $sm.Value.ToLower() + '/'
-    $hit = $false
+    $hits = New-Object System.Collections.Generic.List[string]
     $vars = @{}
     foreach ($seg in Get-TopLevelSegments (Get-HeredocSinkStripped $cmd)) {
         $toks = @([regex]::Matches(($seg -replace '^[\s(&]+', ''), '"[^"]*"|''[^'']*''|\S+') | ForEach-Object { $_.Value })
@@ -498,13 +498,14 @@ function Invoke-WarnScreenVerifier {
         foreach ($c in $cands) {
             $c = [regex]::Replace($c, '\$\{?([A-Za-z_]\w*)\}?', { param($m) if ($vars.ContainsKey($m.Groups[1].Value)) { $vars[$m.Groups[1].Value] } else { $m.Value } })
             $n = ($c -replace '\\', '/').ToLower()
-            if ($n.Contains($key) -and $n -match '\.(ps1|sh|py|cmd|bat|js)$') { $hit = $true; break }
+            if ($n.Contains($key) -and $n -match '\.(ps1|sh|py|cmd|bat|js)$') { $hits.Add([System.IO.Path]::GetFileNameWithoutExtension($n)) }
         }
-        if ($hit) { break }
     }
-    if (-not $hit) { return New-HookResult }
+    if (-not $hits.Count) { return New-HookResult }
     $seen = Join-Path $userHome ('.claude/.state/screen-verifier-warn/' + ($sid -replace '[^A-Za-z0-9._-]', '_'))
     if (Test-Path -LiteralPath $seen) {
+        $lifecycleOnly = -not @($hits | Where-Object { $_ -notin @('launch', 'doctor', 'cleanup') }).Count
+        if ($lifecycleOnly -and $cmd -notmatch '(?i)\b(computer|shot)\b') { return New-HookResult }
         $msg = '[SCREEN VERIFIER WARNING] (이 세션 반복 — 전문은 첫 경고) 검증 스킬 스크립트 직접 실행 — karina:screen-verifier 에 맡깁니다'
         return New-HookResult -Block $false -Stderr @($msg) -Context $msg
     }
@@ -515,7 +516,7 @@ function Invoke-WarnScreenVerifier {
     $msg = (@(
         "[SCREEN VERIFIER WARNING] implement 루프 중 메인 세션이 Verify (앱 조작) 검증 스킬 스크립트를 직접 실행합니다 — task 루프의 화면 조작은 karina:screen-verifier 에 맡깁니다(implement 스킬 references/screen-scenarios.md 「화면 시나리오 실행」).",
         "  - 메인이 직접 띄우면 앱 출력·스크린샷이 이 세션 컨텍스트에 쌓이고, 판정이 통과 조건과 대조되지 않습니다.",
-        "  - 시한 초과로 screen-verifier 를 쓸 수 없거나 디버깅 재현이면 그대로 진행하세요. 이 경고는 차단이 아닙니다."
+        "  - 시한 초과로 screen-verifier 를 쓸 수 없거나 디버깅 재현이면 그대로 진행하세요. 화면 조작 없이 CLI 실기용으로 앱을 띄우고 내리는 기동·점검·정리 스크립트도 그대로 진행하세요(같은 세션에서 그것만 든 호출은 다시 알리지 않습니다). 이 경고는 차단이 아닙니다."
     ) -join "`n")
     return New-HookResult -Block $false -Stderr @($msg) -Context $msg
 }
