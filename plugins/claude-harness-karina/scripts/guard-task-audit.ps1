@@ -184,7 +184,7 @@ function Get-TaskEvidenceLines([string]$AgentsPath, [string]$TaskId, [string]$Me
             if ($l -match '^##\s') { $inProg = $l -match '^##\s+Progress Log'; continue }
             if ($inProg) { [string]$l }
         })
-        $originBare = @($prog | Where-Object { $_ -match ('^- 판정(?:\([^)]*\))?:\s*(?:T' + $TaskId + '(?:-\d+)?(?!\d)|(?![A-Z]+\d))') -and $_ -match '대신|옮기지 않음|빼|뺀|생략|제외' } | Where-Object {
+        $originBare = @($prog | Where-Object { $_ -match ('^- 판정(?:\([^)]*\))?:(?>\s*)(?:T' + $TaskId + '(?:-\d+)?(?!\d)|(?![A-Z]+\d))') -and $_ -match '대신|옮기지 않음|빼|뺀|생략|제외' } | Where-Object {
             $basis = if ($_.Contains('— 근거:')) { ($_.Substring($_.IndexOf('— 근거:') + 5) -split '— 틀리면:', 2)[0] } else { '' }
             ($basis -replace '`[^`]*`', 'x') -notmatch 'ask 답|사용자 답|→\s*\S'
         })
