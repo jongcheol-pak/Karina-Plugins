@@ -1,8 +1,8 @@
 ---
 name: karina-workspace
 description: >-
-  Operate Karina-managed repos, worktrees, and terminals on Windows through
-  `karina-cli`: list and register repos,
+  Operate Karina-managed repos, worktrees, terminals, and automations on Windows
+  through `karina-cli`: list and register repos,
   create, inspect, update, and remove worktrees, start a coding agent in a new
   worktree, and list, read, wait on, send to, create, split, rename, focus, or
   close Karina terminals. Also reads app status, runs shortcut commands
@@ -16,7 +16,7 @@ description: >-
   karina-orchestration for supervised multi-agent coordination,
   karina-browser-use for Karina's browser tabs, and karina-computer-use only
   when a visible window needs GUI control.
-version: 1.3.0
+version: 1.4.0
 ---
 
 # Karina Workspace (Windows)
