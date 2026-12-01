@@ -349,6 +349,14 @@ try {
     Assert-Case -Name 'task-evidence: 원본 줄 task 의 근거 없는 「빼고」 판정 줄도 경고 (TE-origin-omit)' -R $r -ExpectExit 0 -ExpectContains '원본 이탈 판정 줄 근거 없음'
     $teCp = (& pwsh -NoProfile -File $teCheck $tePlan -Base $teBase 2>&1) -join ' '; $teCpCode = $LASTEXITCODE
     Assert-Case -Name 'task-evidence: 같은 plan 을 check-plan -Base 도 origin-unjustified T1 로 낸다 (사본 정합 · 빼고)' -R @{ code = $teCpCode; out = "cp=$teCp" } -ExpectExit 1 -ExpectContains 'origin-unjustified T1'
+    ($teOrigin + @('- 판정: 원본 출처 팝오버는 옮기지 않음 — 미리보기가 늘 빔 — 근거: src/detail.rs access_rows — 틀리면: 팝오버 추가')) | Set-Content -LiteralPath $tePlan -Encoding UTF8
+    $r = Invoke-TaCase (New-TaCommitCmd $taTitle $teOk)
+    Assert-Case -Name 'task-evidence: 작업 번호 없이 시작하는 근거 없는 원본 이탈 판정 줄도 경고 (TE-origin-untagged)' -R $r -ExpectExit 0 -ExpectContains '원본 이탈 판정 줄 근거 없음'
+    $teCp = (& pwsh -NoProfile -File $teCheck $tePlan -Base $teBase 2>&1) -join ' '; $teCpCode = $LASTEXITCODE
+    Assert-Case -Name 'task-evidence: 같은 plan 을 check-plan -Base 도 origin-unjustified untagged 로 낸다 (TE-origin-untagged-parity)' -R @{ code = $teCpCode; out = "cp=$teCp" } -ExpectExit 1 -ExpectContains 'origin-unjustified untagged'
+    ($teOrigin + @('- 판정: T1 원본 메뉴 대신 버튼 — 근거: Orca a.tsx `n === 0 → null` — 틀리면: 재작업')) | Set-Content -LiteralPath $tePlan -Encoding UTF8
+    $r = Invoke-TaCase (New-TaCommitCmd $taTitle $teOk)
+    Assert-Case -Name 'task-evidence: 근거 칸의 코드 인용 속 화살표는 출력 근거가 아니다 (TE-origin-code-arrow)' -R $r -ExpectExit 0 -ExpectContains '원본 이탈 판정 줄 근거 없음'
     ($teOrigin + @('```text', '- 판정: T1 원본 목록 대신 표를 썼다 — 더 단순 — 근거: 없음 — 틀리면: 재작업', '```')) | Set-Content -LiteralPath $tePlan -Encoding UTF8
     $r = Invoke-TaCase (New-TaCommitCmd $taTitle $teOk)
     Assert-Case -Name 'task-evidence: 코드 펜스 안의 예시 판정 줄은 재지 않는다 (TE-origin-fence)' -R $r -ExpectExit 0 -ExpectSilent $true
