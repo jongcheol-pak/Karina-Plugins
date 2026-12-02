@@ -13,7 +13,7 @@
 
 | 폴더 | 무엇을 두는가 | 이름 |
 |---|---|---|
-| `chain\` | chain-plan 대기·검증 래퍼의 잠금·상태·시도 로그, 체인 결정 파일 | 스크립트가 정한 접두(`karina-chain-wait-`·`karina-chain-verify-`) · `karina-chain-<Run id>-decisions.md` |
+| `chain\` | chain-plan 검증 래퍼의 잠금·상태·시도 로그, 체인 결정 파일 | 스크립트가 정한 접두(`karina-chain-verify-`) · `karina-chain-<Run id>-decisions.md` |
 | `plan-variants\` | plan 인터뷰·`karina:prototype` 의 화면 변형 HTML·스크린샷 | `<YYYYMMDD-HHmm>\` 아래 변형마다 파일 |
 | `verify\` | 검증 스킬(`verify-<app>`)의 증거·실행 데이터 | `<app>\<실행 id>\` |
 | `backup\` | plan.md·초안 백업, 복구 경로 없는 파일을 지우거나 덮기 전 백업 | `<원래 이름>-<레포 폴더명>-<YYYYMMDD-HHmm>.<확장자>` |
@@ -26,5 +26,5 @@
 
 - **직접 지우지 않는다.** 기한이 지난 것은 아래 두 곳이 지우고, 그 밖은 사용자가 `/karina:temp-cleanup` 으로 고른 것만 지운다.
 - **세션 시작 정리** — `scripts/session-context.ps1` 이 `plan-variants\`·`verify\`·`scratch\` 와 `chain\` 의 결정 파일을 기한(값은 그 스크립트의 표가 정본이다)이 지나면 지운다. 화면 변형·증거는 최종 보고와 체인 보고의 「확인할 것」 표가 경로를 다시 보이므로 쓴 직후에 지우지 않는다.
-- **체인 스크립트** — `wait-worker.py`·`run-verify.py` 가 시작할 때 `chain\` 의 자기 접두 파일만 기한이 지나면 지운다. `run-verify.py --stamp` 의 검증 기록(`karina-chain-verify-stamp-*.json`)도 그 접두라 함께 걷힌다.
+- **체인 스크립트** — `run-verify.py` 가 시작할 때 `chain\` 의 자기 접두 파일만 기한이 지나면 지운다. `run-verify.py --stamp` 의 검증 기록(`karina-chain-verify-stamp-*.json`)도 그 접두라 함께 걷힌다.
 - **백업 두 폴더(`backup\`·`worktree-backup\`)는 자동으로 지우지 않는다** — 원본이 사라진 뒤의 유일한 사본일 수 있다.

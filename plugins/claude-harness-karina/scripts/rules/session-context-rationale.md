@@ -220,7 +220,7 @@
 
 **대상과 기한의 정본은 `session-context.ps1` 의 `$sweepTable` 이다** — `plan-variants`(14일) · `verify\<app>\<실행 id>`(깊이 2, 14일) · `scratch`(7일) · `chain` 의 `karina-chain-*-decisions.md`(30일). 폴더 배치는 `skills/TEMP-FILES.md` 가 정한다. 화면 변형·증거는 최종 보고와 체인 보고의 「확인할 것」 표가 경로를 다시 보여 쓴 직후에 지우지 않고, 14일은 사용자 답이다(2026-10-24). 결정 파일 30일은 「plan N부터」 재개를 덮는 기간이다.
 
-**걷지 않는 것.** `backup\`·`worktree-backup\` 은 원본이 사라진 뒤의 유일한 사본일 수 있어 자동으로 지우지 않는다 — 사용자가 `/karina:temp-cleanup` 으로 고른다. `chain\` 의 `karina-chain-wait-*`·`karina-chain-verify-*` 는 `wait-worker.py`·`run-verify.py` 가 시작할 때 자기 접두만 걷는다 — 실행 중인 래퍼의 잠금을 지우면 그 래퍼가 물러나므로 그 판정은 잠금을 쓰는 쪽에 둔다.
+**걷지 않는 것.** `backup\`·`worktree-backup\` 은 원본이 사라진 뒤의 유일한 사본일 수 있어 자동으로 지우지 않는다 — 사용자가 `/karina:temp-cleanup` 으로 고른다. `chain\` 의 `karina-chain-verify-*` 는 `run-verify.py` 가 시작할 때 자기 접두만 걷는다 — 실행 중인 래퍼의 잠금을 지우면 그 래퍼가 물러나므로 그 판정은 잠금을 쓰는 쪽에 둔다.
 
 **왜 세션 시작이고 왜 출력 뒤인가.** 세션당 한 번이면 충분한 이유는 §38 과 같다. 이 hook 의 시한은 10초(`hooks/hooks.json`)이고 2026-10-24 실측 소요가 약 0.8초(pwsh 기동 포함)라, 삭제가 컨텍스트 계산을 늦추지 않게 출력 뒤에 둔다. 시한 초과 때 Claude Code 가 이미 낸 stdout 을 쓰는지는 재지 않아 근거로 쓰지 않는다 — 대신 시간 상한을 둔다.
 

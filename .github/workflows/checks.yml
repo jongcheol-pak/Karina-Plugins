@@ -96,9 +96,6 @@ jobs:
       - name: AGENTS.md 이관 골든
         run: python skills/record-project-fact/evals/run_relocation_evals.py
 
-      - name: chain-plan 대기 스크립트 골든
-        run: python skills/chain-plan/evals/run_wait_evals.py
-
       - name: chain-plan 검증 래퍼 골든
         run: python skills/chain-plan/evals/run_verify_evals.py
 

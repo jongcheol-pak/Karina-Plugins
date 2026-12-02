@@ -303,7 +303,7 @@
 
 - [2026-10-21] **골든 러너가 만드는 임시 git 레포에 `.github/` 경로를 쓰지 않는다 — 전역 gitignore 가 `.github/` 를 무시하는 PC 에서는 `git add -A` 가 그 파일을 커밋하지 않는다.** 파일은 디스크에 있어 실존 검사는 통과하고 diff·이력에만 없어, 실패가 「키워드 미검출」로만 보여 구현 결함으로 오인한다. git 루트 밖·하위 폴더 밖을 재는 픽스처는 tools/ 처럼 무시되지 않는 이름을 쓴다(옛 lint 근거 낡음 검사의 하위 폴더 골든 — 2026-11-04 폐지). (실측)
 
-- [2026-10-06] **케이스 실패를 `except Exception` 으로만 받는 골든 러너는 케이스 안의 `SystemExit` 에 러너째 죽는다 — `main()` 을 부르는 케이스는 `SystemExit` 을 잡아 `AssertionError` 로 바꿔 낸다** — 대기 골든 `run_wait_evals.py` 에서 argparse 가 인자를 거절하며 낸 `SystemExit` 이 러너를 끝내 남은 케이스가 돌지 않았다(인자 거절 케이스의 RED 첫 실행). `SystemExit` 은 `Exception` 이 아니라 `BaseException` 이다. (실측)
+- [2026-10-06] **케이스 실패를 `except Exception` 으로만 받는 골든 러너는 케이스 안의 `SystemExit` 에 러너째 죽는다 — `main()` 을 부르는 케이스는 `SystemExit` 을 잡아 `AssertionError` 로 바꿔 낸다** — 당시 체인 대기 골든(지금은 삭제)에서 argparse 가 인자를 거절하며 낸 `SystemExit` 이 러너를 끝내 남은 케이스가 돌지 않았다(인자 거절 케이스의 RED 첫 실행). `SystemExit` 은 `Exception` 이 아니라 `BaseException` 이다. (실측)
 
 - [2026-10-04] **SKILL.md·에이전트 frontmatter 의 따옴표 없는 값에 「: 」·「 #」 를 넣으면 YAML 이 깨지거나 값이 잘린다 — `python evals/check-harness-consistency.py` 가 `frontmatter YAML:` 로 막는다.** 그 출력이 나면 값을 따옴표로 감싸거나 `>` 블록으로 바꾼다. 정규식이 못 잡는 YAML 오류(탭 들여쓰기·중복 키·닫히지 않은 따옴표)는 `skills/evals/trigger_eval.py` 의 스킬 로드 단언이 잡으므로 description 을 고친 뒤 로드된 스킬 수를 확인한다 (실측)
 
