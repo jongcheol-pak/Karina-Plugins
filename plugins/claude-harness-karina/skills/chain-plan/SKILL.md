@@ -1,23 +1,22 @@
 ---
 name: chain-plan
-description: 사용자가 나눠 준 계획 목록(plan 1, plan 2, …)을 순서대로 끝내는 코디네이터다 — 계획마다 인터뷰를 먼저 끝내고 Karina 앱 워커 탭(새 세션)에서 karina:plan → karina:implement 를 돌린다. 한국어(계획 체인/plan 1·plan 2 순서대로/계획마다 새 세션에서)와 영어(chain plans/run these plans in order)에 발동하고, 멈춘 체인을 계획 번호로 잇는 재개(「plan 3부터 다시」/resume the chain from plan 2)도 이 스킬이다. Karina 앱 탭 안의 세션이 전제다. 계획 없이 워커·메시지만 다루는 조작은 karina-orchestration 이다.
+description: 사용자가 나눠 준 계획 목록(plan 1, plan 2, …)을 순서대로 끝내는 코디네이터다 — 계획마다 인터뷰를 먼저 끝내고 Orca 워커(새 세션)에서 karina:plan → karina:implement 를 돌린다. 한국어(계획 체인/plan 1·plan 2 순서대로/계획마다 새 세션에서)와 영어(chain plans/run these plans in order)에 발동하고, 멈춘 체인을 계획 번호로 잇는 재개(「plan 3부터 다시」/resume the chain from plan 2)도 이 스킬이다. Orca 터미널 안의 세션이 전제다. 계획 없이 워커·메시지만 다루는 조작은 Orca 의 orchestration 스킬이다.
 ---
 
 # Chain Plan
 
-사용자가 준 계획 목록을 **계획마다 새 세션(Karina 앱 워커 탭)에서** 계획 → 구현까지 순서대로 끝낸다.
+사용자가 준 계획 목록을 **계획마다 새 세션(Orca 워커)에서** 계획 → 구현까지 순서대로 끝낸다.
 
 ## 전제조건
 
 - **이 세션에서 체인 발동 전에 체인과 무관한 작업을 했으면 `references/fresh-session.md`「새 세션 권고」 를 먼저 따른다.**
-- **착수 전에 넷을 확인하고, 하나라도 아니면 사유를 말하고 멈춘다** — 워커 탭에서 막히면 그 화면은 아무도 보지 않는다.
-  - ⓐ Karina 앱 실행 — `<CLI> orchestration run-current --json` 이 `app_not_running` 이 아니다(`ok: false` 면 `references/cli-errors.md`「오류 응답」 으로 판정)
-  - ⓑ 이 세션이 Karina 앱 탭 — 환경변수 `KARINA_TAB_UUID` 가 있다(Run 의 코디네이터 핸들이 여기서 나온다)
-  - ⓒ Karina 앱의 agent 권한 모드(워커에 `--dangerously-skip-permissions` 자동 부여)가 켜져 있다 — **CLI 로 조회할 수 없어 착수 전 사용자에게 한 번 묻는다.**
-  - ⓓ `python --version` 이 3.x 를 낸다 — 워커 대기 스크립트(「워커 루프」)가 쓴다
-- **`<CLI>` 는 ⓐ 확인 전에 한 번 해석해 spec 에 싣는다 — 판은 탭 환경변수 `KARINA_APP_ID` 로 가른다(`Karina` → `karina-cli.exe` · `Karina-Dev` → `karina-dev-cli.exe`, 그 밖·없음 → 멈춤)** — 배정문은 실행 파일 이름을 `karina-cli` 로 고정해 적어, dev 판 환경에서 그대로 치면 명령을 못 찾거나 다른 앱으로 간다.
-  - 그 이름이 PATH 에 없으면 `references/cli-errors.md`「CLI 경로」 를 읽고 따른다.
-  - **명령 문법·플래그의 정본은 Karina 앱 가이드(`<CLI> skills get karina-orchestration`)다** — 이 스킬은 명령을 쓰는 단계와 그 판정만 적고, 문법을 옮겨 적으면 CLI 가 바뀔 때 이쪽만 낡는다.
+- **착수 전에 셋을 확인하고, 하나라도 아니면 사유를 말하고 멈춘다** — 워커에서 막히면 그 화면은 아무도 보지 않는다.
+  - ⓐ Orca 실행 — `<CLI> status --json` 의 `result.app.running` 이 `true` 다(`ok: false` 면 `references/cli-errors.md`「오류 응답」 으로 판정)
+  - ⓑ 이 세션이 Orca 터미널 — 환경변수 `ORCA_TERMINAL_HANDLE` 가 있다(Run 의 코디네이터 핸들이고, Orca 가 이 세션을 깨우는 자리다)
+  - ⓒ `python --version` 이 3.x 를 낸다 — 코디네이터 검증 래퍼(`references/continuation.md`「코디네이터 검증」)가 쓴다
+- **`<CLI>` 는 ⓐ 확인 전에 한 번 해석해 spec 에 싣는다 — `ORCA_CLI_COMMAND` 가 있으면 그 값, 없고 `ORCA_DEV_REPO_ROOT` 가 있으면 `orca-dev`, 둘 다 없으면 `orca` 다. 고른 실행 파일이 실행되지 않으면 오류 원문을 보고하고 멈춘다 — 다른 실행 파일로 넘어가지 않는다** — 다른 실행 파일은 다른 Orca 빌드로 가서 Run·워커 상태가 갈린다. 해석 순서의 정본은 Orca orchestration 스킬 스텁 「Resolve the CLI for this session」 이다.
+  - **명령 문법·플래그의 정본은 Orca 가이드(`<CLI> skills get orchestration` — 조건부 절은 `--reference references/<파일>.md`)다** — 이 스킬은 명령을 쓰는 단계와 그 판정만 적고, 문법을 옮겨 적으면 CLI 가 바뀔 때 이쪽만 낡는다.
+  - **이 PC 의 Orca 로 보내는 명령(`run-create`·`task-create`·`task-list`·`worker-start`·`worker-list`)에는 `--environment local` 을 붙인다** — `ORCA_ENVIRONMENT`·페어링 코드가 셸에 있으면 그것 없이 보낸 명령은 다른 Orca 서버로 간다(Orca 가이드 「Recipe」).
 
 ## 계획 목록
 
@@ -55,23 +54,20 @@ description: 사용자가 나눠 준 계획 목록(plan 1, plan 2, …)을 순�
 
 ## Run·Task
 
-체인 승인을 받으면 Run 하나와 계획마다 Task 하나를 만든다. 뒤 Task 는 `--deps` 로 앞 Task 에 건다 — **첫 Task 는 `--deps` 를 뺀다**(값 없는 `--deps` 는 `invalid_argument`).
+체인 승인을 받으면 Run 하나와 계획마다 Task 하나를 만든다. 뒤 Task 는 `--deps '["<앞 task id>"]'`(JSON 배열)로 앞 Task 에 건다 — **첫 Task 는 `--deps` 를 뺀다**.
 
 - **모든 `<CLI>` 응답이 `ok: false` 면 `references/cli-errors.md`「오류 응답」 을 읽고 따른다** — 재전송·재실행으로 복구되는 코드가 있다.
-- **응답 키를 읽는 `orchestration` 호출에는 `--full` 을 붙이고, 그것이 `invalid_argument`(`--full` 을 모르는 옛 판 — inbox 밖)로 거절되면 `--full` 없이 같은 명령을 다시 낸다** — 새 판(Orca `8138232c4f1` 정합)은 기본 출력이 간결해 키가 `result` 아래로 들어가고 `workingDir`·`turnStart`·`injected`·`runId`·`count`·`spec` 이 빠진다. `--full` 응답과 옛 판 응답은 같은 모양(최상위 키)이라 이 문서들의 키 이름이 그대로 맞는다.
+- **응답 키를 읽는 `orchestration` 호출에는 `--full` 을 붙인다** — 기본 출력은 간결한 보기라 이 문서들이 읽는 키가 빠질 수 있다. 결과에 `next` 가 있으면 그것을 따른다(Orca 가이드 「Recipe」).
 
 ```
-<CLI> orchestration run-create --json --objective "<계획 목록 한 줄> [미지정: plan <N> <한 줄> · 문답 <k>건; …(있을 때만)] [체인 시작: <시각>] [미답 시한: <N>분] [체인 승인: <사용자 답 원문>]"
-<CLI> orchestration task-create --json --task-title "plan <N>/<총> — <한 줄>" --deps <앞 task id> --spec "$(cat <<'EOF'
-<spec 서식을 채운 것>
-EOF
-)"
+<CLI> orchestration run-create --environment local --json --full --objective '<계획 목록 한 줄> [미지정: plan <N> <한 줄> · 문답 <k>건; …(있을 때만)] [체인 시작: <시각>] [미답 시한: <N>분] [체인 승인: <사용자 답 원문>]'
+<CLI> orchestration task-create --environment local --json --full --task-title "plan <N>/<총> — <한 줄>" --deps '["<앞 task id>"]' --spec-file "<spec 파일 경로>"
 ```
 
 - **task 를 만들기 전에 `references/spec-format.md`「spec 서식」 을 Read 해 채운다** — 계획마다 한 번 쓰는 서식이라 본문에 상시 두지 않는다.
 - **압축 뒤 체인 승인 답 원문·task·dispatch id 가 안 보이면 `references/compaction.md`「압축 뒤 복원」 을 따른다.**
-- **`--task-title` 을 반드시 준다** — 없으면 배정문의 `Task:` 줄이 spec 전문을 되풀이한다.
-- **objective·spec·`reply` 본문은 spec 처럼 작은따옴표 heredoc 치환으로 넘긴다** — 옛 판은 세 명령 모두 파일·stdin 입력이 없고(새 판의 `task-create --spec-file` 은 옛 판이 거절하므로 쓰지 않는다), 본문의 백틱·`$`·따옴표가 셸에서 변조된다.
+- **`--task-title` 을 반드시 준다** — 없으면 배정문의 Task 줄이 spec 전문을 되풀이한다.
+- **spec·`reply` 본문은 `Write` 도구로 `../TEMP-FILES.md` 의 `scratch\` 에 파일(`chain-spec-<Run id>-plan<N>.md`·`chain-reply-<메시지 id>.md`)을 만들어 `--spec-file`·`--body-file` 로 넘기고, objective 는 한 줄이라 작은따옴표로 감싼다(본문의 `'` 는 `’` 로 바꾼다)** — Orca 가이드가 heredoc·here-string 을 금지한다(셸이 멈출 수 있다). 셸 인자로 넘기면 본문의 백틱·`$`·따옴표가 변조된다.
 
 ## 워커 루프
 
