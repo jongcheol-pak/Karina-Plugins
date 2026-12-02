@@ -25,8 +25,8 @@
 
 ## 사후 완료
 
-- **`worker_done` 이 `inactive_dispatch` 로 거절되면(`failed` 보고 뒤 사용자가 이 탭에서 이어 가게 해 끝까지 간 경우) 같은 `--body` 로 `<CLI> orchestration send --type status --subject "사후 완료 — plan <N>" --from <핸들> --body …` 를 보낸다(`--to` 없음 — 코디네이터로 간다)** — `failed` 로 정산된 배정은 `worker_done` 을 받지 않아, 코디네이터가 이 유형을 완료로 받는다(`../../chain-plan/references/manual-resume.md`「사후 완료」).
+- **`worker_done` 이 거절되면(`failed` 보고 뒤 사용자가 이 워커에서 이어 가게 해 끝까지 간 경우) 같은 본문 파일로 `<CLI> orchestration send --json --type status --subject '사후 완료 — plan <N>' --body-file <그 파일>` 을 보낸다(`--to` 없음 — 코디네이터로 간다)** — `failed` 로 정산된 배정은 `worker_done` 을 받지 않아, 코디네이터가 이 유형을 완료로 받는다(`../../chain-plan/references/manual-resume.md`「사후 완료」).
 
 ## 위임 경로를 바꿀 때
 
-- **이 취급이 기대는 경로를 바꿀 때는 위임부터 다시 설계한다** — 지금 답은 Karina 앱 `ask` 의 Bash 출력으로 온다(`../../chain-plan/references/spec-format.md`「spec 서식」 진행 2). 반면 Claude Code 기본 세션 간 메시지(`SendMessage`·agent teams)는 공식 문서상 다른 세션이 보낸 메시지를 사용자 동의로 세지 않는다(https://code.claude.com/docs/en/cross-session-messaging). 그래서 질문 경로를 그것으로 옮기면 위임·판정 답이 승인으로 통하지 않을 것으로 본다(추정 — 옮긴 뒤를 재보지 않았다).
+- **이 취급이 기대는 경로를 바꿀 때는 위임부터 다시 설계한다** — 지금 답은 Orca 가 이 세션에 넣는 메일(`ask` 의 답)로 온다(`../../chain-plan/references/spec-format.md`「spec 서식」 진행 2). 반면 Claude Code 기본 세션 간 메시지(`SendMessage`·agent teams)는 공식 문서상 다른 세션이 보낸 메시지를 사용자 동의로 세지 않는다(https://code.claude.com/docs/en/cross-session-messaging). 그래서 질문 경로를 그것으로 옮기면 위임·판정 답이 승인으로 통하지 않을 것으로 본다(추정 — 옮긴 뒤를 재보지 않았다).
