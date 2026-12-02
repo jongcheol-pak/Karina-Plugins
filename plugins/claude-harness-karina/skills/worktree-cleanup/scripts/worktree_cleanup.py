@@ -20,17 +20,17 @@ remove [--dry-run] <경로>... — 경로마다 audit 과 같은 판정을 다�
   폴더도 manifest 도 만들지 않고 줄에 `백업 없음` 을 낸다 — 건너뛴 것은 SKIP 줄에만 남는다. ignore 폴더 항목은 이름이 ARTIFACT_DIRS
   (빌드·캐시 폴더)이면 크기와 무관하게, 그 밖은 합계가 --ignored-dir-cap-mb 를 넘으면 건너뛴다. 미추적 폴더는 상한
   없이 복사하되 그 안의 ignore 항목은 빼고 자기 규칙으로 따로 처리한다.
-  삭제: Karina CLI 가 그 경로를 아는 worktree(`worktree show --worktree path:<경로>` 가 ok)는
-  `worktree rm --worktree path:<경로> --force --json`, `selector_not_found` 면 `git worktree remove --force`,
-  그 밖의 오류(앱이 꺼짐 등)면 그 경로를 실패로 두고 지우지 않는다. 남은 폴더는 읽기 전용을 풀고 지운다.
+  삭제: Orca CLI 가 그 경로를 아는 worktree(`worktree show --environment local --worktree path:<경로>` 가 ok)는
+  `worktree rm --environment local --worktree path:<경로> --force --json`, `selector_not_found` 면
+  `git worktree remove --force`, 그 밖의 오류(Orca 가 꺼짐 등)면 그 경로를 실패로 두고 지우지 않는다. 남은 폴더는 읽기 전용을 풀고 지운다.
   끝에 `git worktree prune`. 브랜치 ref 는 지우지 않는다. 한 경로가 실패해도 나머지를 진행한다.
   출력 첫 줄: `RESULT: removed N · refused N · failed N — backup <backup-root>`
   (--dry-run 이면 `RESULT: dry-run · would remove N · refused N · failed N`). 이어서 경로마다
   REMOVED | REFUSED | FAILED | PLAN 줄, 백업 항목마다 BACKUP | SKIP 줄.
 
 변동값 주입: --now <epoch 초> · --projects-dir · --pr-json <[{"head","state"}] 파일 — 없으면 `gh pr list` 를 부르고
-실패하면 PR 열은 -> · --backup-root(기본 시스템 임시 폴더/karina-plugin/worktree-backup — TEMP-FILES.md) · --karina-cli <경로>(.py 면
-python 으로 실행 · 없으면 KARINA_CLI_COMMAND → PATH 의 karina-cli) · --no-karina.
+실패하면 PR 열은 -> · --backup-root(기본 시스템 임시 폴더/karina-plugin/worktree-backup — TEMP-FILES.md) · --orca-cli <경로>(.py 면
+python 으로 실행 · 없으면 ORCA_CLI_COMMAND → ORCA_DEV_REPO_ROOT 가 있으면 PATH 의 orca-dev → PATH 의 orca) · --no-orca.
 
 종료 코드: 0 정상 · 1 거부·실패가 하나 이상(remove) · 2 레포·base 오류.
 """
@@ -60,7 +60,7 @@ class Fatal(Exception):
     pass
 
 
-# ---- 바깥(git·gh·Karina·파일시스템) ----
+# ---- 바깥(git·gh·Orca·파일시스템) ----
 
 def git(cwd, *args):
     p = timed_run.run(['git', '--no-optional-locks', '-C', cwd] + list(args),
@@ -172,22 +172,23 @@ def rmtree(path):
     shutil.rmtree(path, onerror=_onerror)
 
 
-def karina_call(cli, args):
+def orca_call(cli, args):
     cmd = ([sys.executable, cli] if cli.lower().endswith('.py') else [cli]) + args
     try:
         p = timed_run.run(cmd, capture_output=True, timeout=120)
         doc = json.loads(p.stdout.decode('utf-8', 'replace'))
     except (OSError, ValueError, subprocess.TimeoutExpired) as e:
-        return False, 'karina 응답 해석 불가 (%s)' % type(e).__name__
+        return False, 'orca 응답 해석 불가 (%s)' % type(e).__name__
     if doc.get('ok'):
         return True, ''
     return False, str((doc.get('error') or {}).get('code', 'unknown'))
 
 
-def resolve_karina(args):
-    if args.no_karina:
+def resolve_orca(args):
+    if args.no_orca:
         return None
-    return args.karina_cli or os.environ.get('KARINA_CLI_COMMAND') or shutil.which('karina-cli')
+    dev = shutil.which('orca-dev') if os.environ.get('ORCA_DEV_REPO_ROOT') else None
+    return args.orca_cli or os.environ.get('ORCA_CLI_COMMAND') or dev or shutil.which('orca')
 
 
 # ---- 판정(값만 받는다) ----
@@ -347,15 +348,15 @@ def delete_worktree(repo, path, cli):
     """실패 사유 문자열, 성공이면 None."""
     managed = False
     if cli:
-        ok, code = karina_call(cli, ['worktree', 'show', '--worktree', 'path:' + path, '--json'])
+        ok, code = orca_call(cli, ['worktree', 'show', '--environment', 'local', '--worktree', 'path:' + path, '--json'])
         if ok:
             managed = True
         elif code != 'selector_not_found':
-            return 'Karina CLI %s — 지우지 않음' % code
+            return 'Orca CLI %s — 지우지 않음' % code
     if managed:
-        ok, code = karina_call(cli, ['worktree', 'rm', '--worktree', 'path:' + path, '--force', '--json'])
+        ok, code = orca_call(cli, ['worktree', 'rm', '--environment', 'local', '--worktree', 'path:' + path, '--force', '--json'])
         if not ok:
-            return 'Karina worktree rm %s' % code
+            return 'Orca worktree rm %s' % code
     else:
         git(repo, 'worktree', 'remove', '--force', path)
     if os.path.exists(path):
@@ -370,7 +371,7 @@ def cmd_remove(args):
     repo, wts, base, prs, idx, now = context(args)
     by_path = {norm(w['path']): w for w in wts}
     main_wt = norm(wts[0]['path'])
-    cli = None if args.dry_run else resolve_karina(args)
+    cli = None if args.dry_run else resolve_orca(args)
     cap = int(args.ignored_dir_cap_mb * 1024 * 1024)
     out, removed, refused, failed, planned = [], 0, 0, 0, 0
     for raw in args.paths:
@@ -440,8 +441,8 @@ def main(argv=None):
     rm.add_argument('--dry-run', action='store_true')
     rm.add_argument('--backup-root', default=os.path.join(tempfile.gettempdir(), 'karina-plugin', 'worktree-backup'))
     rm.add_argument('--ignored-dir-cap-mb', type=float, default=50)
-    rm.add_argument('--karina-cli')
-    rm.add_argument('--no-karina', action='store_true')
+    rm.add_argument('--orca-cli')
+    rm.add_argument('--no-orca', action='store_true')
     rm.add_argument('paths', nargs='+')
     args = ap.parse_args(argv)
     try:

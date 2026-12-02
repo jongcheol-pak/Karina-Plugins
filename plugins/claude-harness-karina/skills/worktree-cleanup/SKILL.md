@@ -1,6 +1,6 @@
 ---
 name: worktree-cleanup
-description: 병합이 끝난 git worktree 를 정리한다 — worktree 마다 병합 여부·미커밋 수정·PR·최근 세션을 감사 표로 보이고, 승인한 것만 미추적 파일을 백업한 뒤 지운다(브랜치는 남긴다). 한국어(worktree 정리/머지된 worktree 지워줘/worktree 가 디스크를 차지해)와 영어(clean up worktrees/prune merged worktrees)에 발동한다. worktree 만들기·브랜치 삭제에는 발동하지 않고, 병합 감사 없이 worktree 하나를 지정해 지우는 것은 karina-workspace 다.
+description: 병합이 끝난 git worktree 를 정리한다 — worktree 마다 병합 여부·미커밋 수정·PR·최근 세션을 감사 표로 보이고, 승인한 것만 미추적 파일을 백업한 뒤 지운다(브랜치는 남긴다). 한국어(worktree 정리/머지된 worktree 지워줘/worktree 가 디스크를 차지해)와 영어(clean up worktrees/prune merged worktrees)에 발동한다. worktree 만들기·브랜치 삭제에는 발동하지 않고, 병합 감사 없이 worktree 하나를 지정해 지우는 것은 Orca 의 orca-cli 다.
 ---
 
 # Worktree 정리
@@ -19,4 +19,4 @@ description: 병합이 끝난 git worktree 를 정리한다 — worktree 마다 
 
 - **브랜치를 지우지 않는다** — 커밋은 브랜치 ref 에 남아 worktree 폴더를 지워도 잃지 않는다. 브랜치 정리는 이 스킬 밖이다.
 - **`git worktree remove`·`rm` 을 직접 치지 않는다** — 백업과 거부 판정은 스크립트 안에만 있어, 직접 지우면 `plan.md` 를 백업 없이 잃는다.
-- **`FAILED` 를 다른 수단으로 재시도하지 않는다** — Karina 앱이 꺼져 있으면(`runtime_unavailable`) 앱을 켠 뒤 다시 돌리라고 보고한다. git 으로 지우면 앱의 worktree 카드와 터미널이 남는다.
+- **`FAILED` 를 다른 수단으로 재시도하지 않는다** — Orca 가 꺼져 있으면(`runtime_unavailable`) Orca 를 켠 뒤 다시 돌리라고 보고한다. git 으로 지우면 Orca 의 워크스페이스 기록과 터미널이 남는다.

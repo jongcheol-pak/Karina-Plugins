@@ -1,7 +1,7 @@
 """worktree-cleanup 스크립트(scripts/worktree_cleanup.py) 골든.
 
-모델·Karina 앱·gh 를 부르지 않는다 — 임시 폴더에 실제 git 레포와 레포 바깥 worktree 들을 만들고,
-가짜 projects 폴더(세션 전사 mtime)·PR 상태 JSON·가짜 Karina CLI(python 스크립트)를 주입해
+모델·Orca·gh 를 부르지 않는다 — 임시 폴더에 실제 git 레포와 레포 바깥 worktree 들을 만들고,
+가짜 projects 폴더(세션 전사 mtime)·PR 상태 JSON·가짜 Orca CLI(python 스크립트)를 주입해
 스크립트를 실제 프로세스로 띄운다. 전역 git 설정은 빈 파일로 격리한다 — 전역 gitignore 가 픽스처 파일을
 삼키면 작성자 PC 에서만 결과가 갈린다.
 """
@@ -57,7 +57,7 @@ class Fixture:
             'GIT_CONFIG_GLOBAL': gcfg, 'GIT_CONFIG_NOSYSTEM': '1',
             'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t',
         })
-        self.env.pop('KARINA_CLI_COMMAND', None)
+        self.env.pop('ORCA_CLI_COMMAND', None)
         self.prs = []
         self.now = int(time.time())
         os.makedirs(self.repo)
@@ -350,7 +350,7 @@ def remove_backs_up_and_removes():
         p = fx.add('done', commit=True, merge=True)
         fx.write('done', 'plan.md', '# plan\n')
         fx.write('done', 'scratch.txt', 'x\n')
-        rc, out, err = fx.remove('--no-karina', p)
+        rc, out, err = fx.remove('--no-orca', p)
         assert rc == 0 and out.startswith('RESULT: removed 1'), (rc, out, err)
         files = fx.backup_files()
         assert any(f.endswith('/plan.md') for f in files) and any(f.endswith('/scratch.txt') for f in files), files
@@ -364,7 +364,7 @@ def remove_keeps_branch():
     # ⑲ 브랜치 ref 는 남는다
     def body(fx):
         p = fx.add('keep-branch', commit=True, merge=True)
-        rc, out, err = fx.remove('--no-karina', p)
+        rc, out, err = fx.remove('--no-orca', p)
         assert rc == 0, (out, err)
         assert fx.git('branch', '--list', 'keep-branch') != ''
     with_fixture(body)
@@ -376,7 +376,7 @@ def remove_refuses_wip():
     def body(fx):
         p = fx.add('wip')
         fx.write('wip', 'README.md', 'changed\n')
-        rc, out, _ = fx.remove('--no-karina', p)
+        rc, out, _ = fx.remove('--no-orca', p)
         assert rc == 1 and 'REFUSED' in out and 'hold-wip' in out, out
         assert fx.is_listed(p) and open(os.path.join(p, 'README.md'), encoding='utf-8').read() == 'changed\n'
     with_fixture(body)
@@ -386,7 +386,7 @@ def remove_refuses_wip():
 def remove_refuses_main():
     # ㉑ 주 worktree 거부
     def body(fx):
-        rc, out, _ = fx.remove('--no-karina', fx.repo)
+        rc, out, _ = fx.remove('--no-orca', fx.repo)
         assert rc == 1 and 'REFUSED' in out, out
         assert os.path.exists(os.path.join(fx.repo, 'README.md'))
     with_fixture(body)
@@ -398,7 +398,7 @@ def remove_skips_big_ignored_dir():
         p = fx.add('big', commit=True, merge=True)
         fx.write('big', 'bigdir/blob.bin', 'x' * 4096)
         fx.write('big', 'plan.md', '# plan\n')
-        rc, out, err = fx.remove('--no-karina', '--ignored-dir-cap-mb', '0.001', p)
+        rc, out, err = fx.remove('--no-orca', '--ignored-dir-cap-mb', '0.001', p)
         assert rc == 0, (out, err)
         assert 'SKIP' in out and 'bigdir' in out, out
         assert 'bigdir' in fx.manifest() and not any('blob.bin' in f for f in fx.backup_files())
@@ -412,7 +412,7 @@ def remove_dry_run_changes_nothing():
     def body(fx):
         p = fx.add('dry', commit=True, merge=True)
         fx.write('dry', 'plan.md', '# plan\n')
-        rc, out, err = fx.remove('--no-karina', '--dry-run', p)
+        rc, out, err = fx.remove('--no-orca', '--dry-run', p)
         assert rc == 0 and 'BACKUP' in out and 'plan.md' in out, (out, err)
         assert fx.is_listed(p) and os.path.exists(os.path.join(p, 'plan.md'))
         assert not os.path.exists(fx.backup)
@@ -428,7 +428,7 @@ def remove_default_backup_root_is_karina_plugin():
         fake_tmp = os.path.join(fx.root, 'tmp')
         os.makedirs(fake_tmp)
         fx.env.update({'TMPDIR': fake_tmp, 'TEMP': fake_tmp, 'TMP': fake_tmp})
-        rc, out, err = fx.run('remove', '--no-karina', p)
+        rc, out, err = fx.run('remove', '--no-orca', p)
         want = os.path.join(fake_tmp, 'karina-plugin', 'worktree-backup')
         assert rc == 0 and want.replace('\\', '/') in out.replace('\\', '/'), (want, out, err)
         assert os.path.isdir(want) and os.listdir(want), want
@@ -440,7 +440,7 @@ def remove_continues_after_failure():
     # ㉔ 한 경로가 실패해도 나머지는 지우고 exit 1
     def body(fx):
         p = fx.add('ok', commit=True, merge=True)
-        rc, out, _ = fx.remove('--no-karina', os.path.join(fx.root, 'no-such'), p)
+        rc, out, _ = fx.remove('--no-orca', os.path.join(fx.root, 'no-such'), p)
         assert rc == 1 and 'FAILED' in out, out
         assert not fx.is_listed(p)
     with_fixture(body)
@@ -451,7 +451,7 @@ def remove_refuses_unmerged_chain():
     # ㉘ hold-chain 거부
     def body(fx):
         p = fx.add('chain', branch='chain-ab12cd34-p1', commit=True)
-        rc, out, _ = fx.remove('--no-karina', p)
+        rc, out, _ = fx.remove('--no-orca', p)
         assert rc == 1 and 'hold-chain' in out, out
         assert fx.is_listed(p)
     with_fixture(body)
@@ -463,7 +463,7 @@ def remove_refuses_open_pr():
     def body(fx):
         p = fx.add('pr', commit=True)
         fx.prs = [{'head': 'pr', 'state': 'OPEN'}]
-        rc, out, _ = fx.remove('--no-karina', p)
+        rc, out, _ = fx.remove('--no-orca', p)
         assert rc == 1 and 'hold-open-pr' in out, out
         assert fx.is_listed(p)
     with_fixture(body)
@@ -474,7 +474,7 @@ def remove_allows_review():
     # ㉚ review 는 사용자가 지정하면 지운다
     def body(fx):
         p = fx.add('rv', commit=True)
-        rc, out, err = fx.remove('--no-karina', p)
+        rc, out, err = fx.remove('--no-orca', p)
         assert rc == 0, (out, err)
         assert not fx.is_listed(p) and fx.git('branch', '--list', 'rv') != ''
     with_fixture(body)
@@ -487,7 +487,7 @@ def remove_backs_up_untracked_dir():
         p = fx.add('ud', commit=True, merge=True)
         fx.write('ud', 'newdir/a.txt', 'a\n')
         fx.write('ud', 'newdir/b.txt', 'b\n')
-        rc, out, err = fx.remove('--no-karina', p)
+        rc, out, err = fx.remove('--no-orca', p)
         assert rc == 0, (out, err)
         files = fx.backup_files()
         assert any(f.endswith('newdir/a.txt') for f in files) and any(f.endswith('newdir/b.txt') for f in files), files
@@ -500,7 +500,7 @@ def remove_skips_artifact_dir():
     def body(fx):
         p = fx.add('art', commit=True, merge=True)
         fx.write('art', 'node_modules/x.js', 'x\n')
-        rc, out, err = fx.remove('--no-karina', p)
+        rc, out, err = fx.remove('--no-orca', p)
         assert rc == 0 and out.startswith('RESULT: removed 1'), (out, err)
         assert any(l.startswith('SKIP') and 'node_modules' in l for l in out.splitlines()), out
         assert not os.path.exists(fx.backup), fx.backup_files()
@@ -515,7 +515,7 @@ def remove_untracked_dir_excludes_nested_artifact():
         p = fx.add('una', commit=True, merge=True)
         fx.write('una', 'newdir/a.txt', 'a\n')
         fx.write('una', 'newdir/node_modules/x.js', 'x\n')
-        rc, out, err = fx.remove('--no-karina', p)
+        rc, out, err = fx.remove('--no-orca', p)
         assert rc == 0 and out.startswith('RESULT: removed 1'), (out, err)
         files = fx.backup_files()
         assert any(f.endswith('newdir/a.txt') for f in files) and not any(f.endswith('x.js') for f in files), files
@@ -529,7 +529,7 @@ def remove_untracked_dir_keeps_nested_ignored_file():
         p = fx.add('unf', commit=True, merge=True)
         fx.write('unf', 'newdir/a.txt', 'a\n')
         fx.write('unf', 'newdir/plan.md', '# plan\n')
-        rc, out, err = fx.remove('--no-karina', p)
+        rc, out, err = fx.remove('--no-orca', p)
         assert rc == 0 and out.startswith('RESULT: removed 1'), (out, err)
         files = fx.backup_files()
         assert any(f.endswith('newdir/a.txt') for f in files) and any(f.endswith('newdir/plan.md') for f in files), files
@@ -543,7 +543,7 @@ def remove_untracked_dir_with_nested_ignored_dir():
         p = fx.add('und', commit=True, merge=True)
         fx.write('und', 'newdir/a.txt', 'a\n')
         fx.write('und', 'newdir/bigdir/b.txt', 'b\n')
-        rc, out, err = fx.remove('--no-karina', p)
+        rc, out, err = fx.remove('--no-orca', p)
         assert rc == 0 and out.startswith('RESULT: removed 1'), (out, err)
         files = fx.backup_files()
         assert any(f.endswith('newdir/a.txt') for f in files) and any(f.endswith('newdir/bigdir/b.txt') for f in files), files
@@ -557,7 +557,7 @@ def remove_untracked_dir_caps_nested_ignored_dir():
         p = fx.add('unc', commit=True, merge=True)
         fx.write('unc', 'newdir/a.txt', 'a\n')
         fx.write('unc', 'newdir/bigdir/b.txt', 'b' * 4096)
-        rc, out, err = fx.remove('--no-karina', '--ignored-dir-cap-mb', '0.001', p)
+        rc, out, err = fx.remove('--no-orca', '--ignored-dir-cap-mb', '0.001', p)
         assert rc == 0 and out.startswith('RESULT: removed 1'), (out, err)
         assert any(l.startswith('SKIP') and 'bigdir' in l for l in out.splitlines()), out
         files = fx.backup_files()
@@ -565,13 +565,13 @@ def remove_untracked_dir_caps_nested_ignored_dir():
     with_fixture(body)
 
 
-# ---- Karina CLI: 가짜 CLI 가 받은 인자를 로그에 남기고, 설정대로 응답한다 ----
+# ---- Orca CLI: 가짜 CLI 가 받은 인자를 로그에 남기고, 설정대로 응답한다 ----
 
-FAKE_KARINA = r'''
+FAKE_ORCA = r'''
 import json, os, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__))
-cfg = json.load(open(os.path.join(here, 'karina.json'), encoding='utf-8'))
-with open(os.path.join(here, 'karina.log'), 'a', encoding='utf-8') as f:
+cfg = json.load(open(os.path.join(here, 'orca.json'), encoding='utf-8'))
+with open(os.path.join(here, 'orca.log'), 'a', encoding='utf-8') as f:
     f.write(' '.join(sys.argv[1:]) + '\n')
 if cfg.get('unavailable'):
     print(json.dumps({'id': '1', 'ok': False, 'error': {'code': 'runtime_unavailable', 'message': 'down'}}))
@@ -587,15 +587,15 @@ print(json.dumps({'id': '1', 'ok': True, 'result': {}}))
 '''
 
 
-def fake_karina(fx, managed=(), unavailable=False):
+def fake_orca(fx, managed=(), unavailable=False):
     d = os.path.join(fx.root, 'fake')
     os.makedirs(d, exist_ok=True)
-    with open(os.path.join(d, 'karina.json'), 'w', encoding='utf-8') as f:
+    with open(os.path.join(d, 'orca.json'), 'w', encoding='utf-8') as f:
         json.dump({'managed': list(managed), 'unavailable': unavailable, 'repo': fx.repo}, f)
-    script = os.path.join(d, 'karina.py')
+    script = os.path.join(d, 'orca.py')
     with open(script, 'w', encoding='utf-8') as f:
-        f.write(FAKE_KARINA)
-    return script, os.path.join(d, 'karina.log')
+        f.write(FAKE_ORCA)
+    return script, os.path.join(d, 'orca.log')
 
 
 def log_text(log):
@@ -603,16 +603,48 @@ def log_text(log):
 
 
 @case
-def remove_uses_karina_for_managed():
-    # ㉜ Karina 가 아는 worktree 는 백업 뒤 karina worktree rm 으로 지운다
+def remove_uses_orca_for_managed():
+    # ㉜ Orca 가 아는 worktree 는 백업 뒤 orca worktree rm 으로 지운다
     def body(fx):
         p = fx.add('km', commit=True, merge=True)
         fx.write('km', 'plan.md', '# plan\n')
-        cli, log = fake_karina(fx, managed=[p])
-        rc, out, err = fx.remove('--karina-cli', cli, p)
+        cli, log = fake_orca(fx, managed=[p])
+        rc, out, err = fx.remove('--orca-cli', cli, p)
         assert rc == 0, (out, err)
-        assert 'worktree rm --worktree path:' in log_text(log) and '--force --json' in log_text(log), log_text(log)
+        assert 'worktree rm --environment local --worktree path:' in log_text(log) and '--force --json' in log_text(log), log_text(log)
         assert any(f.endswith('/plan.md') for f in fx.backup_files()) and not fx.is_listed(p)
+    with_fixture(body)
+
+
+@case
+def remove_resolves_orca_cli_command_env():
+    def body(fx):
+        p = fx.add('ke', commit=True, merge=True)
+        cli, log = fake_orca(fx, managed=[p])
+        fx.env['ORCA_CLI_COMMAND'] = cli
+        rc, out, err = fx.remove(p)
+        assert rc == 0, (out, err)
+        assert 'worktree rm --environment local --worktree path:' in log_text(log), log_text(log)
+        assert not fx.is_listed(p)
+    with_fixture(body)
+
+
+@case
+def remove_resolves_orca_on_path():
+    if os.name != 'nt':
+        return
+    def body(fx):
+        p = fx.add('kp', commit=True, merge=True)
+        cli, log = fake_orca(fx, managed=[p])
+        bindir = os.path.join(fx.root, 'bin')
+        os.makedirs(bindir)
+        with open(os.path.join(bindir, 'orca.cmd'), 'w', encoding='utf-8') as f:
+            f.write('@"%s" "%s" %%*\n' % (sys.executable, cli))
+        fx.env['PATH'] = bindir + os.pathsep + fx.env.get('PATH', '')
+        rc, out, err = fx.remove(p)
+        assert rc == 0, (out, err)
+        assert 'worktree rm --environment local --worktree path:' in log_text(log), log_text(log)
+        assert not fx.is_listed(p)
     with_fixture(body)
 
 
@@ -621,8 +653,8 @@ def remove_falls_back_to_git_when_unknown():
     # ㉝ selector_not_found 면 git 으로 지운다
     def body(fx):
         p = fx.add('ku', commit=True, merge=True)
-        cli, log = fake_karina(fx, managed=[])
-        rc, out, err = fx.remove('--karina-cli', cli, p)
+        cli, log = fake_orca(fx, managed=[])
+        rc, out, err = fx.remove('--orca-cli', cli, p)
         assert rc == 0, (out, err)
         assert 'worktree show' in log_text(log) and 'worktree rm' not in log_text(log), log_text(log)
         assert not fx.is_listed(p)
@@ -630,12 +662,12 @@ def remove_falls_back_to_git_when_unknown():
 
 
 @case
-def remove_fails_when_karina_down():
+def remove_fails_when_orca_down():
     # ㉞ runtime_unavailable 이면 그 경로를 실패로 두고 지우지 않는다
     def body(fx):
         p = fx.add('kd', commit=True, merge=True)
-        cli, _ = fake_karina(fx, unavailable=True)
-        rc, out, _ = fx.remove('--karina-cli', cli, p)
+        cli, _ = fake_orca(fx, unavailable=True)
+        rc, out, _ = fx.remove('--orca-cli', cli, p)
         assert rc == 1 and 'FAILED' in out and 'runtime_unavailable' in out, out
         assert fx.is_listed(p) and os.path.exists(p)
     with_fixture(body)
@@ -645,7 +677,7 @@ def remove_fails_when_karina_down():
 def remove_without_backup_makes_no_folder():
     def body(fx):
         p = fx.add('clean', commit=True, merge=True)
-        rc, out, err = fx.remove('--no-karina', p)
+        rc, out, err = fx.remove('--no-orca', p)
         assert rc == 0 and any(l.startswith('REMOVED') and l.endswith('— 백업 없음') for l in out.splitlines()), (out, err)
         assert not os.path.exists(fx.backup), fx.backup_files()
         assert not fx.is_listed(p)
