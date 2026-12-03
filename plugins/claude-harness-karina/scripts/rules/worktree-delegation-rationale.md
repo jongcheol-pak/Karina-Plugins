@@ -6,7 +6,7 @@
 
 `karina:implement` 는 task 를 서브에이전트에 맡기지 않고 직접 실행하고, 예외는 `plan.md` 의 `> 병렬 그룹:` 줄이 묶은 task 뿐이다(`skills/implement/SKILL.md`「작업 범위」). 그 예외는 `skills/implement/references/parallel-run.md`「띄우기」 의 프롬프트 서식(0단계 fast-forward · plan 갈래 · 커밋 규약 · git 한 호출에 하나)과 「대기」 의 병행 금지를 함께 전제한다.
 
-**재발이다(2026-11-23)** — Karina 앱 체인 run_c18e92c2 plan 3 중계 워커(세션 6363bf44)가 그룹 줄 없는 plan 에서 `Agent` 를 `isolation: "worktree"` 로 약 18회 불러 task 를 즉석 프롬프트로 맡겼다. 서식이 빠져 완료 커밋 체크박스 차단 3회 · worktree 샌드박스 git 거부 약 25회 · 보충 빈 커밋 약 10개가 났다. 문면만으로는 막지 못해 `skills/DESIGN.md` 5절의 재발 예외로 hook 을 둔다.
+**재발이다(2026-11-23)** — Karina 레포 체인 run_c18e92c2 plan 3 중계 워커(세션 6363bf44)가 그룹 줄 없는 plan 에서 `Agent` 를 `isolation: "worktree"` 로 약 18회 불러 task 를 즉석 프롬프트로 맡겼다. 서식이 빠져 완료 커밋 체크박스 차단 3회 · worktree 샌드박스 git 거부 약 25회 · 보충 빈 커밋 약 10개가 났다. 문면만으로는 막지 못해 `skills/DESIGN.md` 5절의 재발 예외로 hook 을 둔다.
 
 - **경고다 — 차단이 아니다(요구 원문)** — 막지 않고 `exit 0` 에 stderr 와 `additionalContext` 로 같은 안내를 싣는다. 위임 자체는 되돌릴 수 있고(worktree·브랜치는 남는다), 그룹 판정을 hook 이 틀리면 정당한 병렬 실행이 막힌다.
 

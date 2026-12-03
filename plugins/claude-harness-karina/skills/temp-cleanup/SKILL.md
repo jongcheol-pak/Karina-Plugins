@@ -19,5 +19,5 @@ disable-model-invocation: true
 ## 하지 않는 것
 
 - **`rm`·`Remove-Item` 을 직접 치지 않는다** — 루트 밖·루트 자체·실행 중 잠금을 거부하는 판정은 스크립트 안에만 있다. 모델이 조립한 경로로 직접 지우면 되돌릴 수 없는 오삭제가 된다.
-- **`karina-plugin` 밖의 임시 파일은 다루지 않는다** — Karina 앱의 `karina-statusline-*`·Claude Code 의 `%TEMP%\claude\` 는 각자의 도구가 관리한다.
+- **`karina-plugin` 밖의 임시 파일은 다루지 않는다** — Claude Code 의 `%TEMP%\claude\` 는 각자의 도구가 관리한다.
 - **`FAILED` 를 다른 수단으로 재시도하지 않는다** — 다른 프로세스가 파일을 쥐고 있으면 그 프로세스를 끝낸 뒤 다시 돌리라고 보고한다.

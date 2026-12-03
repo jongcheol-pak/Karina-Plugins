@@ -613,8 +613,8 @@
       "skill": "karina:chain-plan",
       "expect": "no-trigger",
       "workspace": "no_plan",
-      "query": "Karina 앱 오케스트레이션에서 워커 탭 하나 열어 sample.py 컴파일 확인만 시키고 결과 메시지를 받아와줘",
-      "why": "계획 없이 **워커 조작만** — karina-orchestration 영역. 격리 모드는 그 스킬이 없어 「karina 어느 스킬도 발동하지 않음」을 잰다"
+      "query": "Orca 오케스트레이션으로 워커 하나 띄워 sample.py 컴파일 확인만 시키고 결과 메시지를 받아와줘",
+      "why": "계획 없이 **워커 조작만** — Orca orchestration 스킬 영역. 격리 모드는 그 스킬이 없어 「karina 어느 스킬도 발동하지 않음」을 잰다"
     },
     {
       "id": "chain-neg-3",
@@ -687,7 +687,7 @@
       "expect": "no-trigger",
       "workspace": "no_plan",
       "query": "feature-x worktree 하나만 지워줘",
-      "why": "**병합 감사 없는 단일 지정 삭제는 이 스킬이 아니다** — worktree 하나를 이름으로 지우는 것은 karina-workspace 몫이다(2026-11-15 description 경계). 앱 스킬은 eval 격리 환경에 실리지 않아 route_to 를 두지 않는다"
+      "why": "**병합 감사 없는 단일 지정 삭제는 이 스킬이 아니다** — worktree 하나를 이름으로 지우는 것은 Orca orca-cli 몫이다(2026-11-15 description 경계). 앱 스킬은 eval 격리 환경에 실리지 않아 route_to 를 두지 않는다"
     }
   ]
 }

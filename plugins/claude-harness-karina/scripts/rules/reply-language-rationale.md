@@ -31,7 +31,7 @@ stdin 이 JSON 이 아니거나 PreToolUse·Stop 이 아닌 이벤트면 아무�
 
 ## §4 Stop 에서 영문 응답을 한 번 다시 쓰게 한다
 
-**재발이다(2026-11-18)** — 스킬 발동·셸·쓰기 20회 주입(당시 — §2 가 판정형으로 대체)과 완료 리뷰의 사후 계수가 있는데도 Karina 앱 체인 plan 6 에서 영문 상태 메모 약 60줄과 사용자에게 간 최종 보고 「## Plan 6 complete: …」 가 영문으로 나갔다. 주입은 응답을 쓰기 전의 리마인더라 쓴 뒤의 응답을 보지 못한다. `skills/DESIGN.md` 5절의 재발 예외(E16)로 turn 끝에서 기계로 판정한다.
+**재발이다(2026-11-18)** — 스킬 발동·셸·쓰기 20회 주입(당시 — §2 가 판정형으로 대체)과 완료 리뷰의 사후 계수가 있는데도 Karina 레포 체인 plan 6 에서 영문 상태 메모 약 60줄과 사용자에게 간 최종 보고 「## Plan 6 complete: …」 가 영문으로 나갔다. 주입은 응답을 쓰기 전의 리마인더라 쓴 뒤의 응답을 보지 못한다. `skills/DESIGN.md` 5절의 재발 예외(E16)로 turn 끝에서 기계로 판정한다.
 
 - **입력은 Stop 페이로드의 `last_assistant_message` 다** — 공식 hooks 문서가 마지막 응답 텍스트는 transcript 대신 이 필드를 쓰라고 한다. transcript 는 비동기로 쓰여 Stop 시점에 마지막 응답이 빠질 수 있다(`loop-continue-rationale.md` §1).
 - **형태는 `additionalContext` 다 — `decision:"block"`·`exit 2` 가 아니다(사용자 답)** — 공식 문서상 Stop 의 `additionalContext` 는 「대화를 잇는 비오류 피드백」이라 모델이 같은 turn 에서 다시 쓴다. 차단 형태는 이 레포가 쓰지 않고(`docs/harness-conventions.md` 「`guard-write`의 PLAN-EXEMPT 면제 경로」 머리말), 디스패처는 `additionalContext`·`hookEventName` 밖 필드를 버린다(`hook-dispatch-rationale.md` §3).
@@ -47,7 +47,7 @@ stdin 이 JSON 이 아니거나 PreToolUse·Stop 이 아닌 이벤트면 아무�
 
 ## §5 같은 세션 세 번째 영문 메모부터 셸·쓰기 호출을 한 번 막는다
 
-**재발이다(2026-11-23)** — Karina 앱 체인 run_c18e92c2 plan 3 중계 워커(세션 6363bf44)의 메인에서 §2 의 교정 줄이 11회 실렸는데도 바로 다음 메모가 다시 영문이었다(「Now the registry methods (stubs first for RED).」·「Now the workspace handler.」 류). §4 의 Stop 재작성은 turn 끝 응답만 보고 중간 메모에는 닿지 않는다. `skills/DESIGN.md` 5절의 재발 예외(E16)로 주입을 차단으로 올린다(사용자 답 「3회째부터 차단」).
+**재발이다(2026-11-23)** — Karina 레포 체인 run_c18e92c2 plan 3 중계 워커(세션 6363bf44)의 메인에서 §2 의 교정 줄이 11회 실렸는데도 바로 다음 메모가 다시 영문이었다(「Now the registry methods (stubs first for RED).」·「Now the workspace handler.」 류). §4 의 Stop 재작성은 turn 끝 응답만 보고 중간 메모에는 닿지 않는다. `skills/DESIGN.md` 5절의 재발 예외(E16)로 주입을 차단으로 올린다(사용자 답 「3회째부터 차단」).
 
 - **판정은 §2 와 같다 — 같은 `uuid` 는 한 번만 판정하고, 판정식은 `Test-LatinProse` 다** — 차단은 판정이 아니라 출력 형태만 바꾼다.
 - **세는 것은 이 세션에서 영문으로 판정된 메모 수다 — `~/.claude/.state/reply-language/<sid>.count`** — 교정 줄 둘(첫째·둘째)은 지금처럼 `additionalContext` 로 싣고, 셋째부터는 stderr 에 사유를 내고 `exit 2` 로 그 셸·쓰기 호출을 막는다. 막은 메모의 `uuid` 는 이미 기록돼, 모델이 한글 메모 없이 같은 호출을 다시 내도 두 번째는 통과한다 — 차단이 루프를 세우지 않게 하는 상한이다.
