@@ -958,15 +958,15 @@
     "expect_rc": 1,
     "mutate": [
       {
-        "file": "skills/DESIGN.md",
-        "find": "- **폐기한 것**: Phase V 9단계(V-1~V-9) · Phase F 8단계 · Phase G.",
-        "replace": "- 구 검증 단계는 전부 사라졌다."
+        "file": "docs/harness-conventions.md",
+        "find": "구 근거였던 「F-4 스캔」은 대상이 소멸했다 — Phase F 8단계가 사라졌기 때문이다.",
+        "replace": "옛 근거 스캔은 대상이 없다."
       }
     ],
     "expect_keywords": [
       "[MISMATCH]",
       "허용목록 항목이 적중하지 않는다",
-      "**폐기한 것**:"
+      "구 근거였던 「F-4 스캔」은 대상이 소멸했다"
     ]
   },
   {

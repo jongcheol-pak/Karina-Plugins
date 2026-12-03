@@ -7,7 +7,7 @@
 
 - 1\. 규약 문면 형식 (이 형식이 걸리는 대상 · WRONG / RIGHT · 규칙을 쓰기 전에 묻는 것)
 - 2\. 자기참조 금지
-- 3\. Opus 5 전제 — 만들지 않는 것 (3-1. 검증 단계를 추가하지 않는다 · 3-2. 서브에이전트로 자기 작업을 검증하지 않는다 · 3-3. 작업 범위 · 3-4. 진행 보고)
+- 3\. 현행 모델 전제 — 만들지 않는 것 (3-1. 검증 단계를 추가하지 않는다 · 3-2. 서브에이전트로 자기 작업을 검증하지 않는다 · 3-3. 작업 범위 · 3-4. 진행 보고)
 - 4\. 문서 예산
 - 5\. hook이 강제하는 것
 - 6\. 적용 범위
@@ -73,11 +73,11 @@ RIGHT: (판정 기준은 wiki-sync.md에 있다)
 
 **한 사실은 한 곳에만 적는다.** 같은 규정을 두 파일에 복제하면 한쪽만 고쳐져 갈린다. 다른 곳에서 필요하면 복제하지 말고 파일명으로 가리킨다.
 
-**예외 — 배포 대상에 상위 규약이 없는 규칙의 의도적 이중화.** 이 플러그인은 MIT·마켓플레이스 배포물이라(`.claude-plugin/plugin.json`) **글로벌 `~/.claude/CLAUDE.md` 가 없는 사용자에게도 간다** — 그 사용자의 세션에서 상위 규약은 「이미 로드돼 있는 것」이 아니라 **없는 것**이므로, 지우면 대체 없이 사라진다. **대상은 넷이다**: `implement/SKILL.md` 의 「멈추는 넷」·「커밋」과 `implement/references/report-format.md` 의 보고 항목, `implement/references/code-style.md`「삭제 먼저」·「옛 API 정리」·「새 코드·주석 줄」·「codemod 줄바꿈」 불릿(2026-10-17 pstack 원칙 회차 · 「새 코드·주석 줄」 은 2026-11-26 「codemod 줄바꿈」 에서 분리). **앞의 셋은 개별 판정이 두 번 같게 나와 규약으로 올린 것이고 넷째는 그 회차의 사용자 결정이다** — 2026-09-07 `code-style.md` 중복 4항목의 현행 유지 종결과 2026-09-17 감사의 「멈추는 넷」 제거 후보 철회이고, 그 두 판정의 기록은 `docs/plans/deferred-closed.md` 의 2026-09-07 항목과 커밋 `9360428f` 본문에 있다(하니스 레포에만 있다). **감시 축은 아직 없다** — 상대가 레포 밖(`~/.claude/CLAUDE.md`)이라 `check-harness-consistency.py` 가 읽지 못한다. 그래서 **지금 잴 수 있는 것은 하니스 쪽 사본의 실재뿐**이고, 축을 만드는 트리거는 **두 사본이 같은 상황을 다르게 판정하는 것 — 곧 내용 모순**이다. **개수가 갈리는 것은 트리거가 아니다** — 둘은 재는 대상이 다르다. 글로벌 종료 조건은 *검증을 언제 멈추는가*이고 「멈추는 넷」은 *자율 루프의 실행을 언제 멈추는가*라, 번호를 맞추면 다른 것을 같다고 적게 된다. 실제 위험은 **같은 정지를 한쪽은 허용하고 한쪽은 금지하는 것**이고, 그것이 관측되면 축을 만든다.
+**예외 — 배포 대상에 상위 규약이 없는 규칙의 의도적 이중화.** 이 플러그인은 MIT·마켓플레이스 배포물이라(`.claude-plugin/plugin.json`) **글로벌 `~/.claude/CLAUDE.md` 가 없는 사용자에게도 간다** — 그 사용자의 세션에서 상위 규약은 「이미 로드돼 있는 것」이 아니라 **없는 것**이므로, 지우면 대체 없이 사라진다. **대상은 넷이다**: `implement/SKILL.md` 의 「멈추는 넷」·「커밋」과 `implement/references/report-format.md` 의 보고 항목, `implement/references/code-style.md`「삭제 먼저」·「옛 API 정리」·「새 코드·주석 줄」·「codemod 줄바꿈」 불릿. **앞의 셋은 개별 판정이 두 번 같게 나와 규약으로 올린 것이고 넷째는 사용자 결정이다.** **감시 축은 아직 없다** — 상대가 레포 밖(`~/.claude/CLAUDE.md`)이라 `check-harness-consistency.py` 가 읽지 못한다. 그래서 **지금 잴 수 있는 것은 하니스 쪽 사본의 실재뿐**이고, 축을 만드는 트리거는 **두 사본이 같은 상황을 다르게 판정하는 것 — 곧 내용 모순**이다. **개수가 갈리는 것은 트리거가 아니다** — 둘은 재는 대상이 다르다. 글로벌 종료 조건은 *검증을 언제 멈추는가*이고 「멈추는 넷」은 *자율 루프의 실행을 언제 멈추는가*라, 번호를 맞추면 다른 것을 같다고 적게 된다. 실제 위험은 **같은 정지를 한쪽은 허용하고 한쪽은 금지하는 것**이고, 그것이 관측되면 축을 만든다.
 
 **예외 — 의도적 코드 복제.** hook 스크립트 사이의 복제는 두 경우에만 허용한다. ① **안전 임계 hook 은 외부 파일 의존을 만들지 않는다** — `block-destructive.ps1` 은 `AGENTS.md` 「DO NOT」의 마지막 방어선이라, 공유 모듈로 빼면 dot-source 실패 시 차단이 통째로 사라지고 그 fail-open 경로를 재는 수단이 없다(`Split-TopLevel`·heredoc 정규식이 `guard-bash.ps1` 에 같은 글자로 있다). ② **공용 `.ps1` 을 새로 만들면 차단 hook 의 보호 범위가 넓어지는 경우** — 스크립트 전량이 `scripts/rules/harness-hooks.json` 에 올라 `guard-harness` 가 지키므로, 새 파일은 차단 대상을 바꾼다(`session-context.ps1`·`loop-continue.ps1` 의 plan 탐색과, hook·스킬 스크립트 넷의 임시 폴더 루트 `Get-KarinaTempRoot` 가 이 경우다). **이 예외는 「감시 대상 없음」이 아니라 「감시를 붙인다」로 닫는다** — 드리프트는 `check-harness-consistency.py` 의 「복제 사본 동기」 축이 잡고, 근거는 `scripts/rules/bash-guard-rationale.md`(①)·`scripts/rules/session-context-rationale.md`(②)에 있다. 복제를 늘리려면 같은 자리에 축의 묶음을 함께 만든다.
 
-## 3. Opus 5 전제 — 만들지 않는 것
+## 3. 현행 모델 전제 — 만들지 않는 것
 
 출처: `platform.claude.com/docs/ko/build-with-claude/prompt-engineering/prompting-claude-opus-5`
 · 5.5 대조: `platform.claude.com/docs/ko/build-with-claude/prompt-engineering/prompting-claude-opus-5-5` — 가이드가 Opus 5 패턴을 「여전히 합리적인 출발점」이라 밝혀 아래 3-1·3-2 는 유지하고, 5.5 가 더한 조기 정지 단락은 `implement/SKILL.md` 「진행 중 사용자와의 소통」에 원문으로 둔다.
@@ -89,7 +89,6 @@ RIGHT: (판정 기준은 wiki-sync.md에 있다)
 > 프롬프트에 명시적인 검증 지시("단순하지 않은 모든 작업에 최종 검증 단계를 포함하라", "서브에이전트를 사용해 검증하라")가 있다면 제거하세요. 이런 지시는 Claude Opus 5에서 과도한 검증을 유발하며, 제거하면 품질 손실 없이 낭비되는 토큰이 줄어듭니다. **별도의 검증 단계를 추가하는 레거시 하네스 스캐폴딩에도 동일하게 적용됩니다.**
 
 - **검증은 기계가 판정하는 것만 단계로 만든다** — 빌드·테스트·정적 검사는 출력이 참/거짓으로 갈리지만, "자기 정직성 체크"·"caller 재검증" 같은 자기 재확인은 모델이 이미 하는 일이라 단계로 만들면 비용만 는다.
-- **폐기한 것**: Phase V 9단계(V-1~V-9) · Phase F 8단계 · Phase G. 새 구조의 검증은 넷 이하다.
 
 > **폐기 식별자(기계 대조)**: `Phase V` · `V-1`~`V-9` · `Phase F` · `Phase F-1`~`Phase F-8` · `Phase G` · `화면 일괄 판정` · `묶음 대기` · `no-ui-path`(v3.48.0 화면 판정 task 단위 전환으로 폐기한 서식·출력) · `인터뷰 확신도`(v3.68.0 계획 인터뷰를 남은 갈림길 목록으로 바꾸며 폐기) — 이 줄이 정본이고 「폐기 식별자 실재」 축이 파싱한다(판정·면제는 그 축의 주석).
 
@@ -100,7 +99,7 @@ RIGHT: (판정 기준은 wiki-sync.md에 있다)
 > Delegate to a subagent only for large tasks that are genuinely independent and parallelizable, such as a wide multi-file investigation. Do not delegate work you can finish yourself in a handful of tool calls, and do not use subagents to verify or double-check your own work. If one subagent can complete the task, use one rather than several, and keep spawn counts low.
 
 - **plan·implement 흐름의 리뷰어는 2종이고 호출 지점은 계획 완성 후와 전 task 완료 후 둘뿐이다**(지적을 고친 뒤의 재호출은 같은 지점이다 · 화면 task 마다 부르는 `screen-verifier` 는 리뷰어가 아니라 화면 조작을 대신하는 검증 실행 수단이라 이 상한 밖이다) — task마다 리뷰어를 부르면 왕복과 요약 손실이 작업량에 비례해 늘어난다. **세션 회고 리뷰어 `reflect-reviewer` 도 이 상한과 별개다** — 사용자가 부른 `/karina:reflect` 안에서 1회만 돌고, 자기 작업의 재검증이 아니라 세션 전사에서 개선 후보를 찾는 일이다(`agents/reflect-reviewer.md`). **주석 판정 리뷰어 `comment-reviewer` 도 이 상한과 별개다** — 사용자가 부른 `/karina:no-comments` 와 implement 회차 끝 자동 모드(`no-comments/SKILL.md`「자동 모드」)에서 1회(판정을 거부하면 1회 더) 돌고, 계획과의 대조도 자기 작업의 재검증도 아니라 주석을 작성하지 않은 쪽이 남길지 지울지를 판정하는 일이다 — 쓴 쪽은 자기 주석을 변호한다(pstack guide 05 *"Comments need their own pass, and not from the agent that wrote them."* · `agents/comment-reviewer.md`).
-- **리뷰어에 남기는 것은 「계획과의 계약 감사」뿐이고 코드 자체의 재검토는 뺐다** — 가이드가 금지하는 *자기 작업 재검증*이 정확히 후자다. 가르는 기준은 **그 판정에 `plan.md` 가 필요한가**이며, 필요하면 감사다(그 파일은 `.gitignore` 라 커밋 diff 밖이고, 각 task 를 지나온 쪽은 자기가 무엇을 승인받았는지를 이미 자기 서사로 읽는다). v1.292.0 이 이 기준으로 `completion-reviewer` 의 **회귀**(다른 사용처 Grep)와 **코드 품질**(주석 어긋남·불필요한 추상화) 둘을 뺐다 — 전자는 「검증」 4번의 전체 빌드·테스트가, 후자 중 주석은 자동 모드의 `comment-reviewer` 가, 불필요한 추상화는 `implement/references/code-style.md` 와 모델 자신의 자기 검증이 받는다.
+- **리뷰어에 남기는 것은 「계획과의 계약 감사」뿐이고 코드 자체의 재검토는 뺐다** — 가이드가 금지하는 *자기 작업 재검증*이 정확히 후자다. 가르는 기준은 **그 판정에 `plan.md` 가 필요한가**이며, 필요하면 감사다(그 파일은 `.gitignore` 라 커밋 diff 밖이고, 각 task 를 지나온 쪽은 자기가 무엇을 승인받았는지를 이미 자기 서사로 읽는다). 이 기준으로 `completion-reviewer` 의 **회귀**(다른 사용처 Grep)와 **코드 품질**(주석 어긋남·불필요한 추상화) 둘을 뺐다 — 전자는 「검증」 4번의 전체 빌드·테스트가, 후자 중 주석은 자동 모드의 `comment-reviewer` 가, 불필요한 추상화는 `implement/references/code-style.md` 와 모델 자신의 자기 검증이 받는다.
 - **리뷰 프롬프트에 심각도 억제 문구를 넣지 않는다** — 가이드에 따르면 "심각도가 높은 문제만 보고하라"·"보수적으로 판단하라"를 넣으면 모델이 문자 그대로 따라 **더 적게** 보고한다. 전부 보고하게 하고 걸러내는 쪽을 호출자가 맡는다. **예외는 계획 리뷰어의 MINOR 보고 수 상한 하나다** — 처방이 한 줄로 정해진 MINOR 만 최대 3개 보고한다. 호출자가 처방 없는 MINOR 를 버리므로(`plan/references/review-rounds.md`「리뷰 라운드」) 버려질 지적을 쓰는 시간을 줄이는 수 상한이고, 등급을 낮추라는 지시가 아니다(정본 `agents/plan-reviewer.md`「보고 형식」 · BLOCKER·MAJOR 는 전부 보고한다).
 - **그 「걸러내는 쪽」의 절차는 `implement/references/final-review.md`「필터 패스」다** — 선언만 두고 절차를 두지 않으면 리뷰어의 보고가 그대로 대장이 된다(2026-09-10 실측: 대장 순증 전량이 「리뷰 반영」 커밋에서 나왔고 지적 1건당 2.0건이 올라갔다). 종결로는 **「고친다 / 버린다」 둘**이고 등재는 종결로가 아니다.
 
@@ -110,7 +109,7 @@ RIGHT: (판정 기준은 wiki-sync.md에 있다)
 
 ### 3-4. 진행 보고
 
-- **진행 보고 규약은 각 스킬이 자기 실행 형태에 맞게 갖는다** — 자율 루프는 task 시작 줄, 위키 세션은 절차 시작 줄이다. 공통 문구를 두면 그 둘 중 하나는 반드시 어긋나므로 **이 항목만 가이드 원문을 싣지 않는다**. `implement` 가 싣는 5.5 단락은 진행 보고가 아니라 turn 을 어떻게 끝내는가의 규약이라 이 항목의 예외가 아니다.
+- **진행 보고 규약은 각 스킬이 자기 실행 형태에 맞게 갖는다** — 자율 루프는 task 시작 줄, 위키 세션은 절차 시작 줄이다. 공통 문구를 두면 그 둘 중 하나는 반드시 어긋나므로 **이 항목만 가이드 원문을 싣지 않는다**.
 
 
 ## 4. 문서 예산

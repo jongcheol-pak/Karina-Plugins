@@ -1426,7 +1426,6 @@ _DEPRECATED_SKIP_RELS = {
 # 허용목록 — `(레포 상대경로, 그 줄을 특정하는 조각)`. **줄 번호를 쓰지 않는다**(밀린다).
 #  전부 폐기 사실·유래·과거 사례의 **인용**이라 현행 규정을 가리키지 않는다.
 DEPRECATED_QUOTE_ALLOWLIST = [
-    ("skills/DESIGN.md", "**폐기한 것**:"),
     ("skills/DESIGN.md", _DEPRECATED_ANCHOR),
     ("docs/harness-conventions.md", "구 근거였던 「F-4 스캔」은 대상이 소멸했다"),
     ("hooks/evals/scenarios/post-write-checks.ps1", "전재 폴백으로 경고 유지"),
@@ -1441,7 +1440,7 @@ DEPRECATED_QUOTE_ALLOWLIST = [
 
 # 면제 **총량**의 기준선(= 목록 길이). 정당한 증감이면 이 값을 함께 올린다 — 숫자를 맞추려 면제를 지우지 않는다.
 # 면제 총량 기준선 — 근거는 `harness-consistency-rationale.md` §4
-DEPRECATED_ALLOWLIST_BASELINE = 11
+DEPRECATED_ALLOWLIST_BASELINE = 10
 
 # `DESIGN.md` 3-1 정본 줄의 **백틱 토큰 수**(범위 표기를 접기 전 원문 개수).
 DEPRECATED_TOKENS_BASELINE = 11
