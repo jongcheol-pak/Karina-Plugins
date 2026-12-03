@@ -77,8 +77,8 @@ description: 사용자가 나눠 준 계획 목록(plan 1, plan 2, …)을 순�
 <CLI> orchestration worker-start --environment local --json --full --task <task id> --agent claude --worktree "path:<대상 레포 경로>"
 ```
 
-- **계획의 첫 `worker-start` 직전 HEAD 를 결정 기록에 남긴다(`references/chain-decisions.md`「결정 기록」 — 이어받기는 다시 재지 않는다).**
-- **대상 레포 경로는 대상 레포에서 `git rev-parse --show-toplevel` 로 얻는다 — `<작업 폴더 경로>` 는 그 뒤에 spec `작업 폴더:`(`references/spec-format.md`「spec 서식」)를 붙인 경로이고, `plan.md`·`AGENTS.md`·인계 경로·검증 명령 cwd 는 그것을, 그 밖(`worker-start`·`workingDir` 대조·병렬·git 범위)은 대상 레포 경로를 쓴다** — `current` 는 셸 cwd 를 감싸는 Orca 워크스페이스라 코디네이터가 다른 레포에서 돌면 다른 레포에 뜬다.
+- **계획의 첫 `worker-start` 직전 HEAD 를 결정 기록에 남긴다(`references/chain-decisions.md`「결정 기록」 — 이어받기는 다시 재지 않는다). `worker-start` 결과의 `dispatchId`·`taskId` 는 받는 즉시 같은 파일에 `- plan <N> · dispatch <dispatchId> · task <taskId>` 로 덧붙인다(이어받기·병합 준비 재배정 포함)** — 워커 목록에는 계획 번호가 없어, 압축 뒤 워커를 계획에 짝짓는 재료가 이 줄이다(`references/compaction.md`「압축 뒤 복원」).
+- **대상 레포 경로는 대상 레포에서 `git rev-parse --show-toplevel` 로 얻는다 — `<작업 폴더 경로>` 는 그 뒤에 spec `작업 폴더:`(`references/spec-format.md`「spec 서식」)를 붙인 경로이고, `plan.md`·`AGENTS.md`·인계 경로·검증 명령 cwd 는 그것을, 그 밖(`worker-start`·병렬·git 범위)은 대상 레포 경로를 쓴다** — `current` 는 셸 cwd 를 감싸는 Orca 워크스페이스라 코디네이터가 다른 레포에서 돌면 다른 레포에 뜬다.
 - **`worker-start` 가 실패하면 다시 보내지 않고 `references/cli-errors.md`「시작 이상 응답」 을 따른다(`ok: false` 는 「오류 응답」)** — 성공 경로만 두면 배정문을 못 받은 워커를 끝없이 기다린다.
 - **워커를 띄운 뒤에는 무엇을 기다리는지(plan N/총 · dispatch) 한 줄 알리고 turn 을 끝낸다 — Orca 가 워커의 메일(`question`·`worker_done`·`escalation`·`status`)로 이 세션을 깨운다. 깨우기가 `check` 명령을 가리키면 그 명령을 돌려 배치를 읽는다** — Orca 가이드가 폴링·감시 스크립트를 금지한다: 스크립트의 `check` 가 메일을 가져가면 Orca 가 이 세션을 깨울 것이 남지 않는다. 한 `check` 배치는 다 처리한 뒤 다음 `check` 를 한다.
 - **사용자에게 넘긴 질문이 열려 있는 동안의 시한은 `references/user-relay.md`「미답 기본값」 을 따른다.**

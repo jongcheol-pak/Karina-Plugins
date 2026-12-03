@@ -58,6 +58,7 @@ class Fixture:
             'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t',
         })
         self.env.pop('ORCA_CLI_COMMAND', None)
+        self.env.pop('ORCA_DEV_REPO_ROOT', None)
         self.prs = []
         self.now = int(time.time())
         os.makedirs(self.repo)
