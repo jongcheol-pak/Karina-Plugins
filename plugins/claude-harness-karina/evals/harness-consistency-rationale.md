@@ -77,7 +77,7 @@
        · 설치본 worktree 정규식 `$installedWtRx`·설치본 자산 경로 정규식 `$installedAssetRx` — `guard-harness.ps1` → `guard-bash.ps1`(셸 쓰기 차단)
        · `Test-WorktreeGitFile` 함수 — `guard-write.ps1` → `plan-round.ps1`
        · `Get-KarinaTempRoot` 함수(임시 폴더 루트) — `session-context.ps1` → `timed-git.ps1`·
-         `skills/implement/scripts/screen-cover.ps1`·`skills/plan/scripts/check-plan.ps1`
+         `skills/plan/scripts/check-plan.ps1`
          (원소 경로에 `/` 가 있으면 하니스 루트 기준이다 — 스킬 스크립트는 `scripts/` 밖이다)
      **복제를 둔 이유는 둘이다**(`skills/DESIGN.md` 2절의 복제 예외 문단이 정본) — ① 안전 임계
      hook 은 외부 파일 의존을 만들지 않는다: `block-destructive` 는 `AGENTS.md` 「DO NOT」의 마지막

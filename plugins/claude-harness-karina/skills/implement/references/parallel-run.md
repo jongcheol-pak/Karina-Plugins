@@ -105,7 +105,7 @@ task 번호 순으로 하나씩 한다. 보고가 `성공` 이 아니면 그 tas
 
 | 장치 | 병렬 그룹에서 | 정본 |
 |---|---|---|
-| 화면 검증 | 화면 줄 task 는 그룹에 들지 않는다(`check-plan` `parallel-task … screen`). 상주 화면 검증 에이전트는 메인만 다루고 서브에이전트는 띄우지도 요청하지도 않는다. 화면 가리기·기준선 촬영도 그룹 밖 순차 task 에서만 일어난다 | `screen-scenarios.md`「화면 시나리오 실행」 · `../../SCREEN-COVER.md`「언제 끄고 켜는가」 |
+| 화면 검증 | 화면 줄 task 는 그룹에 들지 않는다(`check-plan` `parallel-task … screen`). 상주 화면 검증 에이전트는 메인만 다루고 서브에이전트는 띄우지도 요청하지도 않는다. 기준선 촬영도 그룹 밖 순차 task 에서만 일어난다 | `screen-scenarios.md`「화면 시나리오 실행」 |
 | 성능 측정 | 성능 줄 task 는 그룹에 들지 않는다 — 동시 부하가 BASE 교대 측정을 오염시킨다 | `../../PERF-MEASUREMENT.md`「성능 수치의 판정」 |
 | 회차 끝 증거 대조 | `check-plan -Base` 는 `BASE..HEAD` 를 `--first-parent` 없이 읽어 병합해 들어온 서브에이전트 완료 커밋 본문을 그대로 센다 — 그래서 서브에이전트도 같은 본문 서식을 쓴다 | `final-review.md`「절차」 |
 | 4번 검증·clean 줄 | 마지막 병합 커밋 뒤 메인이 평소대로 돈다 | `push-flow.md`「push 전 확인」 |

@@ -1614,7 +1614,6 @@ COPY_SYNC_GROUPS = (
       ("warn-screen-busy.ps1", "Test-WorktreeGitFile"))),
     ("임시 폴더 루트", "function",
      (("session-context.ps1", "Get-KarinaTempRoot"), ("timed-git.ps1", "Get-KarinaTempRoot"),
-      ("skills/implement/scripts/screen-cover.ps1", "Get-KarinaTempRoot"),
       ("skills/implement/scripts/screen-wait.ps1", "Get-KarinaTempRoot"),
       ("warn-screen-busy.ps1", "Get-KarinaTempRoot"),
       ("skills/plan/scripts/check-plan.ps1", "Get-KarinaTempRoot"))),

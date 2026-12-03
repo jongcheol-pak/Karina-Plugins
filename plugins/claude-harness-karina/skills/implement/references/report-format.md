@@ -68,7 +68,6 @@
 
 **`final-review.md`「완료 순서」의 「완료 시각 기록」에서 쓴다. 시각과 소요는 셸 출력만 쓴다** — 모델은 현재 시각을 모르고, 시각 차를 손으로 셈하면 날짜 경계에서 틀린다.
 
-- **이 회차가 화면 가리기를 걷었으면 완료 시각을 기록하기 전에 다시 덮는다 — `../../SCREEN-COVER.md`「언제 끄고 켜는가」(보유자는 `screen-scenarios.md`「화면 시나리오 실행」 의 pause 와 같은 것)** — 회차가 끝났는데 사용자 화면이 걷힌 채 남지 않게 한다.
 
 **호출 (공용)** — `<스크립트>` 는 `"<skill>/scripts/work-clock.ps1"`(`<skill>` 은 `karina:implement` 의 SKILL.md 폴더 — plan·chain-plan 에서는 `"<skill>/../implement/scripts/work-clock.ps1"`)이고, `<시작>` 은 `YYYY-MM-DD HH:mm` 이다.
 
