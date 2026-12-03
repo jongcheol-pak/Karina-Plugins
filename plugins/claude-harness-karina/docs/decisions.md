@@ -2,6 +2,8 @@
 
 > 이 레포의 결정 이력(보류·기각·번복) — 규약은 karina 하니스 `skills/REPO-DECISIONS.md`. 최신이 위. 옛 이력은 `docs/decisions-archive.md`.
 
+- [2026-12-03] 하니스의 Karina 앱 의존(v3.74.0) — 번복: 계획 체인을 Karina 앱 오케스트레이션에서 Orca orchestration 으로 옮기고 대기 스크립트(`wait-worker.py`)를 폐기했다 — Orca 가이드가 폴링을 금지하고 코디네이터를 메일로 깨운다(사용자 지시 「orca 의 orchestration 스킬을 사용」)
+  - 기각: 앱 검증 중 화면 가리기(screen-cover) — Orca 에 대응 명령이 없어 기능째 지웠다(사용자 답 「권장」) · 레포 루트 `skills/`(Karina 앱이 읽는 앱 스킬 스텁)는 하니스 밖이라 그대로 뒀다
 - [2026-11-29] Karina reflect ccb4d5d6 하니스 수정 6건(v3.73.0 — 채택 6) — 기각: 역슬래시 처방이 없는 도구를 권하는 문제에 `screen-verifier` tools 에 Write 를 더하는 안 — 「레포 파일을 쓰지 않는다」 에이전트에 쓰기 도구를 주면 그 경계가 문면으로만 남아, `agent_id` 입력에 `chr(92)` 갈래를 싣는 hook 문면으로 고쳤다 · 처방 `$(printf '\134')` — 따옴표 heredoc·작은따옴표 `python -c` 안에서 치환되지 않는다(계획 리뷰 MAJOR)
   - 범위 밖: 대장 「chain-plan 코디네이터 검증 명령을 `run-verify.py` 밖에서 띄우면 경고」 — 체인 코디네이터 hook 축이라 implement 루프의 시한 규칙과 따로 둔다 · 대장 「grep 정규식의 역슬래시 경고 줄이기」 — 경고 조건 축(사용자 보류 유지)
 - [2026-11-28] Karina reflect 5eab2c76 하니스 수정 5건(v3.72.0 — 채택 4) — 번복: 새 주석 편집 게이트의 새 파일 Write 첫 시도 차단(2026-11-03) → 경고로 내리고 커밋 게이트가 막는다. 막힌 새 파일을 모델이 통째 다시 써 차단 4회·재작성 4회(사용자 답 「새 파일 Write 만 경고」 — 기존 파일 Write·Edit 는 차단 유지)
