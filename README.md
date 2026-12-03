@@ -20,7 +20,7 @@ claude plugin enable karina@karina-plugins
 
 ## Karina 앱 스킬
 
-`skills/` 아래 스킬 4개는 플러그인으로 설치하지 않습니다. Windows 용 Karina 앱이 이 레포의 `skills/<폴더>/SKILL.md` 를 직접 읽어 앱 안의 에이전트에게 줍니다.
+`skills/` 아래 스킬 5개는 플러그인으로 설치하지 않습니다. Windows 용 Karina 앱이 이 레포의 `skills/<폴더>/SKILL.md` 를 직접 읽어 앱 안의 에이전트에게 줍니다.
 
 | 스킬 | 하는 일 | 문서 |
 |---|---|---|
