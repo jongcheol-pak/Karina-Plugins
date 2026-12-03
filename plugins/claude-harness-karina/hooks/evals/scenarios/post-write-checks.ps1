@@ -470,7 +470,6 @@ $r = Invoke-Hook 'post-write-checks.ps1' (@{ tool_name = 'Write'; cwd = $eolAttr
 Assert-Case -Name "post-write: .gitattributes eol=lf 가 autocrlf 를 이긴다 (EOL5)" -R $r -ExpectExit 0 -ExpectNotContains 'EOL WARNING'
 
 # EOL6 (델타 음성 — 혼합 레포): 속성 없음 · 추적 CRLF 3 / LF 7(30%) → 규약이 없는 레포라 경고하지 않는다.
-#   autocrlf=true(Windows 기본값) 를 규약으로 읽던 구현이 Karina 레포(CRLF 34%)에서 오경보 11회를 냈다(2026-10-08).
 $eolMixRepo = Join-Path $work 'eol-mix-repo'; New-Item -ItemType Directory $eolMixRepo -Force | Out-Null
 Push-Location $eolMixRepo
 git init -q; git config user.email t@t; git config user.name t; git config core.autocrlf true

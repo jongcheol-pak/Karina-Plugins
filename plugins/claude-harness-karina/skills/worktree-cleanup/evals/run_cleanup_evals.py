@@ -565,8 +565,6 @@ def remove_untracked_dir_caps_nested_ignored_dir():
     with_fixture(body)
 
 
-# ---- Orca CLI: 가짜 CLI 가 받은 인자를 로그에 남기고, 설정대로 응답한다 ----
-
 FAKE_ORCA = r'''
 import json, os, subprocess, sys
 here = os.path.dirname(os.path.abspath(__file__))
@@ -604,7 +602,6 @@ def log_text(log):
 
 @case
 def remove_uses_orca_for_managed():
-    # ㉜ Orca 가 아는 worktree 는 백업 뒤 orca worktree rm 으로 지운다
     def body(fx):
         p = fx.add('km', commit=True, merge=True)
         fx.write('km', 'plan.md', '# plan\n')
