@@ -29,7 +29,7 @@ disable-model-invocation: true
   - 동작·타이밍 — 그 질문만 돌려 보는 가장 작은 스크립트.
   - 아키텍처 — 전례 없는 구조 결정이면 경쟁안 2~3개를 타입·시그니처·모듈 배치 스케치로 쓴다. 비교 기준은 호출자가 떠안는 복잡도다. 운영 코드는 쓰지 않는다.
 - **대안을 견줄 때는 변형을 2~3개 만들고, 화면이면 스위처 한 페이지 뒤에 둔다** — 버튼이나 키 입력으로 바꾸고 변형마다 이름표를 단다. 따로 연 파일끼리는 같은 조건으로 견주기 어렵다. 동작·타이밍 질문은 변형을 늘리지 않고 위의 가장 작은 스크립트 하나로 관측한다(원문 *"For a behavioral or timing decision, the smallest script that exercises the question"* · *"When comparing alternatives, build them behind one switcher"*).
-- **결정할 대상을 직접 관측한다** — 화면은 변형마다 인터랙션을 조작하고 스크린샷을 찍는다. 수단은 세션에 있는 브라우저 조작 도구(예: `karina-browser-use`·`claude-in-chrome`), 없으면 headless Edge/Chrome `--screenshot`, 그것도 없으면 HTML 경로를 보이고 사용자가 연다. 동작은 타이밍 로그·출력을 찍어 본다. 이 관측이 시안의 검증이고, assertion 은 쓰지 않는다.
+- **결정할 대상을 직접 관측한다** — 화면은 변형마다 인터랙션을 조작하고 스크린샷을 찍는다. 수단은 세션에 있는 브라우저 조작 도구(예: `orca-cli` 의 내장 브라우저·`claude-in-chrome`), 없으면 headless Edge/Chrome `--screenshot`, 그것도 없으면 HTML 경로를 보이고 사용자가 연다. 동작은 타이밍 로그·출력을 찍어 본다. 이 관측이 시안의 검증이고, assertion 은 쓰지 않는다.
 - **패키지 설치·DB·임시 폴더 밖 쓰기를 하지 않는다** — 네트워크는 CDN 읽기만이다. 상태를 바꾸지 않는 읽기라 승인 대상 외부 호출로 보지 않는다.
 
 ## 보고

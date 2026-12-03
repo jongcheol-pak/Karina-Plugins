@@ -580,7 +580,7 @@ $ev = New-EvidenceRepo @($cpOk + "`n화면: 미촬영(HUMAN-VERIFY)" + $cpScrTai
 Set-EvidenceAgents $ev.dir $cpVerifyOn
 $r = Invoke-CheckEvidence $cpScrDone $ev.dir $ev.base
 Assert-Case -Name "check-plan 증거: 검증 스킬이 있는 레포의 사유 없는 미촬영은 잡는다" -R $r -ExpectExit 1 -ExpectContains 'screen-unshot T1'
-$ev = New-EvidenceRepo @($cpOk + "`n화면: 미촬영(HUMAN-VERIFY) · 사유 Launch 가 세 번 실패 · 시도 karina-computer-use" + $cpScrTail)
+$ev = New-EvidenceRepo @($cpOk + "`n화면: 미촬영(HUMAN-VERIFY) · 사유 Launch 가 세 번 실패 · 시도 orca-computer-use" + $cpScrTail)
 Set-EvidenceAgents $ev.dir $cpVerifyOn
 $r = Invoke-CheckEvidence $cpScrDone $ev.dir $ev.base
 Assert-Case -Name "check-plan 증거: 검증 스킬이 있어도 사유·시도를 단 미촬영은 note 로 낸다" -R $r -ExpectExit 0 -ExpectContains 'check-plan: note screen-unshot-reason T1'
@@ -628,7 +628,7 @@ $cpBatch = "문서: 화면 일괄 판정 — T1`n`n"
 $ev = New-EvidenceRepo @($cpOk, ($cpBatch + "화면: T1 HEAD 참" + $cpScrTail))
 $r = Invoke-CheckEvidence $cpScrDone $ev.dir $ev.base
 Assert-Case -Name "check-plan 증거: 일괄 커밋의 화면: T1 HEAD 참 지목 줄은 T1 판정이 아니다" -R $r -ExpectExit 1 -ExpectContains 'no-screen-verdict T1'
-$ev = New-EvidenceRepo @($cpOk, ($cpBatch + "화면: T1 미촬영(HUMAN-VERIFY) · 사유 Launch 가 세 번 실패 · 시도 karina-browser-use" + $cpScrTail))
+$ev = New-EvidenceRepo @($cpOk, ($cpBatch + "화면: T1 미촬영(HUMAN-VERIFY) · 사유 Launch 가 세 번 실패 · 시도 orca-cli" + $cpScrTail))
 Set-EvidenceAgents $ev.dir $cpVerifyOn
 $r = Invoke-CheckEvidence $cpScrDone $ev.dir $ev.base
 Assert-Case -Name "check-plan 증거: 일괄 커밋의 지목 미촬영 줄도 T1 판정이 아니다" -R $r -ExpectExit 1 -ExpectContains 'no-screen-verdict T1'

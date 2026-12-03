@@ -276,7 +276,7 @@ try {
     $teUnshot = $teOk + "`n" + '화면: 미촬영(HUMAN-VERIFY) · 스크린샷 t1.png · 사유 Launch 가 세 번 실패'
     $r = Invoke-TaCase (New-TaCommitCmd $taTitle $teUnshot)
     Assert-Case -Name 'task-evidence: 검증 스킬 레포의 시도 칸 없는 미촬영은 경고 (TE-attempt)' -R $r -ExpectExit 0 -ExpectContains '시도 칸 없음'
-    $r = Invoke-TaCase (New-TaCommitCmd $taTitle ($teUnshot + ' · 시도 karina-computer-use'))
+    $r = Invoke-TaCase (New-TaCommitCmd $taTitle ($teUnshot + ' · 시도 orca-computer-use'))
     Assert-Case -Name 'task-evidence: 시도 칸이 있으면 경고 없음 (TE-attempt-ok)' -R $r -ExpectExit 0 -ExpectSilent $true
     foreach ($teEmpty in @('없음', '—', '-', '없음 — 도구 막힘', '없음(이 커밋 뒤 바로 재실행)')) {
         $r = Invoke-TaCase (New-TaCommitCmd $taTitle ($teUnshot + ' · 시도 ' + $teEmpty))

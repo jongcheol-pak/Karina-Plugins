@@ -572,10 +572,10 @@ def local_command_restores_root():
             at(rec_user('<command-name>/clear</command-name>\n<command-message>clear</command-message>'), 10),
             at({'type': 'system', 'subtype': 'local_command', 'content': '<local-command-stdout></local-command-stdout>',
                 'commandRun': {'command': 'clear', 'args': ''}}, 12),
-            skill_use('s3', 'karina-computer-use', 20), at(rec_assistant([{'type': 'text', 'text': '끝'}]), 30)]
+            skill_use('s3', 'orca-computer-use', 20), at(rec_assistant([{'type': 'text', 'text': '끝'}]), 30)]
     out = run_timed(recs)
     assert segment_names(out) == ['karina:implement', 'karina:implement › verify-karina',
-                                  'karina:implement › karina-computer-use'], out
+                                  'karina:implement › orca-computer-use'], out
 
 
 @case
