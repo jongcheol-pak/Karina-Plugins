@@ -62,4 +62,3 @@
 ## OS/플랫폼
 
 - Windows 검증 · macOS/Linux 실험적(hooks 는 pwsh 7 cross-platform 의도).
-- **Claude Code**: **v2.1.312 이상만 지원한다** — 그 아래 판은 고려하지 않는다. <!-- verified: 2026-10-30 -->

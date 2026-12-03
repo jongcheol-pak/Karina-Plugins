@@ -57,7 +57,7 @@
                         #   GetFolderPath 는 Windows 에서 환경변수가 아니라 알려진 폴더를 읽어 실제 홈을 낸다(2026-09-27 실측).
                         # 판정하지 않는 것: /config 「Project instructions」 설정값(claude-md-and-agents-md 등)과
                         #   Claude Code 버전. 전자는 사용자 settings.json 을 읽어야 한다 — 틀려도 이중 주입(비용)이다.
-                        #   후자는 지원 하한(v2.1.312 — AGENTS.md 「OS/플랫폼」) 아래를 고려하지 않는다.
+                        #   후자는 지원 하한(v2.1.312 — README.md 「호환 환경」) 아래를 고려하지 않는다.
 ```
 
 ## §36 ---- AGENTS.md 이관처 목차 주입
