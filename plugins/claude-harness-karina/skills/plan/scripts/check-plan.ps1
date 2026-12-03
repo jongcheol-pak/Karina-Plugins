@@ -86,8 +86,9 @@
 #   screen-unshot-attempt T<N>   위 screen-unshot 에서 사유 칸은 있는데 「· 시도 <…>」 칸이 없음(값이 「없음…」·「—」·「-」 뿐이면 없음) — 사유가 「기준선 흔들림」·
 #                                「image-diff: ERROR」 로 시작하면(조작은 성공) 시도 칸 없이 note
 #                                (판정 사본: scripts/guard-task-audit.ps1 Get-TaskEvidenceLines)
-#   origin-unjustified T<N>      task 단위가 아니라 「## Progress Log」 줄 단위 — 「- 판정:」·「- 판정(정정):」 줄 중 콜론 뒤 첫 낱말이 T<N>(T<N>-<M> 포함)이고
-#                                그 task 블록에 「- **원본**:」 줄이 있으며 줄에 「대신」·「옮기지 않음」·「빼」·「뺀」·「생략」·「제외」 가 든 것의 근거 칸(「— 근거:」 뒤 「— 틀리면:」 앞까지)에
+#   origin-unjustified T<N>|untagged  task 단위가 아니라 「## Progress Log」 줄 단위 — 「- 판정:」·「- 판정(정정):」 줄 중 콜론 뒤 첫 낱말이 T<N>(T<N>-<M> 포함)이고
+#                                그 task 블록에 「- **원본**:」 줄이 있거나, 첫 낱말이 지목(대문자+숫자 — D1·G2 등)이 아니고(untagged) 「- **원본**:」 줄 task 가 하나라도 있으며,
+#                                줄에 「대신」·「옮기지 않음」·「빼」·「뺀」·「생략」·「제외」 가 든 것의 근거 칸(「— 근거:」 뒤 「— 틀리면:」 앞까지 · 백틱 구간은 빼고 본다)에
 #                                「ask 답」·「사용자 답」·「→ <출력>」 이 없거나 근거 칸이 없음(줄 번호는 그 판정 줄 · [x] 여부와 무관 — implement/references/code-style.md「원본을 옮길 때」)
 #                                닫는 법은 보충 커밋이 아니다 — plan.md 그 판정 줄의 근거 칸을 고치고 대조를 다시 돈다(이 검사는 커밋 본문을 읽지 않는다)
 #   acceptance-evidence·no-red-evidence·no-screen-verdict·origin-unjustified 판정의 사본이 scripts/guard-task-audit.ps1 의 Get-TaskEvidenceLines 에 있다 —
@@ -331,14 +332,21 @@ if ($Base) {
     $originLabel = '- **' + (Get-Text @(0xC6D0, 0xBCF8)) + '**:'    # - **원본**:
     $originTasks = @($taskBlocks | Where-Object { @($_.Lines | Where-Object { Test-Prefix $_.Text $originLabel }).Count } | ForEach-Object { $_.Id })
     if ($originTasks.Count) {
-        $judgeRx = '^- ' + (Get-Text @(0xD310, 0xC815)) + '(?:\([^)]*\))?:\s*T(\d+)(?:-\d+)?(?!\d)'    # - 판정: · - 판정(정정):
+        $judgeRx = '^- ' + (Get-Text @(0xD310, 0xC815)) + '(?:\([^)]*\))?:\s*'    # - 판정: · - 판정(정정):
         $departRx = ((@(0xB300, 0xC2E0), @(0xC62E, 0xAE30, 0xC9C0, 0x20, 0xC54A, 0xC74C), @(0xBE7C), @(0xBE80), @(0xC0DD, 0xB7B5), @(0xC81C, 0xC678)) | ForEach-Object { Get-Text $_ }) -join '|'    # 대신 | 옮기지 않음 | 빼 | 뺀 | 생략 | 제외
         $basisHead = [char]0x2014 + ' ' + (Get-Text @(0xADFC, 0xAC70)) + ':'    # — 근거:
         $wrongHead = [char]0x2014 + ' ' + (Get-Text @(0xD2C0, 0xB9AC, 0xBA74)) + ':'    # — 틀리면:
         $basisOkRx = 'ask ' + (Get-Text @(0xB2F5)) + '|' + (Get-Text @(0xC0AC, 0xC6A9, 0xC790, 0x20, 0xB2F5)) + '|' + [char]0x2192 + '\s*\S'    # ask 답 | 사용자 답 | → <출력>
         foreach ($l in (Get-ProseLines (Find-Section 'Progress Log'))) {
             $jm = [regex]::Match($l.Text, $judgeRx)
-            if (-not $jm.Success -or $originTasks -notcontains [int]$jm.Groups[1].Value -or $l.Text -notmatch $departRx) { continue }
+            if (-not $jm.Success -or $l.Text -notmatch $departRx) { continue }
+            $head = $l.Text.Substring($jm.Length)
+            $tm = [regex]::Match($head, '^T(\d+)(?:-\d+)?(?!\d)')
+            if ($tm.Success) {
+                if ($originTasks -notcontains [int]$tm.Groups[1].Value) { continue }
+                $tag = 'T' + $tm.Groups[1].Value
+            } elseif ($head -match '^[A-Z]+\d+') { continue }
+            else { $tag = 'untagged' }
             $basis = ''
             $at = $l.Text.IndexOf($basisHead, [System.StringComparison]::Ordinal)
             if ($at -ge 0) {
@@ -346,7 +354,7 @@ if ($Base) {
                 $end = $basis.IndexOf($wrongHead, [System.StringComparison]::Ordinal)
                 if ($end -ge 0) { $basis = $basis.Substring(0, $end) }
             }
-            if ($basis -notmatch $basisOkRx) { Add-Problem $l.N ('origin-unjustified T' + $jm.Groups[1].Value) }
+            if ([regex]::Replace($basis, '`[^`]*`', 'x') -notmatch $basisOkRx) { Add-Problem $l.N ('origin-unjustified ' + $tag) }
         }
     }
     $goalRows = @(Get-ProseLines (Find-Section 'Goal') | Where-Object { $_.Text -match '^\|\s*G\d+\s*\|' })

@@ -490,6 +490,14 @@ $r = Invoke-CheckEvidence ($cpOrigin + "- 판정: T1 원본 정렬 옵션 제외
 Assert-Case -Name "check-plan 원본: 「제외」 판정 줄도 잡는다 (CO-omit-exclude)" -R $r -ExpectExit 1 -ExpectContains 'origin-unjustified T1'
 $r = Invoke-CheckEvidence ($cpOrigin + "- 판정: T1 원본 꼬리를 뺀 목록 — 근거: ``cargo test`` → 3 passed — 틀리면: 재작업`n") $ev.dir $ev.base
 Assert-Case -Name "check-plan 원본: 「뺀」 판정 줄도 출력 근거면 통과한다 (CO-omit-basis)" -R $r -ExpectExit 0 -ExpectNotContains 'origin-unjustified'
+$r = Invoke-CheckEvidence ($cpOrigin + "- 판정: 원본 출처 팝오버는 옮기지 않음 — 미리보기가 늘 빔 — 근거: src/detail.rs access_rows — 틀리면: 팝오버 추가`n") $ev.dir $ev.base
+Assert-Case -Name "check-plan 원본: 작업 번호 없이 시작하는 판정 줄도 원본 task 의 판정으로 잰다 (CO-untagged)" -R $r -ExpectExit 1 -ExpectContains 'origin-unjustified untagged'
+$r = Invoke-CheckEvidence ($cpOrigin + "- 판정: T1 원본 메뉴 대신 버튼 — 근거: Orca a.tsx ``n === 0 → null`` — 틀리면: 재작업`n") $ev.dir $ev.base
+Assert-Case -Name "check-plan 원본: 근거 칸의 코드 인용 속 화살표는 출력 근거가 아니다 (CO-code-arrow)" -R $r -ExpectExit 1 -ExpectContains 'origin-unjustified T1'
+$r = Invoke-CheckEvidence ($cpOrigin + "- 판정: 원본 메뉴 대신 버튼 — 근거: ask 답 q-3 — 틀리면: 재작업`n") $ev.dir $ev.base
+Assert-Case -Name "check-plan 원본: 작업 번호 없는 판정 줄도 답 근거면 통과한다 (CO-untagged-basis)" -R $r -ExpectExit 0 -ExpectNotContains 'origin-unjustified'
+$r = Invoke-CheckEvidence ($cpDone + "`n## Progress Log`n`n- 판정: 원본 정렬은 옮기지 않음 — 근거: 없음`n") $ev.dir $ev.base
+Assert-Case -Name "check-plan 원본: 원본 task 가 없는 plan 의 작업 번호 없는 판정 줄은 재지 않는다 (CO-untagged-none)" -R $r -ExpectExit 0 -ExpectNotContains 'origin-unjustified'
 
 $ev = New-EvidenceRepo @()
 [System.IO.File]::WriteAllText((Join-Path $ev.dir 'AGENTS.md'), "# AGENTS.md`n`n- **Plan check**: ``exit 3```n", (New-Object System.Text.UTF8Encoding($false)))

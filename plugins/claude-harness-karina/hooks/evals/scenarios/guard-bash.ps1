@@ -567,6 +567,13 @@ $pnMsg = 'python 스크립트로 소스 파일에 새 코드·주석을 씁니�
 $snMsg = '셸 명령으로 소스 파일에 새 코드·주석을 씁니다'
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "python - <<'EOF'`np='src/fixture.rs'`nt=open(p).read()`nt=t.replace('    projects: P,\n}', '    projects: P,\n    dir: PathBuf,\n}')`nopen(p,'w').write(t)`nEOF")
 Assert-Case -Name "python 새 코드: pub 없는 새 필드 줄 → 차단 (PN-field)" -R $r -ExpectExit 2 -ExpectContains $pnMsg
+Assert-Case -Name "python 새 코드: 차단 메시지가 절대 임시 경로 리터럴로 통과하는 길을 알린다 (SN-py-temp-hint)" -R $r -ExpectExit 2 -ExpectContains '절대 임시 경로'
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "python - <<'EOF'`np='/tmp/probe/fixture.rs'`nt=open(p).read()`nt=t.replace('    projects: P,\n}', '    projects: P,\n    dir: PathBuf,\n}')`nopen(p,'w').write(t)`nEOF")
+Assert-Case -Name "python 새 코드 (음성): 대상 리터럴을 절대 임시 경로로 고친 명령은 통과 (SN-py-abs-temp)" -R $r -ExpectExit 0 -ExpectNotContains $pnMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "cd `"`$TEMP/probe`" && printf 'pub fn added() {}\n' >> src/main.rs")
+Assert-Case -Name "셸 새 코드: 앞 cd 가 임시 폴더여도 상대 대상 쓰기는 차단을 유지하고 통과 길을 알린다 (SN-cd-temp)" -R $r -ExpectExit 2 -ExpectContains '절대 임시 경로'
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "printf 'pub fn added() {}\n' >> `"`$TEMP/probe/src/main.rs`"")
+Assert-Case -Name "셸 새 코드 (음성): 대상을 절대 임시 경로로 고친 명령은 통과 (SN-abs-temp)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "python - <<'EOF'`np='cfg.yaml'`nopen(p,'w').write('name: x\nport: 1\n')`nEOF")
 Assert-Case -Name "python 새 코드 (음성): yaml 키 줄은 필드로 보지 않는다 (PN-field-yaml)" -R $r -ExpectExit 0 -ExpectNotContains $pnMsg
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "sed -i '12s|    projects: P,|    projects: P,\n    dir: PathBuf,|' src/fixture.rs")
@@ -757,7 +764,7 @@ $r = Invoke-BsAgentCase $bsHeredoc
 Assert-Case -Name "bash-backslash: 메인 입력의 heredoc 차단에는 서브에이전트 갈래가 없다 (음성)" -R $r -ExpectExit 2 -ExpectNotContains 'chr(92)'
 $r = Invoke-BsAgentCase ("python - <<'PY'`n" + 'x = ''C:'' + chr(92)' + "`nprint(x)`nPY") 'agent-sv1'
 Assert-Case -Name "bash-backslash: 처방대로 chr(92) 로 고친 heredoc 은 차단·경고 없음 (음성)" -R $r -ExpectExit 0 -ExpectNotContains '역슬래시'
-$r = Invoke-SvCase $bwRepo 'S=.claude/skills/verify-app/helpers; pwsh -NoProfile -File $S/launch.ps1 -Fresh'
+$r = Invoke-SvCase $bwRepo 'S=.claude/skills/verify-app/helpers; pwsh -NoProfile -File $S/shot.ps1 -Name a'
 Assert-Case -Name "screen-verifier: 같은 명령의 변수 대입으로 넘긴 스킬 경로 실행도 경고" -R $r -ExpectExit 0 -ExpectContains $svMark
 $r = Invoke-SvCase $bwRepo 'S=".claude/skills/verify-app/helpers" && bash "${S}/run.sh"'
 Assert-Case -Name "screen-verifier: 따옴표 대입과 중괄호 변수 꼴도 경고" -R $r -ExpectExit 0 -ExpectContains $svMark
@@ -778,11 +785,22 @@ $svSidB = 'sv-dedup-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
 foreach ($s in @($svSidA, $svSidB)) { [System.IO.File]::WriteAllText((Join-Path $svState ($s + '.active')), '') }
 $r = Invoke-SvCase $bwRepo $svLaunch $svSidA
 Assert-Case -Name "screen-verifier: 세션 첫 경고는 전문을 낸다 (SV-first)" -R $r -ExpectExit 0 -ExpectContains 'task 루프의 화면 조작은 karina:screen-verifier 에 맡깁니다('
-$r = Invoke-SvCase $bwRepo $svLaunch $svSidA
+$r = Invoke-SvCase $bwRepo 'pwsh -NoProfile -File .claude/skills/verify-app/helpers/shot.ps1 -Name a' $svSidA
 Assert-Case -Name "screen-verifier: 같은 세션 두 번째 경고는 한 줄이다 (SV-repeat)" -R $r -ExpectExit 0 -ExpectContains '이 세션 반복'
 Assert-Case -Name "screen-verifier: 같은 세션 두 번째 경고에는 전문 둘째 줄이 없다 (SV-repeat-short)" -R $r -ExpectExit 0 -ExpectNotContains $svBody
 $r = Invoke-SvCase $bwRepo $svLaunch $svSidB
 Assert-Case -Name "screen-verifier: 다른 세션의 첫 경고는 다시 전문이다 (SV-other)" -R $r -ExpectExit 0 -ExpectContains $svBody
+Assert-Case -Name "screen-verifier: 첫 경고 전문은 CLI 실기용 기동·정리를 정당한 쓰임으로 적는다 (SV-first-cli)" -R $r -ExpectExit 0 -ExpectContains 'CLI 실기'
+$r = Invoke-SvCase $bwRepo $svLaunch $svSidB
+Assert-Case -Name "screen-verifier: 같은 세션 반복이 기동 스크립트뿐이면 경고하지 않는다 (SV-repeat-lifecycle)" -R $r -ExpectExit 0 -ExpectNotContains $svMark
+$r = Invoke-SvCase $bwRepo 'pwsh -NoProfile -File .claude/skills/verify-app/helpers/Cleanup.ps1 -RunId x' $svSidB
+Assert-Case -Name "screen-verifier: 같은 세션 반복이 정리 스크립트뿐이면 경고하지 않는다 (SV-repeat-cleanup)" -R $r -ExpectExit 0 -ExpectNotContains $svMark
+$r = Invoke-SvCase $bwRepo ($svLaunch + '; pwsh -NoProfile -File .claude/skills/verify-app/helpers/shot.ps1 -Name a') $svSidB
+Assert-Case -Name "screen-verifier: 반복이라도 같은 명령에 조작 스크립트가 있으면 한 줄 경고 (SV-repeat-mixed)" -R $r -ExpectExit 0 -ExpectContains '이 세션 반복'
+$r = Invoke-SvCase $bwRepo ($svLaunch + '; karina-cli computer click --app x') $svSidB
+Assert-Case -Name "screen-verifier: 반복이라도 같은 명령에 computer 조작이 있으면 한 줄 경고 (SV-repeat-computer)" -R $r -ExpectExit 0 -ExpectContains '이 세션 반복'
+$r = Invoke-SvCase $bwRepo 'pwsh -NoProfile -File .claude/skills/verify-app/helpers/launch-app.ps1' $svSidB
+Assert-Case -Name "screen-verifier: 이름이 기동·점검·정리와 정확히 같지 않으면 반복 경고 (SV-repeat-name)" -R $r -ExpectExit 0 -ExpectContains '이 세션 반복'
 $rcMark = '[REFERENCE CAT WARNING]'
 $rcRef = 'C:/Users/u/.claude/plugins/cache/karina-plugins/karina/3.56.0/skills/implement/references/loop-pacing.md'
 function Invoke-RcCase([string]$Command, [string]$Tool = 'Bash') {
