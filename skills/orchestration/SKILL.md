@@ -11,7 +11,7 @@ description: >-
   commands for ordinary shell work that needs no coordination state. Use
   karina-workspace for a one-shot handoff that needs no task tracking (spawn
   an agent in a worktree, then read or wait on its terminal).
-version: 1.7.0
+version: 1.7.1
 ---
 
 # Inter-Agent Orchestration (Windows)
@@ -43,15 +43,12 @@ command.
 Choose the executable once and reuse it for every later command:
 
 - If the `KARINA_CLI_COMMAND` environment variable is set, use its value.
-- Otherwise, use the one already on `PATH`: `karina-cli` for the release build,
-  `karina-dev-cli` for the dev build (Settings → AI 기능 → **Karina CLI** puts
-  whichever build you are running there, and each name reaches its own app).
+- Otherwise, use `karina-cli` from `PATH` (Settings → AI 기능 → **Karina CLI** puts it there).
 - Otherwise, use the full path of the installed binary.
 
 **It is the CLI binary, not the app binary.** Karina ships two executables that are built
 together: the app opens the workspace window and has no console, so it does not answer
-these commands; the CLI (`karina-cli.exe`, or `karina-dev-cli.exe` in a dev build) is the
-one that reads them and writes JSON to stdout.
+these commands; the CLI (`karina-cli.exe`) is the one that reads them and writes JSON to stdout.
 
 Below, `KARINA` is a placeholder for the executable you resolved. Substitute it before
 running anything; do not create a shell variable or run `KARINA` literally. This works the

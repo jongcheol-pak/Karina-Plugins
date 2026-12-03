@@ -15,7 +15,7 @@ description: >-
   Use karina-computer-use only when a visible window outside Karina needs GUI
   control that a CLI, filesystem, or API cannot do, and use karina-orchestration
   for coordinating work between agent terminals.
-version: 1.16.0
+version: 1.16.1
 ---
 
 # Karina Browser Use (Windows)
@@ -29,15 +29,12 @@ can never drift from the binary that will actually run your commands.
 Choose the executable once and reuse it for every later command:
 
 - If the `KARINA_CLI_COMMAND` environment variable is set, use its value.
-- Otherwise, use the one already on `PATH`: `karina-cli` for the release build,
-  `karina-dev-cli` for the dev build (Settings → AI 기능 → **Karina CLI** puts
-  whichever build you are running there, and each name reaches its own app).
+- Otherwise, use `karina-cli` from `PATH` (Settings → AI 기능 → **Karina CLI** puts it there).
 - Otherwise, use the full path of the installed binary.
 
 **It is the CLI binary, not the app binary.** Karina ships two executables that are built
 together: the app opens the workspace window and has no console, so it does not answer
-these commands; the CLI (`karina-cli.exe`, or `karina-dev-cli.exe` in a dev build) is the
-one that reads them and writes JSON to stdout.
+these commands; the CLI (`karina-cli.exe`) is the one that reads them and writes JSON to stdout.
 
 Below, `KARINA` is a placeholder for the executable you resolved. Substitute it before
 running anything; do not create a shell variable or run `KARINA` literally. This works the

@@ -7,7 +7,7 @@ description: >-
   Use when the user asks to make, change, fix, or ship a Karina plugin, to add a panel,
   command, theme, editor, or language to Karina, or works in a folder with a karina-plugin.json.
   Use `karina-workspace` only to list, enable, or disable plugins that are already installed.
-version: 1.0.0
+version: 1.0.1
 ---
 
 # Karina Plugin Authoring
@@ -20,9 +20,7 @@ Choose the executable once and reuse it for every later command:
 
 - If the `KARINA_CLI_COMMAND` environment variable is set, use its value. Terminals that
   Karina opens already set it.
-- Otherwise, use the one already on `PATH`: `karina-cli` for the release build,
-  `karina-dev-cli` for the dev build (Settings → AI 기능 → **Karina CLI** puts whichever
-  build you are running there, and each name reaches its own app).
+- Otherwise, use `karina-cli` from `PATH` (Settings → AI 기능 → **Karina CLI** puts it there).
 - Otherwise, use the full path of the installed binary.
 
 **It is the CLI binary, not the app binary.** The app has no console and does not answer
