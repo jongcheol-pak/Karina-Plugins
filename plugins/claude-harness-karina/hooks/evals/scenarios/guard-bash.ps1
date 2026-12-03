@@ -797,7 +797,7 @@ $r = Invoke-SvCase $bwRepo 'pwsh -NoProfile -File .claude/skills/verify-app/help
 Assert-Case -Name "screen-verifier: 같은 세션 반복이 정리 스크립트뿐이면 경고하지 않는다 (SV-repeat-cleanup)" -R $r -ExpectExit 0 -ExpectNotContains $svMark
 $r = Invoke-SvCase $bwRepo ($svLaunch + '; pwsh -NoProfile -File .claude/skills/verify-app/helpers/shot.ps1 -Name a') $svSidB
 Assert-Case -Name "screen-verifier: 반복이라도 같은 명령에 조작 스크립트가 있으면 한 줄 경고 (SV-repeat-mixed)" -R $r -ExpectExit 0 -ExpectContains '이 세션 반복'
-$r = Invoke-SvCase $bwRepo ($svLaunch + '; karina-cli computer click --app x') $svSidB
+$r = Invoke-SvCase $bwRepo ($svLaunch + '; orca computer click --app x') $svSidB
 Assert-Case -Name "screen-verifier: 반복이라도 같은 명령에 computer 조작이 있으면 한 줄 경고 (SV-repeat-computer)" -R $r -ExpectExit 0 -ExpectContains '이 세션 반복'
 $r = Invoke-SvCase $bwRepo 'pwsh -NoProfile -File .claude/skills/verify-app/helpers/launch-app.ps1' $svSidB
 Assert-Case -Name "screen-verifier: 이름이 기동·점검·정리와 정확히 같지 않으면 반복 경고 (SV-repeat-name)" -R $r -ExpectExit 0 -ExpectContains '이 세션 반복'
