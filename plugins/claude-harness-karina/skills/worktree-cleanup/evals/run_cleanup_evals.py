@@ -422,17 +422,18 @@ def remove_dry_run_changes_nothing():
 
 @case
 def remove_default_backup_root_is_karina_plugin():
-    # --backup-root 를 주지 않으면 임시 폴더의 karina-plugin/worktree-backup 에 백업한다(TEMP-FILES.md)
     def body(fx):
         p = fx.add('defroot', commit=True, merge=True)
         fx.write('defroot', 'plan.md', '# plan\n')
         fake_tmp = os.path.join(fx.root, 'tmp')
+        fake_local = os.path.join(fx.root, 'local')
         os.makedirs(fake_tmp)
-        fx.env.update({'TMPDIR': fake_tmp, 'TEMP': fake_tmp, 'TMP': fake_tmp})
+        fx.env.update({'TMPDIR': fake_tmp, 'TEMP': fake_tmp, 'TMP': fake_tmp, 'LOCALAPPDATA': fake_local})
         rc, out, err = fx.run('remove', '--no-orca', p)
-        want = os.path.join(fake_tmp, 'karina-plugin', 'worktree-backup')
+        want = os.path.join(fake_local, 'karina-plugin', 'worktree-backup')
         assert rc == 0 and want.replace('\\', '/') in out.replace('\\', '/'), (want, out, err)
         assert os.path.isdir(want) and os.listdir(want), want
+        assert not os.path.exists(os.path.join(fake_tmp, 'karina-plugin', 'worktree-backup')), fake_tmp
     with_fixture(body)
 
 

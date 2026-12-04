@@ -29,7 +29,7 @@ remove [--dry-run] <경로>... — 경로마다 audit 과 같은 판정을 다�
   REMOVED | REFUSED | FAILED | PLAN 줄, 백업 항목마다 BACKUP | SKIP 줄.
 
 변동값 주입: --now <epoch 초> · --projects-dir · --pr-json <[{"head","state"}] 파일 — 없으면 `gh pr list` 를 부르고
-실패하면 PR 열은 -> · --backup-root(기본 시스템 임시 폴더/karina-plugin/worktree-backup — TEMP-FILES.md) · --orca-cli <경로>(.py 면
+실패하면 PR 열은 -> · --backup-root(기본 LOCALAPPDATA(없으면 ~/.local/share)/karina-plugin/worktree-backup — TEMP-FILES.md 보관 루트) · --orca-cli <경로>(.py 면
 python 으로 실행 · 없으면 ORCA_CLI_COMMAND → ORCA_DEV_REPO_ROOT 가 있으면 PATH 의 orca-dev → PATH 의 orca) · --no-orca.
 
 종료 코드: 0 정상 · 1 거부·실패가 하나 이상(remove) · 2 레포·base 오류.
@@ -42,7 +42,6 @@ import shutil
 import stat
 import subprocess
 import sys
-import tempfile
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'scripts'))
@@ -439,7 +438,8 @@ def main(argv=None):
     sub.choices['audit'].add_argument('--json', action='store_true')
     rm = sub.choices['remove']
     rm.add_argument('--dry-run', action='store_true')
-    rm.add_argument('--backup-root', default=os.path.join(tempfile.gettempdir(), 'karina-plugin', 'worktree-backup'))
+    keep_base = os.environ.get('LOCALAPPDATA') or os.path.join(os.path.expanduser('~'), '.local', 'share')
+    rm.add_argument('--backup-root', default=os.path.join(keep_base, 'karina-plugin', 'worktree-backup'))
     rm.add_argument('--ignored-dir-cap-mb', type=float, default=50)
     rm.add_argument('--orca-cli')
     rm.add_argument('--no-orca', action='store_true')
