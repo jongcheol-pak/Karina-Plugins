@@ -111,7 +111,7 @@
 
 | 파일 | 파일 문자 | 상한 |
 |---|---|---|
-| `docs/harness-conventions.md` | 49,704 | 137,000 |
+| `docs/harness-conventions.md` | 49,712 | 137,000 |
 | `docs/golden-runner.md` | 15,927 | 28,000 |
 
 > **단위는 문자 수다(v1.273.0)** — 근거는 `skills/BUDGET.md`「예산 표」의 단위 문단이다. **아래 도출 근거의 수치는 전부 바이트 실측이고 그대로 둔다** — *"그때 그렇게 정했다"*는 기록이라 낡지 않으며, **상한 숫자는 바이트 시절 값을 단위만 옮긴 것**이다(그래서 실질 여유가 늘었다 — 이 표의 파일은 B/문자가 1.8~2.0이다).
@@ -283,7 +283,7 @@ plan **존재** 게이트에만 있는 경로다. plan **작성** 게이트(plan
 
 **남은 확인은 둘이다** — ① **일반 규칙이 push·로컬 병합을 스킬 실행 안 무승인에서 빼면** `llm-wiki` 는 커밋까지만 하고 push 를 별도 승인으로 돌리고, 체인 병합도 별도 승인이 된다 ② 위 표의 필수 예외(기록의 해석 기준)는 이름이 아니라 **역할**(*「발동된 스킬이 자기 규약에 명시된 자기 큐·지식베이스」*)로 지목해 `grep` 으로 걸리지 않는다 — **판정은 「그 역할을 수행하는 스킬이 있는가」이고, 없으면 그 조항을 걷어낸다**. 아무도 쓰지 않는 면제는 다음 세션에게 「무엇엔가 면제가 있다」는 오해만 남긴다.
 
-**레포 안 백업 두 곳은 글로벌 백업 위치(`%TEMP%\karina-plugin\backup\`)의 의도된 예외다** — `record-project-fact` 의 `relocate-agents.py` 는 이관 직전 사본을 `docs/.agents-presplit/<시각>/` 에 둔다(모듈 docstring ⓕ — 이관이 미커밋 작업 도중에도 돌아 `git checkout` 원복이 그 작업까지 지운다). `llm-wiki` 는 비 git vault 의 수정·삭제 전 사본을 vault `90_archive/backup/` 에 둔다(`skills/llm-wiki/references/non-git-backup.md` · `docs/decisions-archive.md` 2026-09-13 회차 70 — git vault 는 체크포인트 커밋이 보호). 위치는 유지하고, 비 git vault 백업의 자동 회수는 같은 결정대로 하지 않는다.
+**레포 안 백업 두 곳은 글로벌 백업 위치(`%LOCALAPPDATA%\karina-plugin\backup\`)의 의도된 예외다** — `record-project-fact` 의 `relocate-agents.py` 는 이관 직전 사본을 `docs/.agents-presplit/<시각>/` 에 둔다(모듈 docstring ⓕ — 이관이 미커밋 작업 도중에도 돌아 `git checkout` 원복이 그 작업까지 지운다). `llm-wiki` 는 비 git vault 의 수정·삭제 전 사본을 vault `90_archive/backup/` 에 둔다(`skills/llm-wiki/references/non-git-backup.md` · `docs/decisions-archive.md` 2026-09-13 회차 70 — git vault 는 체크포인트 커밋이 보호). 위치는 유지하고, 비 git vault 백업의 자동 회수는 같은 결정대로 하지 않는다.
 
 ## 편집 스크립트 사고 (lone CR · heredoc · `-replace` 그룹 참조)
 

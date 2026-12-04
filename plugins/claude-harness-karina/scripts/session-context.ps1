@@ -26,22 +26,28 @@ function Get-KarinaTempRoot {
     return (Join-Path $base 'karina-plugin')
 }
 
+function Get-KarinaKeepRoot {
+    $base = $env:LOCALAPPDATA
+    if (-not $base) { $base = [Environment]::GetFolderPath('LocalApplicationData') }
+    if (-not $base) { $base = Join-Path $HOME '.local/share' }
+    return (Join-Path $base 'karina-plugin')
+}
+
 # [임시 폴더 정리] karina-plugin 하위 폴더의 기한 지난 항목을 시간 상한 안에서 걷는다 — 근거는 `rules/session-context-rationale.md` §40
 function Invoke-KarinaTempSweep {
-    $root = Get-KarinaTempRoot
-    if (-not (Test-Path -LiteralPath $root -PathType Container)) { return }
+    $temp = Get-KarinaTempRoot
+    $keep = Get-KarinaKeepRoot
     $budgetMs = 2000
     if ($env:KARINA_TEMP_SWEEP_BUDGET_MS -match '^\d+$') { $budgetMs = [int]$env:KARINA_TEMP_SWEEP_BUDGET_MS }
-    # (하위 폴더, 깊이, 이름 필터, 기한 일수) — backup·worktree-backup 과 chain 의 잠금·로그는 대상이 아니다
     $sweepTable = @(
-        @('plan-variants', 1, '*', 14),
-        @('verify', 2, '*', 14),
-        @('scratch', 1, '*', 7),
-        @('chain', 1, 'karina-chain-*-decisions.md', 30)
+        @((Join-Path $temp 'plan-variants'), 1, '*', 14),
+        @((Join-Path $keep 'verify'), 2, '*', 14),
+        @((Join-Path $temp 'scratch'), 1, '*', 7),
+        @((Join-Path $temp 'chain'), 1, 'karina-chain-*-decisions.md', 30)
     )
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
     foreach ($entry in $sweepTable) {
-        $dir = Join-Path $root $entry[0]
+        $dir = $entry[0]
         if (-not (Test-Path -LiteralPath $dir -PathType Container)) { continue }
         $items = Get-ChildItem -LiteralPath $dir -Filter $entry[2] -Force -ErrorAction SilentlyContinue
         if ($entry[1] -eq 2) { $items = $items | Where-Object PSIsContainer | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue } }
