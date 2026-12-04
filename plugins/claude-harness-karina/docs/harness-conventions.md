@@ -61,7 +61,7 @@
 
 **reflect 스크립트 골든** — `python skills/reflect/evals/run_digest_evals.py` 는 **82케이스(기계 미대조)**다(수 초 — 이력 요약의 한글 파일 이름이 따옴표·8진수 없이 `FILE` 줄에 나오는지 재는 케이스 포함). 임시 폴더에 가짜 `~/.claude/projects`(세션 전사 JSONL)·가짜 대장·임시 git 레포(이력 요약 `digest_history.py` — 커밋 시각은 고정, 기준 시각은 `--now` 로 넣는다)를 만들고 세 스크립트를 실제 프로세스로 띄운다 — 픽스처를 레포에 두지 않는 것은 대장의 CRLF·BOM 을 git 체크아웃 정규화에 맡기지 않으려는 것이다. 요약(`digest_transcript.py`)은 U·A·T·ERR·H 다섯 줄 머리 · thinking·문턱 미만 성공 결과·메타 레코드 제외 · 큰 성공 결과의 `BIG:` 줄(본문 20,000자 · `<persisted-output>` 미리보기 크기 · 병렬 호출의 도구 이름 · 문턱 미만과 오류 결과는 제외) · 서브에이전트 전사 붙이기 · 같은 폴더 남의 세션과 다른 프로젝트 미열람 · 세션 ID 환경변수 · 세션 판정 실패 exit 2(ID 없음·0개·2개 이상) · 인식 레코드 0 exit 3 · 깨진 JSON 줄 건너뜀 · 갈래별 자르기 상한 · `--out` 과 총 줄 수 · 60초 이상 도구 호출의 `SLOW:` 줄(문턱 미만·`AskUserQuestion`·`Agent` 제외 · 백그라운드 Bash 는 완료 알림까지) · `# Bash 소요:` 줄(갈래별 합 · 서브에이전트 포함 · `cd` 뒤 git 은 기타 · 백그라운드는 완료 알림까지) · 구간 머리(Skill 호출·slash command 경계 · 플러그인 스킬 뿌리와 `<뿌리> › <자식>` · 내장 명령 되돌림(뿌리 포함) · 0초 구간 생략 · 사용자 text·알림·`Agent` 결과로 끝나는 간격 제외 · `message.id` 당 토큰 한 번 · 서브에이전트 `agentType`·파일 이름) · `--audit` 모드(서브에이전트 미열람 · A·Bash·Skill T·`<command-name>` U·`SLOW: Bash` 줄만 · `# 모드: audit` 머리 · Bash 아닌 SLOW·Bash 소요·구간 줄 없음 · 검증 응답 뒤 끝난 `sleep` 시한 타이머의 `TIMER:` 줄과 머리 계수 — `TaskStop` 된 타이머·응답 없는 시한 초과·`sleep` 아닌 명령은 제외 · 한글 없는 A: 표지 — 응답 언어 hook 교정·차단·Stop 고쳐 쓰기 줄이 뒤따른 줄은 제외)를 재고, 대장 쓰기(`append_deferred.py`)는 CRLF·BOM 보존 · 지정 그룹에만 넣기 · 잔량 줄 증가 · 그룹 없음·(`--group` 모드) 잔량 줄 없음과 형식 위반의 exit 2·파일 불변(오류 문구까지 단언 — 스크립트가 없을 때의 python exit 2 와 갈라야 한다) · 마지막 그룹의 `---` 꼬리 앞 · 빈 그룹 · 그룹 끝 빈 줄 보존 · `--group` 없는 모드(`## 대기` 절 · 파일 전체 · 잔량 줄 선택 · 빈 대기 절 · 들여쓴 연속 줄 뒤)를 잰다.
 
-**temp-cleanup 스크립트 골든** — `python skills/temp-cleanup/evals/run_temp_cleanup_evals.py` 는 **13케이스(기계 미대조)**다(약 2초). 케이스마다 임시 디렉터리 아래 가짜 `karina-plugin` 루트를 만들어 `--root`·`--now` 로 넘긴다 — 목록(하위 폴더별 항목·루트 없음 exit 0) · dry-run 무변경 · 루트 안 파일·폴더·하위 폴더째 삭제 · 루트 자체·루트 밖·`..` 탈출 거부 · read-only 삭제 · 7일 이내 체인 잠금 거부와 목록 표시 · 그 잠금을 담은 폴더(chain·루트)째 삭제 거부를 잰다.
+**temp-cleanup 스크립트 골든** — `python skills/temp-cleanup/evals/run_temp_cleanup_evals.py` 는 **16케이스(기계 미대조)**다(약 2초). 케이스마다 임시 디렉터리 아래 가짜 `karina-plugin` 임시·보관 루트를 만들어 `--root`·`--keep-root`·`--now` 로 넘긴다 — 목록(하위 폴더별 항목·보관 루트 `keep:` 항목·루트 없음 exit 0) · 보관 루트 안 삭제·보관 루트 자체 거부 · 두 루트 밖 거부 · dry-run 무변경 · 루트 안 파일·폴더·하위 폴더째 삭제 · 루트 자체·루트 밖·`..` 탈출 거부 · read-only 삭제 · 7일 이내 체인 잠금 거부와 목록 표시 · 그 잠금을 담은 폴더(chain·루트)째 삭제 거부를 잰다.
 
 **worktree-cleanup 스크립트 골든** — `python skills/worktree-cleanup/evals/run_cleanup_evals.py` 는 **41케이스(기계 미대조)**다(약 40초 — 케이스마다 실제 git 레포와 worktree 를 만든다). 임시 폴더에 레포와 레포 바깥 worktree 들을 만들고 가짜 projects 폴더(세션 전사 mtime)·PR 상태 JSON·가짜 Karina CLI(python 스크립트)를 주입해 스크립트를 실제 프로세스로 띄운다 — 전역 git 설정은 빈 파일로 격리한다(전역 gitignore 가 픽스처를 삼키면 작성자 PC 에서만 결과가 갈린다). audit 은 버킷 갈래마다(safe·review·hold-wip·hold-open-pr·hold-chain·hold-recent·hold-locked·current·detached·비 ASCII 경로)와 index mtime 불변을, remove 는 백업 내용·manifest·브랜치 보존·hold 거부·상한 초과 건너뜀·빌드·캐시 폴더 건너뜀·미추적 폴더 안 ignore 항목 분리·dry-run 무변경·부분 실패·Karina CLI 세 갈래(관리 → rm · selector_not_found → git · 앱 꺼짐 → 실패)를 잰다. 출력 열·버킷·종료 코드의 정본은 그 스크립트의 모듈 docstring 이다.
 
@@ -111,7 +111,7 @@
 
 | 파일 | 파일 문자 | 상한 |
 |---|---|---|
-| `docs/harness-conventions.md` | 49,712 | 137,000 |
+| `docs/harness-conventions.md` | 49,786 | 137,000 |
 | `docs/golden-runner.md` | 15,927 | 28,000 |
 
 > **단위는 문자 수다(v1.273.0)** — 근거는 `skills/BUDGET.md`「예산 표」의 단위 문단이다. **아래 도출 근거의 수치는 전부 바이트 실측이고 그대로 둔다** — *"그때 그렇게 정했다"*는 기록이라 낡지 않으며, **상한 숫자는 바이트 시절 값을 단위만 옮긴 것**이다(그래서 실질 여유가 늘었다 — 이 표의 파일은 B/문자가 1.8~2.0이다).

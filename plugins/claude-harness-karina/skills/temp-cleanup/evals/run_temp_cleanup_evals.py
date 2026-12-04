@@ -1,7 +1,7 @@
 """temp-cleanup 스크립트(scripts/temp_cleanup.py) 골든.
 
-실제 사용자 임시 폴더를 건드리지 않는다 — 케이스마다 임시 디렉터리를 만들어 --root 로 넘긴다.
-목록·시험 실행·삭제·거부(루트 자체·루트 밖·`..` 탈출·7일 이내 체인 잠금)·read-only 삭제를 잰다.
+실제 사용자 임시·보관 폴더를 건드리지 않는다 — 케이스마다 임시 디렉터리를 만들어 --root·--keep-root 로 넘긴다.
+목록(보관 루트 `keep:` 항목 포함)·시험 실행·삭제·거부(두 루트 자체·두 루트 밖·`..` 탈출·7일 이내 체인 잠금)·read-only 삭제를 잰다.
 """
 import os
 import shutil
@@ -35,10 +35,11 @@ class Fixture:
     def __init__(self):
         self.base = os.path.realpath(tempfile.mkdtemp(prefix='tcl-'))
         self.root = os.path.join(self.base, 'karina-plugin')
+        self.keep_root = os.path.join(self.base, 'local', 'karina-plugin')
         os.makedirs(self.root)
 
-    def put(self, rel, days_ago=0, folder=False):
-        p = os.path.join(self.root, rel) if not rel.startswith('..') else os.path.join(self.base, rel[3:])
+    def put(self, rel, days_ago=0, folder=False, keep=False):
+        p = os.path.join(self.keep_root if keep else self.root, rel) if not rel.startswith('..') else os.path.join(self.base, rel[3:])
         os.makedirs(os.path.dirname(p), exist_ok=True)
         if folder:
             os.makedirs(p, exist_ok=True)
@@ -52,7 +53,8 @@ class Fixture:
         return p
 
     def run(self, *args, cwd=None):
-        cmd = [sys.executable, os.path.abspath(SCRIPT), args[0], '--root', self.root, '--now', str(NOW)] + list(args[1:])
+        cmd = [sys.executable, os.path.abspath(SCRIPT), args[0], '--root', self.root, '--keep-root', self.keep_root,
+               '--now', str(NOW)] + list(args[1:])
         p = subprocess.run(cmd, capture_output=True, timeout=60, cwd=cwd)
         return p.returncode, p.stdout.decode('utf-8', 'replace'), p.stderr.decode('utf-8', 'replace')
 
@@ -208,6 +210,47 @@ def refuse_folder_holding_young_chain_lock():
         fx.put('chain/karina-chain-verify-old.lock', 8)
         rc, out, _ = fx.run('remove', chain)
         assert rc == 0 and not os.path.exists(chain), out
+    with_fixture(body)
+
+
+@case
+def list_shows_keep_root_items():
+    def body(fx):
+        fx.put('scratch/s.ps1', 1)
+        fx.put('verify/karina/run-a', 3, folder=True, keep=True)
+        fx.put('backup/plan-y-repo-20261101-0900.md', 20, keep=True)
+        fx.put('worktree-backup/repo/wt-2', 9, folder=True, keep=True)
+        rc, out, err = fx.run('list')
+        assert rc == 0, (rc, err)
+        assert out.startswith('RESULT: list · 4 items'), out
+        assert 'ITEM scratch/s.ps1' in out, out
+        assert 'ITEM keep:verify/karina/run-a' in out, out
+        assert 'ITEM keep:backup/plan-y-repo-20261101-0900.md' in out, out
+        assert 'ITEM keep:worktree-backup/repo/wt-2' in out, out
+    with_fixture(body)
+
+
+@case
+def remove_inside_keep_root():
+    def body(fx):
+        run = fx.put('verify/karina/run-b', 20, folder=True, keep=True)
+        bak = fx.put('backup/old.md', 40, keep=True)
+        rc, out, _ = fx.run('remove', 'keep:verify/karina/run-b', bak, cwd=fx.base)
+        assert rc == 0 and out.startswith('RESULT: removed 2 · refused 0 · failed 0'), out
+        assert not os.path.exists(run) and not os.path.exists(bak), out
+        rc, out, _ = fx.run('remove', fx.keep_root)
+        assert rc == 1 and 'REFUSED' in out and os.path.isdir(fx.keep_root), out
+    with_fixture(body)
+
+
+@case
+def refuse_outside_both_roots():
+    def body(fx):
+        p = fx.put('../local/stray.txt', 60)
+        q = fx.put('../stray.txt', 60)
+        rc, out, _ = fx.run('remove', p, q, 'keep:../stray.txt', cwd=fx.base)
+        assert rc == 1 and out.startswith('RESULT: removed 0 · refused 3'), out
+        assert os.path.exists(p) and os.path.exists(q), out
     with_fixture(body)
 
 

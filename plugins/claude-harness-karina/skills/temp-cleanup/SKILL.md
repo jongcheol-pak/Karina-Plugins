@@ -1,12 +1,12 @@
 ---
 name: temp-cleanup
-description: karina 임시 폴더(%TEMP%\karina-plugin)의 항목을 표로 보이고 사용자가 고른 것만 지운다 — 자동으로 지우지 않는 백업도 여기서 지운다. 사용자 호출 전용.
+description: karina 임시 폴더(%TEMP%\karina-plugin)와 보관 폴더(%LOCALAPPDATA%\karina-plugin — 검증 증거·백업)의 항목을 표로 보이고 사용자가 고른 것만 지운다 — 자동으로 지우지 않는 백업도 여기서 지운다. 사용자 호출 전용.
 disable-model-invocation: true
 ---
 
 # 임시 폴더 정리
 
-`%TEMP%\karina-plugin\` 아래 항목을 보이고 **사용자가 고른 것만** 지운다. 폴더 배치와 무엇이 자동으로 지워지는지는 `../TEMP-FILES.md` 가 정한다 — 백업 두 폴더(`backup\`·`worktree-backup\`)는 자동 정리 대상이 아니라 여기서만 지운다. 목록과 삭제·거부 판정은 `scripts/temp_cleanup.py` 가 하고, 이 문서는 사용자 게이트를 맡는다. 출력 형식·거부 조건·종료 코드의 정본은 그 스크립트의 모듈 docstring 이다.
+`%TEMP%\karina-plugin\`(임시)과 `%LOCALAPPDATA%\karina-plugin\`(보관 — 목록에서 `keep:` 이 붙는다) 아래 항목을 보이고 **사용자가 고른 것만** 지운다. 폴더 배치와 무엇이 자동으로 지워지는지는 `../TEMP-FILES.md` 가 정한다 — 백업 두 폴더(`backup\`·`worktree-backup\`)는 자동 정리 대상이 아니라 여기서만 지운다. 목록과 삭제·거부 판정은 `scripts/temp_cleanup.py` 가 하고, 이 문서는 사용자 게이트를 맡는다. 출력 형식·거부 조건·종료 코드의 정본은 그 스크립트의 모듈 docstring 이다.
 
 ## 절차
 
