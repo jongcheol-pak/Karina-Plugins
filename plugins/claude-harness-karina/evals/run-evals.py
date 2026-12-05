@@ -337,13 +337,16 @@ def main():
         for rel in untracked:
             print("  " + rel)
         print("케이스를 돌리지 않고 멈춥니다 — 이 파일들은 클론·설치본에 없어 "
-              "그 케이스가 침묵하는 green 이 됩니다. `.gitignore` 의 경로 무관 패턴을 확인하세요"
+              "그 케이스가 침묵하는 green 이 됩니다. 새 픽스처면 `git add` 했는지 먼저 확인하고, "
+              "했는데도 남으면 `.gitignore` 의 경로 무관 패턴을 확인하세요"
               "(예외 형식: `!evals/fixtures/**/<파일명>`).")
         return 2
     if a.filter:
         cases = [c for c in cases if c["checker"] == a.filter]
     if not cases:
         print("케이스 없음 — --filter 값을 확인하세요 (harness | truncation | stale)")
+        print("--filter 는 케이스 id 가 아니라 checker 이름입니다 — 케이스 하나는 "
+              "`--filter harness` 출력의 `[PASS] <id>` 줄로 봅니다.")
         return 1
 
     # 서식·픽스처 검사는 위에서 이미 끝났다 — 그 둘은 케이스를 돌리기 전 exit 2 라

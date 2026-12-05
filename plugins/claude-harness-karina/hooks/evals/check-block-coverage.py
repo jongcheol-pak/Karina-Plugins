@@ -157,11 +157,14 @@ def main():
         print('\n[MISSING] 델타 음성(통과 기대) 케이스가 없는 hook:')
         for hook in missing_neg:
             print('  %s' % hook)
+        print("  guard-bash 가 dot-source 하는 커밋 시점 헬퍼면 HELPER_ENTRY 에 '<헬퍼>': 'guard-bash' 를 더한다.")
 
     if unparsed:
         print('\n[WARN] exit 2 를 내는데 차단 사유를 뽑지 못한 파일 — 커버리지 판정 밖이다:')
         for u in unparsed:
             print('  %s' % u)
+        print('  고치는 법: 차단 사유를 큰따옴표 리터럴("[차단] …"·"[HARNESS] BLOCKED: …")로 exit 2 와 같은 파일에 둔다 — 첫 $ 앞까지가 사유다.')
+        print("  작은따옴표 서식('… {0} …' -f)은 사유를 뽑지 못한다 — 값은 고정 문구 뒤 $(…) 보간으로 넣는다.")
 
     if partial:
         print('\n[WARN] 차단 호출 수보다 뽑은 사유가 적다 — 그 차이만큼 판정 밖이다:')

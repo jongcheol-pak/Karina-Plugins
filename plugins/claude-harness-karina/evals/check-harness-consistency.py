@@ -843,7 +843,9 @@ def check_doc_budget():
             continue
         if size != rec:
             issues.append("조건부 참조 표 기록값 불일치: %s 기록 %d자 / 실측 %d자 (%+d) — "
-                          "그 파일을 고친 task 가 같은 task 안에서 표를 갱신해야 합니다"
+                          "그 파일을 고친 task 가 같은 task 안에서 표를 갱신해야 합니다 · "
+                          "`--fix` 가 기록값을 실측으로 고친다(이 표를 담은 문서 자신의 행은 "
+                          "남은 치환이 0 이 될 때까지 반복)"
                           % (rel, rec, size, size - rec))
         if size > conv_cap:
             issues.append("조건부 참조 표 상한 초과: %s %d자 > 상한 %d자" % (rel, size, conv_cap))

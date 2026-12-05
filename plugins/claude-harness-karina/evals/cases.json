@@ -249,7 +249,8 @@
     "expect_keywords": [
       "[MISMATCH]",
       "조건부 참조 표 기록값 불일치",
-      "docs/golden-runner.md"
+      "docs/golden-runner.md",
+      "`--fix` 가 기록값을 실측으로 고친다"
     ]
   },
   {
