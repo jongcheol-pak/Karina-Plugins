@@ -3083,6 +3083,36 @@
     ]
   },
   {
+    "id": "harness-enforce-marker-failing",
+    "checker": "harness",
+    "fixture": "minimal-repo",
+    "expect_rc": 0,
+    "mutate": [
+      {
+        "file": "docs/conventions.md",
+        "find": "(— 강제: guard-stale-docs 경고)",
+        "replace": "(— 강제: 러너가 exit 1)"
+      }
+    ],
+    "expect_keywords": [
+      "[NOTICE]",
+      "실패로 막는 수단은 `skills/REPO-CONVENTIONS.md`「쓰기」 대로 처방을 메시지로 옮기고 항목을 지운다",
+      "2026-12-01"
+    ]
+  },
+  {
+    "id": "harness-enforce-marker-warning-ok",
+    "checker": "harness",
+    "fixture": "minimal-repo",
+    "expect_rc": 0,
+    "expect_keywords": [
+      "결과: 대조 전부 일치"
+    ],
+    "expect_absent": [
+      "실패로 막는 수단은"
+    ]
+  },
+  {
     "id": "harness-version-task-no-runtime",
     "checker": "harness",
     "fixture": "minimal-repo",

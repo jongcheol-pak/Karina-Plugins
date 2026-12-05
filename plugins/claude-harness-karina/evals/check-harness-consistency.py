@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""하니스 전역 정합 셀프체크 — 문서가 서로 어긋나는 것을 축 18개로 잰다.
+r"""하니스 전역 정합 셀프체크 — 문서가 서로 어긋나는 것을 축 20개로 잰다.
 
 사용법: python evals/check-harness-consistency.py   (인자 없음 — repo 루트를 스스로 찾는다)
        python evals/check-harness-consistency.py --fix [--dry-run]
@@ -9,7 +9,7 @@ r"""하니스 전역 정합 셀프체크 — 문서가 서로 어긋나는 것�
     ⑥ 추출 앵커 도달성 ⑦ 문서 예산 ⑧ 줄바꿈 정합 ⑨ 종결 사유 명시 ⑩ 핵심 포인터 실재
     ⑪ 등재 마커 실재 ⑭ 폐기 식별자 실재 ⑮ 등재 근거 실측 ⑯ 복제 사본 동기 ⑰ 계수·버전 정합 ⑱ 규칙 근거 보유
     ⑲ 영향 검토 3축 ⑳ (폐지 — 관련 파일 절 폐지로 대상 소멸) ㉑ (폐지 — 큐 태그가 하나로 줄어 대상 소멸) ㉒ README 행 동반
-    ㉓ 참조 문서 목차 ㉔ 버전 task 동반(--plan 만)
+    ㉓ 참조 문서 목차 ㉔ 버전 task 동반(--plan 만) ㉕ 강제 표지 정합(통지만)
     (**⑫⑬ 은 결번이다** — v1.224.0 이 지운 옛 축 둘을 대장 대기 항목이 아직 그 번호로
      가리켜, 재사용하면 한 문자열이 두 축을 뜻하게 된다.)
 
@@ -784,6 +784,28 @@ def check_agents_target():
     return ["AGENTS.md %d B > 목표선 %d B (하드 게이트 %d B — `session-context.ps1` 이 정본). "
             "주입 상한을 넘기기 전에 절을 이관하세요 — `karina:record-project-fact` 의 Step 5 가 그 경로입니다."
             % (size, AGENTS_TARGET_BYTES, AGENTS_HARD_LIMIT_BYTES)]
+
+
+ENFORCE_FAIL_RX = re.compile(r"exit [12]|차단|BLOCKED")
+
+
+def check_enforce_markers():
+    """㉕ 강제 표지 정합 — 통지만 낸다. 근거는 `harness-consistency-rationale.md` 「축 ㉕ — 강제 표지 정합」."""
+    path = os.path.join(ROOT, "docs", "conventions.md")
+    if not os.path.exists(path):
+        return []
+    out = []
+    for n, line in enumerate(open(path, encoding="utf-8").read().splitlines(), 1):
+        i = line.find("— 강제:")
+        if i < 0:
+            continue
+        means = line[i + len("— 강제:"):].split(")")[0].strip()
+        if ENFORCE_FAIL_RX.search(means):
+            head = re.match(r"- \[([0-9-]+)\]", line)
+            out.append("docs/conventions.md:%d %s — 강제 표지의 수단(%s)이 실패를 낸다 · "
+                       "실패로 막는 수단은 `skills/REPO-CONVENTIONS.md`「쓰기」 대로 처방을 메시지로 옮기고 항목을 지운다"
+                       % (n, head.group(1) if head else "", means))
+    return out
 
 
 def check_doc_budget():
@@ -2135,7 +2157,7 @@ def main():
         ("참조 문서 목차", check_reference_toc()),
     ]
     sys.exit(report(axes, check_agents_target() + check_deleted_section_pointers() + budget_notices
-                    + close_notices + ledger_notices + rule_notices + count_notices))
+                    + close_notices + ledger_notices + rule_notices + count_notices + check_enforce_markers()))
 
 
 def report(axes, notices):
