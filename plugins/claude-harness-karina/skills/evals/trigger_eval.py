@@ -19,7 +19,9 @@
 않는다. 판정식은 순수 함수 `judge_case` 이고 `test_exit_code.py` 가 그 갈래를 잰다.
 
 워크스페이스(plan.md 유무)는 픽스처로 체크인하지 않고 **실행 시점에 임시 폴더에 생성**한다 —
-repo .gitignore가 `plan.md`를 무시해 체크인 자체가 불가능하다.
+repo .gitignore가 `plan.md`를 무시해 체크인 자체가 불가능하다. 만든 폴더는 git 레포로 초기화해 전부
+커밋한다 — 격리 모드에도 글로벌 `CLAUDE.md` 가 실려, 복구 경로 없는 파일로 보이면 모델이 편집 전에
+백업부터 하려다 `guard-write` 에 막혀 `karina:plan` 으로 새기 때문이다(2026-12-05 `plan-neg-2` 4회 중 3회).
 
 표준 라이브러리만 사용한다(pip install 불필요 — AGENTS.md 정합).
 
@@ -116,6 +118,7 @@ def build_workspace(kind, dest):
             )
         with open(os.path.join(dest, "README.md"), "w", encoding="utf-8", newline="\n") as fh:
             fh.write("# Sales Report\n\nJSON을 읽어 합계를 내고 문자열로 렌더하는 예제.\n")
+        commit_fixture(dest)
         return
 
     if kind == "bloated_agents_md":
@@ -185,6 +188,14 @@ def build_workspace(kind, dest):
                 "  - **Depends on**: T1\n\n"
                 "## Progress Log\n\n- (없음)\n"
             )
+    commit_fixture(dest)
+
+
+def commit_fixture(dest):
+    git = ["git", "-C", dest, "-c", "user.name=karina-eval", "-c", "user.email=eval@example.invalid",
+           "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"]
+    for args in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "fixture"]):
+        subprocess.run(git + args, check=True, capture_output=True)
 
 
 def prepare_isolated_config():

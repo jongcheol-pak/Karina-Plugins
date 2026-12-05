@@ -9,6 +9,7 @@
 import importlib.util
 import json
 import os
+import subprocess
 import sys
 import tempfile
 
@@ -185,12 +186,35 @@ def _run_claude_drains_stderr():
 STDERR_PROBES = [_run_claude_drains_stderr]
 
 
+def _workspace_is_committed_repo(kind):
+    with tempfile.TemporaryDirectory() as root:
+        ws = os.path.join(root, kind)
+        try:
+            _TE.build_workspace(kind, ws)
+            head = subprocess.run(["git", "-C", ws, "rev-parse", "--verify", "-q", "HEAD"],
+                                  capture_output=True, text=True)
+            dirty = subprocess.run(["git", "-C", ws, "status", "--porcelain", "--untracked-files=all"],
+                                   capture_output=True, text=True)
+        except Exception as e:  # 판정 대상의 결함을 FAIL 로 보이기 위한 것이라 넓게 받는다
+            return False, f"<{type(e).__name__}: {e}>"
+        ok = head.returncode == 0 and dirty.returncode == 0 and not dirty.stdout.strip()
+        return ok, f"HEAD={'있음' if head.returncode == 0 else '없음'} · 미커밋 {len(dirty.stdout.splitlines())}줄"
+
+
+with open(_TE.CASES_JSON, encoding="utf-8") as _fh:
+    WORKSPACE_KINDS = sorted({c["workspace"] for c in json.load(_fh)["cases"]})
+
+
 def main():
     failed = 0
     for probe in STDERR_PROBES:
         ok, detail = probe()
         failed += 0 if ok else 1
         print(f"[{'PASS' if ok else 'FAIL'}] ⓡ stderr {_STDERR_FILL}자를 먼저 써도 첫 Skill 줄에서 끝난다: {detail}")
+    for kind in WORKSPACE_KINDS:
+        ok, detail = _workspace_is_committed_repo(kind)
+        failed += 0 if ok else 1
+        print(f"[{'PASS' if ok else 'FAIL'}] ⓦ 워크스페이스 {kind} 는 미커밋 없는 git 레포다: {detail}")
     for name, case, triggered, stop, timed_out, want_s, want_f in JUDGE_CASES:
         got = _call(_TE, "judge_case", case, triggered, stop, timed_out)
         ok = got == (want_s, want_f)
@@ -251,7 +275,7 @@ def main():
               f" · 오발동률 {got_rate} (기대 {want_rate})")
     total = (len(CASES) + len(SUMMARIZE_CASES) + len(JUDGE_CASES)
              + len(STOP_CASES) + len(DIAG_CASES) + len(DIAG_PRINT_CASES) + len(LOAD_CASES)
-             + len(MANUAL_CASES) + len(STDERR_PROBES))
+             + len(MANUAL_CASES) + len(STDERR_PROBES) + len(WORKSPACE_KINDS))
     print(f"\n결과: {total - failed}/{total} PASS")
     sys.exit(1 if failed else 0)
 
