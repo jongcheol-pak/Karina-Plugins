@@ -561,6 +561,7 @@ def run_suite(cases, isolation, model):
             result, init_ev = run_case(case, config_dir, model, workspaces)
             if load_info is None and init_ev is not None:
                 load_info = assert_plugin_loaded(init_ev, isolation)
+                print(f"  모델: {init_ev.get('model') or '(init 이벤트에 없음)'}")
             mark = {"pass": "PASS", "fail": "FAIL", "timeout": "TIME",
                     "error": "ERR ", "inconclusive": "INCO"}[result["status"]]
             fired = ", ".join(result["triggered"]) or "(발동 없음)"
@@ -614,7 +615,7 @@ def main():
     ap = argparse.ArgumentParser(description="karina 스킬 트리거 정확도 eval")
     ap.add_argument("--isolation", choices=["isolated", "native", "both"], default="isolated",
                     help="isolated=빈 CLAUDE_CONFIG_DIR(기본) / native=실설치 환경 / both=둘 다 + 대조")
-    ap.add_argument("--model", default="opus", help="측정 모델 (기본 opus — 기준선 재현성)")
+    ap.add_argument("--model", default="opus", help="측정 모델 (기본 opus — 별칭이라 릴리스마다 바뀐다. 실행 머리의 「모델:」 줄로 기준선과 같은 모델인지 대조한다)")
     ap.add_argument("--filter", default="", help="케이스 id 접두 필터")
     args = ap.parse_args()
 
