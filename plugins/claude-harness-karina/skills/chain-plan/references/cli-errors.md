@@ -14,6 +14,8 @@
 - **그 밖의 코드는 코드와 `error` 문장을 보고하고 멈춘다.** 응답이 이름 댄 워커·dispatch 는 `report.md` 「보고 서식」의 남은 워커 줄에 싣는다.
   - `circuit_broken` — 같은 Task 의 시작이 세 번 실패해 Task 가 실패로 닫혔다. 새 Run·Task 로 우회하지 않는다(Orca 가이드 recovery-and-cleanup 「User-directed recovery after the breaker」).
   - `dispatch_inactive`·`terminal_handle_stale` 등 — 이 세션이 받은 id 가 어긋났다. 이어 가면 상태 추적이 깨진다.
+  - **예외 — `reply` 가 `dispatch_inactive` 면 그 워커가 답을 받기 전에 끝난 것이다. `<CLI> orchestration check --json` 으로 그 dispatch 의 `worker_done` 을 찾아 `../SKILL.md` 「워커 루프」 대로 처리한다 — `succeeded` 에 남은 일이 있으면 `continuation.md`「남은 일 판정」→「이어받기」 로 가고, 보내려던 답은 이어받기 spec `실측 요지:` 와 결정 기록에 싣는다. `worker_done` 이 없을 때만 위대로 보고하고 멈춘다** — 2026-12-08 run_be134ec8e3e9 plan 3 — 사용자 승인 답의 `reply` 가 `dispatch_inactive` 로 거절됐는데 워커는 이미 `worker_done`(succeeded, 남은 일 「승인 대기」)을 보낸 뒤였고, 이어받기 워커로 끝냈다.
+- **`user-relay.md`「사용자에게 넘기기」 의 워커 통지 `send` 가 `ok:false` 면 다시 보내지 않고 멈추지 않는다** — 통지는 보완이고 답을 기다리는 규칙은 워커 쪽이 정본이라, 통지 실패로 체인을 세우면 사용자 질문이 묻힌다.
 - **`<CLI> status --json` 이 연결하지 못하거나 `result.app.running` 이 `false` 고 `result.app.restarting` 이 없으면 Orca 미실행이다 — 실행은 사용자 몫이라 보고하고 멈춘다.**
 
 ## 시작 이상 응답
