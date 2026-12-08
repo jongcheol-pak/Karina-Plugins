@@ -1043,7 +1043,7 @@ def check_reference_toc():
 
 
 # 축 9 — 종결 대장은 기각만 담고 항목은 `- [등록일 → 종결일] **요지** — 기각: 사유` 1줄이다.
-#   반영·해소·병합으로 닫힌 것은 대장에서 지우고 근거는 커밋 본문에 둔다(`deferred.md` 머리말).
+#   반영·해소·병합으로 닫힌 것은 대장에서 지운다(`deferred.md` 머리말).
 #   근거는 `harness-consistency-rationale.md` 의 「축 ⑨ — 종결 대장을 기각 1줄로 묶는 이유」.
 CLOSED_ITEM_RX = re.compile(r"^- \[\d{4}-\d{2}-\d{2} → \d{4}-\d{2}-\d{2}\]")
 CLOSED_REJECT_RX = re.compile(r"^- \[\d{4}-\d{2}-\d{2} → \d{4}-\d{2}-\d{2}\] \*\*[^*\n]+?\*\* — 기각: \S")
