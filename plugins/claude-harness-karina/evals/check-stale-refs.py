@@ -107,7 +107,13 @@ DEAD = [
 
 DEAD_BASELINE = 58
 
-RX = re.compile('|'.join(re.escape(d) for d in DEAD))
+def _dead_rx(name):
+    head = r'(?<![\w-])' if re.match(r'\w', name) else ''
+    tail = r'(?![\w-])' if re.search(r'\w$', name) else ''
+    return head + re.escape(name) + tail
+
+
+RX = re.compile('|'.join(_dead_rx(d) for d in DEAD))
 
 SKIP_DIRS = {'.git', '__pycache__', 'notes-archive', '.agents-presplit', 'node_modules'}
 
@@ -360,7 +366,7 @@ def prose_path_rx(token):
     같은 접미의 다른 파일이 있으면 통과한다. 이 축이 잡으려는 것은 「대상이 통째로
     사라진 자리」라 그 대가를 받는다.
     """
-    pat = fnmatch.translate(token.rstrip('/'))
+    pat = fnmatch.translate(re.sub(r'^(?:\.\.?/)+', '', token).rstrip('/'))
     # `fnmatch.translate` 의 꼬리 앵커는 판본에 따라 `\Z`(~3.11)·`\z`(3.12~)로 갈린다.
     #   한쪽만 벗기면 남은 앵커가 접미 매치를 통째로 죽여 **모든 토큰이 미실존**이 된다.
     for tail in ('\\z', '\\Z'):
@@ -408,6 +414,7 @@ def scan_prose_paths():
         print(f'\n[FAIL] 산문이 가리키는 경로가 없습니다 — {len(miss)}건')
         for rel, t in miss:
             print(f'  {rel} -> `{t}` (이동·삭제·오기 가능 — 서술을 갱신하세요)')
+        print('  다른 레포 경로·git 참조는 백틱 없이 쓰거나 URL 로 쓴다 — 이 축은 이 레포 추적 파일만 대조한다')
         return 1
     print(f'결과: 후보 {total}건 전부 실재')
     return 0
@@ -478,6 +485,7 @@ def scan_prose_symbols():
         print(f'\n[FAIL] 산문이 가리키는 심볼이 없습니다 — {len(miss)}건')
         for rel, t in miss:
             print(f'  {rel} -> `{t}` (개명·삭제 가능 — 서술을 갱신하거나 백틱을 벗기세요)')
+        print('  다른 레포·외부 도구의 이름은 백틱 없이 쓴다 — 이 축은 이 레포 추적 파일만 대조한다')
         return 1
     print(f'결과: 후보 {total}건 전부 실재')
     return 0

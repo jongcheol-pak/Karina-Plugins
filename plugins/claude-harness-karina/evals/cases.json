@@ -2275,6 +2275,61 @@
     ]
   },
   {
+    "id": "stale-dead-substring-fp",
+    "checker": "stale",
+    "fixture": "refs-repo",
+    "expect_rc": 0,
+    "mutate": [
+      {
+        "file": "skills/sample/SKILL.md",
+        "find": "이 스킬 문서에는 삭제된 자산의 이름이 없다.",
+        "replace": "절차 상세는 `references/deletion-recovery.md`를 읽는다."
+      }
+    ],
+    "expect_keywords": [
+      "결과: 후보 5건 전부 실재"
+    ],
+    "expect_absent": [
+      "[FAIL] 살아 있는 자산에"
+    ]
+  },
+  {
+    "id": "stale-prose-dotdot",
+    "checker": "stale",
+    "fixture": "refs-repo",
+    "expect_rc": 0,
+    "mutate": [
+      {
+        "file": "docs/harness-conventions.md",
+        "find": "- 완전 경로: `skills/sample/SKILL.md`",
+        "replace": "- 완전 경로: `../sample/SKILL.md`"
+      }
+    ],
+    "expect_keywords": [
+      "docs/harness-conventions.md — 후보 4건 · 미실존 0건"
+    ],
+    "expect_absent": [
+      "[FAIL] 산문이 가리키는 경로가 없습니다"
+    ]
+  },
+  {
+    "id": "stale-prose-fail-hint",
+    "checker": "stale",
+    "fixture": "refs-repo",
+    "expect_rc": 1,
+    "mutate": [
+      {
+        "file": "docs/harness-conventions.md",
+        "find": "- 디렉터리: `docs/plans/`",
+        "replace": "- 디렉터리: `docs/gone-dir/`"
+      }
+    ],
+    "expect_keywords": [
+      "[FAIL] 산문이 가리키는 경로가 없습니다 — 1건",
+      "다른 레포 경로·git 참조는 백틱 없이 쓰거나 URL 로"
+    ]
+  },
+  {
     "id": "harness-self-ref-ok",
     "checker": "harness",
     "fixture": "minimal-repo",
