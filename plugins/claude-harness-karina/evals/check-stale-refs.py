@@ -51,7 +51,8 @@ def _git_root():
     # 하니스 루트가 git 루트 아래 폴더일 수 있다 — `.github` 를 찾을 자리다. git 이 없으면 하니스 루트.
     try:
         out = timed_run.run(['git', '-C', str(ROOT), 'rev-parse', '--show-toplevel'],
-                            capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL)
+                            capture_output=True, text=True, encoding='utf-8', errors='replace',
+                            timeout=20, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired):
         return ROOT
     top = out.stdout.strip()

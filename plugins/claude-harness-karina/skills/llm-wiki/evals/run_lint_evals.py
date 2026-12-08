@@ -295,7 +295,7 @@ def commit_git_vault(dest, msg):
            "-c", "user.email=lint-eval@example.invalid", "-C", dest]
     subprocess.run(git + ["add", "-A"], check=True, capture_output=True, timeout=20)
     if subprocess.run(git + ["status", "--porcelain"], capture_output=True,
-                      text=True, timeout=20).stdout.strip():
+                      text=True, encoding="utf-8", errors="replace", timeout=20).stdout.strip():
         subprocess.run(git + ["commit", "-q", "-m", msg],
                        check=True, capture_output=True, timeout=20)
 

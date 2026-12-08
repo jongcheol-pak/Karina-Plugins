@@ -192,9 +192,9 @@ def _workspace_is_committed_repo(kind):
         try:
             _TE.build_workspace(kind, ws)
             head = subprocess.run(["git", "-C", ws, "rev-parse", "--verify", "-q", "HEAD"],
-                                  capture_output=True, text=True)
+                                  capture_output=True, text=True, encoding="utf-8", errors="replace")
             dirty = subprocess.run(["git", "-C", ws, "status", "--porcelain", "--untracked-files=all"],
-                                   capture_output=True, text=True)
+                                   capture_output=True, text=True, encoding="utf-8", errors="replace")
         except Exception as e:  # 판정 대상의 결함을 FAIL 로 보이기 위한 것이라 넓게 받는다
             return False, f"<{type(e).__name__}: {e}>"
         ok = head.returncode == 0 and dirty.returncode == 0 and not dirty.stdout.strip()

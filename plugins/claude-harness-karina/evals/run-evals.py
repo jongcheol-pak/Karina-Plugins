@@ -260,6 +260,7 @@ def check_fixture_tracking():
     try:
         out = timed_run.run(["git", "ls-files", "evals/fixtures"],
                             cwd=repo, capture_output=True, text=True,
+                            encoding="utf-8", errors="replace",
                             timeout=20, stdin=subprocess.DEVNULL)
     except OSError as e:
         return [], "git 을 실행할 수 없다 — %s" % e

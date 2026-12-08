@@ -2108,6 +2108,30 @@ def run_fix(dry_run):
     return 1 if edits else 0
 
 
+def check_subprocess_encoding():
+    import ast
+    issues, n = [], 0
+    for rel in _line_ending_targets():
+        if not rel.endswith(".py") or set(rel.split("/")) & _SCAN_SKIP_DIRS:
+            continue
+        try:
+            tree = ast.parse(read(os.path.join(ROOT, rel)))
+        except (SyntaxError, ValueError, OSError):
+            continue
+        n += 1
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            kws = {k.arg: k.value for k in node.keywords if k.arg}
+            mode = kws.get("text") or kws.get("universal_newlines")
+            if isinstance(mode, ast.Constant) and mode.value is True and "encoding" not in kws:
+                issues.append(
+                    "subprocess 인코딩: %s:%d — text 모드 호출에 encoding='utf-8', errors='replace' 를 준다"
+                    "(Windows 기본 cp949 가 한글 출력에서 reader 스레드를 죽여 stdout 이 None 이 된다)"
+                    % (rel, node.lineno))
+    return issues, n
+
+
 def main():
 
     # Windows 기본 콘솔은 cp949라 출력의 `—`(em dash)·한글 기호가 UnicodeEncodeError를 낸다.
@@ -2165,6 +2189,7 @@ def main():
         ("영향 검토 3축", check_impact_axes()),
         ("README 행 동반", check_readme_companion()),
         ("참조 문서 목차", check_reference_toc()),
+        ("subprocess 인코딩", check_subprocess_encoding()),
     ]
     sys.exit(report(axes, check_agents_target() + check_deleted_section_pointers() + budget_notices
                     + close_notices + ledger_notices + rule_notices + count_notices + check_enforce_markers()))

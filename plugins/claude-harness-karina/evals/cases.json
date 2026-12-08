@@ -92,6 +92,36 @@
     "why": "**굵은 태그 앵커 양성.** `- **태그** · **규칙** — 근거` 머리의 짧은 굵은 런을 다른 파일의 `파일`「태그」 포인터가 가리키면 축 ①이 도달로 센다 — code-style.md 의 태그 포인터(2026-10-20 회차)가 기대는 형태다."
   },
   {
+    "id": "harness-subprocess-encoding",
+    "checker": "harness",
+    "fixture": "minimal-repo",
+    "expect_rc": 1,
+    "mutate": [
+      {
+        "file": "scripts/sample_tool.py",
+        "find": ", encoding=\"utf-8\", errors=\"replace\"",
+        "replace": ""
+      }
+    ],
+    "expect_keywords": [
+      "subprocess 인코딩: scripts/sample_tool.py:5"
+    ],
+    "why": "**text 모드 subprocess 의 encoding 누락 양성.** Windows 는 기본 cp949 로 디코딩해 한글 출력에서 reader 스레드가 죽고 stdout 이 None 이 된다."
+  },
+  {
+    "id": "harness-subprocess-encoding-ok",
+    "checker": "harness",
+    "fixture": "minimal-repo",
+    "expect_rc": 0,
+    "expect_keywords": [
+      "결과: 대조 전부 일치"
+    ],
+    "expect_absent": [
+      "subprocess 인코딩: "
+    ],
+    "why": "**음성 짝.** encoding 을 준 text 모드 호출은 걸리지 않는다."
+  },
+  {
     "id": "harness-section-fence",
     "checker": "harness",
     "fixture": "minimal-repo",
