@@ -188,8 +188,7 @@ print("[WOULD-FIX] fixture/cases.json baseline 1 -> 2")
     try { $r = Invoke-Hook 'guard-bash.ps1' $sdCommit } finally { Pop-Location }
     Assert-Case -Name 'stale-docs: 외부 사실 축 — 표기 신선하면 미발화' -R $r -ExpectExit 0 -ExpectNotContains '외부 사실'
 
-    # 7b) 91일 전이면 고지한다 — TTL 90일 경계 바깥.
-    $stale = (Get-Date).AddDays(-91).ToString('yyyy-MM-dd')
+    $stale = (Get-Date).AddDays(-31).ToString('yyyy-MM-dd')
     "# 가이드$([Environment]::NewLine)- 권장 버전 <!-- verified: $stale -->" | Set-Content (Join-Path $sdRoot 'AGENTS.md')
     & git -C $sdRoot add AGENTS.md 2>$null
     Push-Location $sdRoot

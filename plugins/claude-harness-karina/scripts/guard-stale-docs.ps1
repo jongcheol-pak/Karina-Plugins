@@ -17,12 +17,8 @@ $script:StaleAxisMap = @(
        Axis    = '산문 서술 — 경로·심볼 실존은 check-stale-refs.py 가 재고, 남는 것은 「동작이 이렇게 돈다」는 문장의 진위와 구분자 없는 순수 식별자다' }
     @{ Pattern = '^AGENTS\.md$'
        Axis    = '외부 사실(권장 Claude Code 버전 등) — 레포 안에 대조 상대가 없다'
-       # 이 축만 TTL 을 갖는다. 다른 둘은 「고칠 때마다 다시 봐야 하는 서술」이라 상시 고지가
-       #   맞지만, 외부 사실은 **마지막 확인 시점**이 있어 그 뒤로는 물을 것이 없다. 표기가
-       #   없거나 못 읽으면 종전대로 고지한다(fail-closed) — 부재를 침묵으로 처리하면
-       #   표기를 안 다는 것이 축을 끄는 수단이 된다.
        TtlFile = 'AGENTS.md'
-       TtlDays = 90 }
+       TtlDays = 30 }
     @{ Pattern = '^skills/llm-wiki/'
        Axis    = '위키 규칙 ↔ 실 vault — 골든 픽스처는 작아 실물 규모의 형상을 못 잰다 · 사용자가 vault 를 지정했을 때만 그 사본으로 lint 를 한 번 돌린다(하니스 세션이 vault 를 스스로 열지 않는다)' }
 )

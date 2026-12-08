@@ -32,6 +32,17 @@ if (($r.code -eq 2) -and ($evText -match '"hook":"block-destructive"') -and ($ev
     $script:results.Add(@{ ok = $false; line = "[FAIL] event-log: 차단 이벤트 적재 누락 (exit=$($r.code), 로그검색 실패)" })
 }
 
+$oldEv = Join-Path $evDir '2000-01.jsonl'
+'{}' | Set-Content -LiteralPath $oldEv
+(Get-Item -LiteralPath $oldEv).LastWriteTime = (Get-Date).AddDays(-40)
+$r = Invoke-Hook 'block-destructive.ps1' (@{ tool_name = 'Bash'; tool_input = @{ command = 'rm -rf /' } } | ConvertTo-Json -Compress)
+if (($r.code -eq 2) -and -not (Test-Path -LiteralPath $oldEv)) {
+    $script:results.Add(@{ ok = $true; line = "[PASS] event-log: 30일 넘은 월 파일은 적재 때 지운다" })
+} else {
+    $script:results.Add(@{ ok = $false; line = "[FAIL] event-log: 30일 넘은 월 파일이 남음 (exit=$($r.code), 남음=$(Test-Path -LiteralPath $oldEv))" })
+}
+Remove-Item -LiteralPath $oldEv -Force -ErrorAction SilentlyContinue
+
 # (c) 시크릿 fail-closed — warn 명령에 시크릿 값 포함 시 로그에 평문 부재 (cmd 필드 생략).
 $fakeKey = 'ZXCV9876QWER5432'   # 가짜 값 (러너 자체 오탐 방지용 분리 기재 불필요 — 패턴 좌변 없음)
 $secCmd = 'git push origin main && export api_key="' + $fakeKey + '"'
