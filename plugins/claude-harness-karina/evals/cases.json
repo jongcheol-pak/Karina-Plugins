@@ -92,6 +92,26 @@
     "why": "**굵은 태그 앵커 양성.** `- **태그** · **규칙** — 근거` 머리의 짧은 굵은 런을 다른 파일의 `파일`「태그」 포인터가 가리키면 축 ①이 도달로 센다 — code-style.md 의 태그 포인터(2026-10-20 회차)가 기대는 형태다."
   },
   {
+    "id": "harness-section-fence",
+    "checker": "harness",
+    "fixture": "minimal-repo",
+    "expect_rc": 0,
+    "mutate": [
+      {
+        "file": "docs/harness-conventions.md",
+        "find": "# 하니스 규약 (픽스처)\r\n",
+        "replace": "# 하니스 규약 (픽스처)\r\n\r\n```\r\n## 조건부 참조 문서 크기 임계\r\n```\r\n"
+      }
+    ],
+    "expect_keywords": [
+      "결과: 대조 전부 일치"
+    ],
+    "expect_absent": [
+      "ANCHOR FAIL"
+    ],
+    "why": "**절 찾기의 코드 펜스 인식.** 펜스 안의 `## ` 줄은 헤딩이 아니다 — 펜스 안 가짜 헤딩을 절로 잡으면 진짜 표를 못 읽고 앵커 실패로 죽는다."
+  },
+  {
     "id": "pointer-bold-tag-renamed",
     "checker": "harness",
     "fixture": "minimal-repo",
@@ -110,7 +130,8 @@
     ],
     "expect_keywords": [
       "[MISMATCH]",
-      "태그 앵커"
+      "태그 앵커",
+      "인용이면 백틱 경로와 꺾쇠를 떼어 평서문으로"
     ],
     "why": "**굵은 태그 개명 음성.** 태그를 「다른 태그」로 바꾸면 「태그 앵커」 포인터가 끊긴다 — 앵커 이름이 포인터 이름의 접두가 아니어야 양성으로 새지 않는다(매치는 전체 일치 또는 접두)."
   },

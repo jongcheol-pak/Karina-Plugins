@@ -80,12 +80,18 @@ def charlen(path):
 def section(text, heading_re, stop_re=r"^#{1,6} ", label=""):
     """헤딩으로 시작하는 절의 본문을 잘라낸다. 못 찾으면 ANCHOR FAIL."""
     lines = text.split("\n")
-    start = next((i for i, l in enumerate(lines) if re.match(heading_re, l)), None)
+    fenced, inside = [], False
+    for l in lines:
+        if re.match(r"(```|~~~)", l):
+            inside = not inside
+        fenced.append(inside)
+    start = next((i for i, l in enumerate(lines)
+                  if not fenced[i] and re.match(heading_re, l)), None)
     if start is None:
         die("절을 찾지 못함: %s" % (label or heading_re))
     end = len(lines)
     for j in range(start + 1, len(lines)):
-        if re.match(stop_re, lines[j]):
+        if not fenced[j] and re.match(stop_re, lines[j]):
             end = j
             break
     return "\n".join(lines[start:end])
@@ -188,6 +194,10 @@ def _resolve_pointer(src, ref_path, by_suffix):
                 break
             skill_dir = up
     return target
+
+
+POINTER_HINT = (" — 의도한 포인터면 대상 헤딩을 고치고, 인용이면 백틱 경로와 꺾쇠를 떼어 평서문으로 쓴다"
+                "(백틱 경로·「아래」 같은 지시어 바로 뒤의 꺾쇠는 포인터로 읽힌다)")
 
 
 def check_pointer_reachability():
@@ -298,8 +308,8 @@ def check_pointer_reachability():
             _sn = sec_name.strip()
             if not any(h.strip() == _sn or h.strip().startswith(_sn) for h in hs):
                 if rel_src not in POINTER_EXEMPT_SRC:
-                    issues.append("포인터 끊김: %s → `%s` 「%s」 (대상에 그 헤딩 없음)"
-                                  % (rel_src, ref_path, sec_name))
+                    issues.append("포인터 끊김: %s → `%s` 「%s」 (대상에 그 헤딩 없음)%s"
+                                  % (rel_src, ref_path, sec_name, POINTER_HINT))
 
         # ---- 자기 파일 내부 참조(`아래/위/같은 문서 「절」`) ----
         # 대상은 **이 파일 자신**이라 경로 해석이 없다. 면제·아카이브 규칙은 위와 같은 것을
@@ -315,8 +325,8 @@ def check_pointer_reachability():
                     _sn = sec_name.strip()
                     if not any(h.strip() == _sn or h.strip().startswith(_sn)
                                for h in self_hs):
-                        issues.append("포인터 끊김: %s → 자기 파일 「%s」 (그 파일에 그 앵커 없음)"
-                                      % (rel_src, sec_name))
+                        issues.append("포인터 끊김: %s → 자기 파일 「%s」 (그 파일에 그 앵커 없음)%s"
+                                      % (rel_src, sec_name, POINTER_HINT))
     if checked == 0:
         die("포인터 도달성: 검사 대상 포인터를 하나도 찾지 못함 (패턴이 낡았는지 확인)")
     if unnamed:

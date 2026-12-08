@@ -1206,7 +1206,10 @@ def check_trigger_locality():
             if no in anchor_nos or no in allowed_nos:
                 continue
             if TRIGGER_COND_RX.search(ln):
-                violations.append(f"{name}:{no}: {ln.strip()[:120]}")
+                violations.append(
+                    f"{name}:{no}: {ln.strip()[:120]} — 예산 조건이 아니면 그 말을 다른 말"
+                    f"(「전달하면」·「건네면」)로 쓰거나 TRIGGER_ALLOWLIST 에 사유와 함께 올리고, "
+                    f"예산 조건이면 §7-2 발동 시 포인터로 바꾼다")
 
         # 차집합 — 광의에는 걸리는데 스캔 대상이 아닌 줄
         notes = [(nd, r) for p, nd, r in TRIGGER_DIFFSET_NOTES if p == path]
