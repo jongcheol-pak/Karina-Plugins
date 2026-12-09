@@ -2,6 +2,8 @@
 
 > 이 레포의 결정 이력(보류·기각) — 규약은 karina 하니스 `skills/REPO-DECISIONS.md`. 최신이 위.
 
+- [2026-12-09] pstack show-me-your-work 기록 장치 도입 — 기각: Progress Log 판정 줄 근거(sha·파일:줄)의 실재를 기계로 검사하는 안 — 실제 판정 줄에서 틀린 근거가 나오지 않았고, 그 레포에서 풀리지 않는 근거 대부분이 다른 레포 참조·파일명만 적은 정상 참조라 검사가 오탐만 낸다 · 재개 세션마다 Progress Log 에 세션 경계 표지를 두는 안 — 한 Progress Log 를 여러 세션이 나눠 쓰는 회차가 드물고 그때는 재개 줄을 이미 남긴다(사용자 답 「둘 다 접기」)
+
 - [2026-12-09] 함정·결정 기록 정비(v3.79.0) — 기각: 축 ⑪ `TRIGGER_COND_RX` 의 「넘」 정규식 축소 — 어미 열거형이 두 번 뚫려 실패 메시지에 처방을 싣는 쪽으로 · 버린 Deferred 항목을 커밋 본문 `미등재:` 줄로 남기기 — 삭제 기록 금지와 충돌 · 만료 검사를 위해 CI checkout 을 `fetch-depth: 0` 으로 — 얕은 클론에서는 만료만 건너뛴다
 
 - [2026-12-08] 계획 체인 run_be134ec8e3e9 개선 5건(v3.78.0 — 채택: 중계 워커가 Orca 「Decide it yourself」 status 를 답으로 읽지 않음 · 코디네이터의 워커 통지 · `reply` 의 `dispatch_inactive` 뒤 이어받기 · 이어받기 spec `--spec-file` · 진행 메모 한글 · references 부분 읽기) — 기각: `implement/SKILL.md` 의 가이드 원문 영문 인용(조기 정지·작업 범위 두 단락)을 한글 번역으로 바꾸기 — DESIGN.md 의 원문 유지 결정을 뒤집게 되고, 사용자 답 「규칙 줄만 추가」 · 기각: `chain-plan/references/report.md` 목차 — 62줄이라 목차 임계(100줄) 밖이고 「보고 서식」 절이 파일의 76% 라 목차로 줄지 않는다(SKILL.md 머리에 부분 읽기 규칙을 두었다)
