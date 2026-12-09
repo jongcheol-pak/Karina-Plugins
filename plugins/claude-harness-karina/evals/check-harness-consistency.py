@@ -848,7 +848,9 @@ def check_doc_budget():
                 n += 1
                 size = charlen(path)
                 if size > cap:
-                    msg = ("문서 예산 초과: %s %d자 > 상한 %d자 (「%s」)" % (rel, size, cap, label))
+                    msg = ("문서 예산 초과: %s %d자 > 상한 %d자 (「%s」) — 압축을 거듭하기 전에 고치는 절에 쓸 수 있는 "
+                           "최대 = 상한 − (파일 크기 − 그 절 크기) 를 재고, 닿지 않으면 담을 항목을 줄이거나 "
+                           "실측 근거로 상한을 올리거나 사용자에게 묻는다" % (rel, size, cap, label))
                     if grade == "게이트":
                         issues.append(msg)
                     else:

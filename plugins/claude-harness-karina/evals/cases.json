@@ -387,7 +387,8 @@
     "expect_keywords": [
       "[MISMATCH]",
       "문서 예산 초과",
-      "sample/SKILL.md"
+      "sample/SKILL.md",
+      "최대 = 상한 − (파일 크기 − 그 절 크기)"
     ]
   },
   {
