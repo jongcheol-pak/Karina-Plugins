@@ -1954,8 +1954,8 @@
     "mutate": [
       {
         "file": "skills/implement/SKILL.md",
-        "find": "보류·기각·번복 결정 기록은",
-        "replace": "보류·기각·번복 결정 처리는"
+        "find": "보류·기각 결정 기록은",
+        "replace": "보류·기각 결정 처리는"
       }
     ],
     "expect_keywords": [
