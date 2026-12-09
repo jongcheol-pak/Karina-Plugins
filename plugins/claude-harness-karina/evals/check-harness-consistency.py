@@ -2108,6 +2108,69 @@ def run_fix(dry_run):
     return 1 if edits else 0
 
 
+RECORD_LISTS = (
+    ("docs/conventions.md", None),
+    ("docs/decisions.md", None),
+    ("docs/plans/deferred-closed.md", None),
+    ("docs/plans/deferred.md", "## 1회 실패"),
+)
+RECORD_DAYS, RECORD_CAP = 30, 100
+_RECORD_ENTRY_RX = re.compile(
+    r"^- \[(?:1회 실패 )?(?:\d{4}-\d{2}-\d{2} → )?(\d{4}-\d{2}-\d{2})\]")
+
+
+def _git_text(*args):
+    try:
+        out = timed_run.run(["git", "-C", ROOT] + list(args), capture_output=True, text=True,
+                            encoding="utf-8", errors="replace", timeout=20,
+                            stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return out.stdout.strip() if out.returncode == 0 else None
+
+
+def _record_today(rel):
+    import datetime
+    env = os.environ.get("KARINA_TODAY")
+    if env:
+        return datetime.date.fromisoformat(env)
+    if _git_text("status", "--porcelain", "--", rel) or not _git_text("log", "-1", "--format=%cs", "--", rel):
+        return datetime.date.today()
+    return datetime.date.fromisoformat(_git_text("log", "-1", "--format=%cs", "--", rel))
+
+
+def check_record_lists():
+    import datetime
+    issues, notices, n = [], [], 0
+    shallow = _git_text("rev-parse", "--is-shallow-repository") == "true"
+    if shallow:
+        notices.append("[SKIP] 얕은 클론 — 기록 목록 30일 만료는 건너뛴다(100개 상한은 잰다)")
+    for rel, heading in RECORD_LISTS:
+        path = os.path.join(ROOT, rel)
+        if not os.path.exists(path):
+            continue
+        lines = read(path).split("\n")
+        if heading:
+            start = next((i for i, l in enumerate(lines) if l.strip() == heading), None)
+            if start is None:
+                continue
+            end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+            lines = lines[start + 1:end]
+        dates = [m.group(1) for m in map(_RECORD_ENTRY_RX.match, lines) if m]
+        n += 1
+        if len(dates) > RECORD_CAP:
+            issues.append("기록 상한: %s — %d개 > %d — 오래된 날짜부터 지운다(지운 것을 남기지 않는다)"
+                          % (rel, len(dates), RECORD_CAP))
+        if shallow:
+            continue
+        today = _record_today(rel)
+        for d in sorted(set(dates)):
+            if (today - datetime.date.fromisoformat(d)).days > RECORD_DAYS:
+                issues.append("기록 만료: %s — %s 항목이 기준일 %s 보다 %d일 넘게 지났다 — 지운다"
+                              "(지운 것을 남기지 않는다)" % (rel, d, today, RECORD_DAYS))
+    return issues, n, notices
+
+
 def check_subprocess_encoding():
     import ast
     issues, n = [], 0
@@ -2170,6 +2233,7 @@ def main():
     ledger_issues, ledger_n, ledger_notices = check_deferred_stats(ledger, ledger_closed)
     rule_issues, rule_n, rule_notices = check_rule_rationale()
     count_issues, count_n, count_notices = check_count_and_version(conv)
+    record_issues, record_n, record_notices = check_record_lists()
     axes = [
         ("포인터 도달성", check_pointer_reachability()),
         ("Deferred 집계", (ledger_issues, ledger_n)),
@@ -2190,9 +2254,11 @@ def main():
         ("README 행 동반", check_readme_companion()),
         ("참조 문서 목차", check_reference_toc()),
         ("subprocess 인코딩", check_subprocess_encoding()),
+        ("기록 목록 30일·100개", (record_issues, record_n)),
     ]
     sys.exit(report(axes, check_agents_target() + check_deleted_section_pointers() + budget_notices
-                    + close_notices + ledger_notices + rule_notices + count_notices + check_enforce_markers()))
+                    + close_notices + ledger_notices + rule_notices + count_notices + record_notices
+                    + check_enforce_markers()))
 
 
 def report(axes, notices):

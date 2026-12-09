@@ -27,6 +27,9 @@
                   {"core.autocrlf": "false"} — 「줄바꿈 정합」 축이 autocrlf 유효 값을 읽으므로
                   실행 기계의 전역·시스템 설정이 판정에 끼지 않게 고정한다.
   cli_args        검사기에 줄 인자 (예: ["--ledger"])
+  env             {이름: 값} — 검사기 환경변수. 기본으로 `KARINA_TODAY=FIXTURE_TODAY` 를 넣는다
+                  (기록 목록 만료 축의 기준일 — 픽스처 날짜가 실행 날짜로 낡지 않게 고정한다).
+  shallow_clone   true 면 커밋한 사본을 `git clone --depth 1` 로 다시 떠서 그 클론에서 돌린다.
   expect_rc       기대 종료 코드 (기본 0)
   expect_keywords 출력에 있어야 하는 문구
   expect_absent   출력에 없어야 하는 문구
@@ -41,6 +44,7 @@ import concurrent.futures
 import io
 import json
 import os
+import pathlib
 import re
 import shutil
 import stat
@@ -63,6 +67,7 @@ import timed_run
 
 FIXTURES = os.path.join(HERE, "fixtures")
 CASES = os.path.join(HERE, "cases.json")
+FIXTURE_TODAY = "2026-01-20"
 
 # 검사기 이름 → 실제 파일. 사본은 픽스처의 `evals/` 에 같은 이름으로 놓인다.
 CHECKERS = {
@@ -125,7 +130,7 @@ def build_tree(case):
     git_steps.append(("add", ["add", "-A"]))
     # 커밋 뒤 변이가 있을 때만 커밋한다 — 기존 케이스는 HEAD 없는 트리를 전제로 짰다.
     #   서명·전역 hook 이 켜진 환경에서 커밋이 멈추거나 실패하지 않게 둘 다 끈다.
-    if case.get("mutate_after_commit"):
+    if case.get("mutate_after_commit") or case.get("shallow_clone"):
         git_steps.append(("commit", ["-c", "commit.gpgsign=false", "-c", "core.hooksPath=",
                                      "commit", "-q", "--no-verify", "-m", "eval"]))
     for name, args in git_steps:
@@ -140,6 +145,14 @@ def build_tree(case):
     err = apply_mutations(root, case.get("mutate_after_commit", []))
     if err:
         return None, err, tmp
+    if case.get("shallow_clone"):
+        shallow = os.path.join(tmp, "shallow")
+        r = timed_run.run(["git", "clone", "-q", "--depth", "1",
+                           pathlib.Path(root).as_uri(), shallow],
+                          capture_output=True, env=env, timeout=20, stdin=subprocess.DEVNULL)
+        if r.returncode != 0:
+            return None, "git clone --depth 1 실패: %s" % r.stderr.decode("utf-8", "replace")[:120], tmp
+        root = shallow
     return root, None, tmp
 
 
@@ -175,7 +188,8 @@ def run_case(case):
         return False, err, None
     try:
         checker = os.path.join(root, "evals", CHECKERS[case["checker"]])
-        env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+        env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1", KARINA_TODAY=FIXTURE_TODAY)
+        env.update(case.get("env", {}))
         env["PYTHONPATH"] = os.pathsep.join(p for p in (HARNESS_SCRIPTS, env.get("PYTHONPATH")) if p)
         try:
             r = timed_run.run([sys.executable, checker] + case.get("cli_args", []),
