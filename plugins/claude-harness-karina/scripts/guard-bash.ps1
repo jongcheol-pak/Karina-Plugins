@@ -909,6 +909,7 @@ foreach ($c in $checks) {
         $r = & $c.fn $data
         if ($r) { $r['Name'] = $c.name; $results.Add($r) }
     } catch {
+        $results.Add(@{ Name = $c.name; Stderr = @("[guard-bash] $($c.name) 검사가 예외로 건너뜀: $($_.Exception.Message) — 그 검사 미수행(fail-open)") })
     }
     $script:GbCheckMs.Add([pscustomobject]@{ Name = $c.name; Ms = $gbWatch.ElapsedMilliseconds })
 }

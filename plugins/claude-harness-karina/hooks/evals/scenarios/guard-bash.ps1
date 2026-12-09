@@ -54,6 +54,13 @@ $o = (New-CommitJson $stubLib 'x') | pwsh -NoProfile -ExecutionPolicy Bypass -Fi
 $r = @{ code = @($stubMarks | Where-Object { Test-Path -LiteralPath $_ }).Count; out = (($o | Out-String)).Trim() }
 Assert-Case -Name "guard-bash: 커밋 명령은 커밋 판정 라이브러리 넷을 dot-source 한다 (LZ2 — 표식 파일 4개)" -R $r -ExpectExit 4 -ExpectNotContains '로드 실패'
 
+$thrLib = Join-Path $work 'dispatch-throwlib'; New-Item -ItemType Directory $thrLib -Force | Out-Null
+Copy-Item (Join-Path $stubLib '*') $thrLib -Recurse -Force
+'function Invoke-WarnCommitSecrets { param($data) throw ''boom-cs'' }' | Set-Content (Join-Path $thrLib 'guard-commit-secrets.ps1')
+$o = (New-CommitJson $thrLib 'x') | pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $thrLib 'guard-bash.ps1') 2>&1
+$r = @{ code = $LASTEXITCODE; out = (($o | Out-String)).Trim() }
+Assert-Case -Name "guard-bash: 검사 함수가 던지면 차단 없이 그 검사 이름과 예외를 경고로 낸다" -R $r -ExpectExit 0 -ExpectContains 'warn-commit-secrets 검사가 예외로 건너뜀: boom-cs'
+
 function Get-CommitLibRedefinitions([string]$Dir) {
     $isFn = { $args[0] -is [System.Management.Automation.Language.FunctionDefinitionAst] }
     $owned = @(foreach ($f in @('guard-bash.ps1', 'git-commit-match.ps1')) {
