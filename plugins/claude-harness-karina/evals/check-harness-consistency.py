@@ -2129,14 +2129,13 @@ def _git_text(*args):
     return out.stdout.strip() if out.returncode == 0 else None
 
 
-def _record_today(rel):
+def _record_today(rel, dirty):
     import datetime
     env = os.environ.get("KARINA_TODAY")
     if env:
         return datetime.date.fromisoformat(env)
-    if _git_text("status", "--porcelain", "--", rel) or not _git_text("log", "-1", "--format=%cs", "--", rel):
-        return datetime.date.today()
-    return datetime.date.fromisoformat(_git_text("log", "-1", "--format=%cs", "--", rel))
+    last = None if rel in dirty else _git_text("log", "-1", "--format=%cs", "--", rel)
+    return datetime.date.fromisoformat(last) if last else datetime.date.today()
 
 
 def check_record_lists():
@@ -2145,6 +2144,11 @@ def check_record_lists():
     shallow = _git_text("rev-parse", "--is-shallow-repository") == "true"
     if shallow:
         notices.append("[SKIP] 얕은 클론 — 기록 목록 30일 만료는 건너뛴다(100개 상한은 잰다)")
+    dirty = set()
+    if not shallow and not os.environ.get("KARINA_TODAY"):
+        changed = _git_text("diff", "--name-only", "--relative", "HEAD", "--",
+                            *[rel for rel, _ in RECORD_LISTS]) or ""
+        dirty = set(changed.splitlines())
     for rel, heading in RECORD_LISTS:
         path = os.path.join(ROOT, rel)
         if not os.path.exists(path):
@@ -2163,7 +2167,7 @@ def check_record_lists():
                           % (rel, len(dates), RECORD_CAP))
         if shallow:
             continue
-        today = _record_today(rel)
+        today = _record_today(rel, dirty)
         for d in sorted(set(dates)):
             if (today - datetime.date.fromisoformat(d)).days > RECORD_DAYS:
                 issues.append("기록 만료: %s — %s 항목이 기준일 %s 보다 %d일 넘게 지났다 — 지운다"
@@ -2177,11 +2181,14 @@ def check_subprocess_encoding():
     for rel in _line_ending_targets():
         if not rel.endswith(".py") or set(rel.split("/")) & _SCAN_SKIP_DIRS:
             continue
+        n += 1
         try:
-            tree = ast.parse(read(os.path.join(ROOT, rel)))
+            src = read(os.path.join(ROOT, rel))
+            if "text=" not in src and "universal_newlines=" not in src:
+                continue
+            tree = ast.parse(src)
         except (SyntaxError, ValueError, OSError):
             continue
-        n += 1
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue
