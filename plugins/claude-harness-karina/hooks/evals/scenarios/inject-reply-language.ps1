@@ -83,21 +83,18 @@ Add-RlRow $rlTxB (New-RlRow 'b2' 'assistant' @(@{ type = 'text'; text = 'Now the
 Assert-Case -Name "inject-reply-language: 세션 둘째 영문 메모도 교정 줄만 싣는다" -R (Get-RlContext (Invoke-RlBlock $rlB $rlTxB)) -ExpectExit 0 -ExpectContains 'ctx=[karina 응답 언어]'
 Add-RlRow $rlTxB (New-RlRow 'b3' 'assistant' @(@{ type = 'text'; text = 'Now the workspace handler and the flag wiring for the run path.' }))
 $r = Invoke-RlBlock $rlB $rlTxB
-Assert-Case -Name "inject-reply-language: 세션 셋째 영문 메모 뒤 셸 호출을 exit 2 로 막는다" -R @{ code = $r.code; out = $r.err } -ExpectExit 2 -ExpectContains '영문 진행 메모 3번째 — 이 도구 호출을 한 번 막았습니다'
-Assert-Case -Name "inject-reply-language: 차단 사유가 막은 메모 앞부분을 싣는다" -R @{ code = $r.code; out = $r.err } -ExpectExit 2 -ExpectContains '막은 메모: «Now the workspace handler'
+Assert-Case -Name "inject-reply-language: 세션 셋째 영문 메모도 막지 않고 교정 줄만 싣는다" -R (Get-RlContext $r) -ExpectExit 0 -ExpectContains 'ctx=[karina 응답 언어]'
 $rlEvents = Join-Path $env:USERPROFILE ('.claude/.state/hook-events/' + (Get-Date).ToString('yyyy-MM') + '.jsonl')
-$rlBlockRows = @(if (Test-Path -LiteralPath $rlEvents) { Get-Content -LiteralPath $rlEvents | Where-Object { $_.Contains('"hook":"inject-reply-language"') -and $_.Contains('"decision":"block"') -and $_.Contains('"session_id":"' + $rlB + '"') } })
-Assert-Case -Name "inject-reply-language: 차단을 hook-events 에 고정 rule 로 남긴다" -R @{ code = 0; out = ('rows=' + $rlBlockRows.Count + ' ' + ($rlBlockRows -join ' ')) } -ExpectExit 0 -ExpectContains 'rows=1 '
-Assert-Case -Name "inject-reply-language: 차단 이벤트 rule 은 메모를 싣지 않는 고정 문자열이다" -R @{ code = 0; out = ($rlBlockRows -join ' ') } -ExpectExit 0 -ExpectContains '"rule":"reply-language-block"'
-Assert-Case -Name "inject-reply-language: 차단 사유가 한글로 다시 쓰라고 지시한다" -R @{ code = $r.code; out = $r.err } -ExpectExit 2 -ExpectContains '한글로 다시'
-Assert-Case -Name "inject-reply-language: 막은 메모 그대로 다시 부른 호출은 통과한다" -R (Invoke-RlBlock $rlB $rlTxB) -ExpectExit 0 -ExpectSilent $true
+$rlBlockRows = @(if (Test-Path -LiteralPath $rlEvents) { Get-Content -LiteralPath $rlEvents | Where-Object { $_.Contains('"hook":"inject-reply-language"') -and $_.Contains('"session_id":"' + $rlB + '"') } })
+Assert-Case -Name "inject-reply-language: 영문 메모는 hook-events 에 차단을 남기지 않는다" -R @{ code = 0; out = ('rows=' + $rlBlockRows.Count) } -ExpectExit 0 -ExpectContains 'rows=0'
+Assert-Case -Name "inject-reply-language: 같은 메모로 다시 부른 호출은 무출력" -R (Invoke-RlBlock $rlB $rlTxB) -ExpectExit 0 -ExpectSilent $true
 Add-RlRow $rlTxB (New-RlRow 'b4' 'assistant' @(@{ type = 'text'; text = '워크스페이스 핸들러와 `run()` 배선을 고칩니다.' }))
-Assert-Case -Name "inject-reply-language: 차단 단계에서도 한글 메모는 무출력" -R (Invoke-RlBlock $rlB $rlTxB 'Write') -ExpectExit 0 -ExpectSilent $true
+Assert-Case -Name "inject-reply-language: 한글 메모는 무출력" -R (Invoke-RlBlock $rlB $rlTxB 'Write') -ExpectExit 0 -ExpectSilent $true
 Add-RlRow $rlTxB (New-RlRow 'b5' 'assistant' @(@{ type = 'text'; text = 'Now the status bar segment and the ports filter for remote hosts.' }))
-Assert-Case -Name "inject-reply-language: 차단 단계의 서브에이전트 호출은 무출력" -R (Invoke-RlBlock $rlB $rlTxB 'Bash' 'sub-9') -ExpectExit 0 -ExpectSilent $true
+Assert-Case -Name "inject-reply-language: 서브에이전트 호출은 무출력" -R (Invoke-RlBlock $rlB $rlTxB 'Bash' 'sub-9') -ExpectExit 0 -ExpectSilent $true
 $r = Invoke-RlBlock $rlB $rlTxB
-Assert-Case -Name "inject-reply-language: 넷째 영문 메모 차단은 4번째로 센다" -R @{ code = $r.code; out = $r.err } -ExpectExit 2 -ExpectContains '영문 진행 메모 4번째'
-Assert-Case -Name "inject-reply-language: 차단 단계에서도 Skill 은 주입만 한다" -R (Get-RlContext (Invoke-RlSkill $rlB)) -ExpectExit 0 -ExpectContains 'event=PreToolUse ctx=[karina 응답 언어]'
+Assert-Case -Name "inject-reply-language: 넷째 영문 메모도 교정 줄만 싣는다" -R (Get-RlContext $r) -ExpectExit 0 -ExpectContains 'ctx=[karina 응답 언어]'
+Assert-Case -Name "inject-reply-language: 여러 번 뒤에도 Skill 은 주입만 한다" -R (Get-RlContext (Invoke-RlSkill $rlB)) -ExpectExit 0 -ExpectContains 'event=PreToolUse ctx=[karina 응답 언어]'
 Assert-Case -Name "inject-reply-language: session_id 없는 Skill 도 주입한다" -R (Get-RlContext (Invoke-RlSkill '')) -ExpectExit 0 -ExpectContains 'event=PreToolUse ctx=[karina 응답 언어]'
 Assert-Case -Name "inject-reply-language: 서브에이전트 Skill 도 주입한다" -R (Get-RlContext (Invoke-RlSkill 'rl-p4' 'sub-2')) -ExpectContains 'event=PreToolUse ctx=[karina 응답 언어]'
 
@@ -145,8 +142,8 @@ $rlPreHit = @('Skill', 'Bash', 'PowerShell', 'Write', 'Edit', 'MultiEdit', 'Note
     }).Count -gt 0
 })
 Assert-Case -Name "inject-reply-language: PreToolUse 블록이 Skill·셸·쓰기 도구만 받는다" -R @{ code = 0; out = "blocks=$($rlPre.Count) hits=[$($rlPreHit -join ',')]" } -ExpectContains 'blocks=3 hits=[Skill,Bash,PowerShell,Write,Edit,MultiEdit,NotebookEdit]'
-$rlPreBlk = @($rlPre | Where-Object { [string]$_.matcher -ne 'Skill' } | ForEach-Object { @($_.hooks) } | Where-Object { ([string]$_.command -match '-Blocking [^:]*inject-reply-language') -and ([string]$_.command -notmatch 'advisory:.*inject-reply-language') })
-Assert-Case -Name "inject-reply-language: 셸·쓰기 PreToolUse 에서는 차단 구간(advisory: 앞)에 선다" -R @{ code = 0; out = "blk=$($rlPreBlk.Count)" } -ExpectContains 'blk=2'
+$rlPreAdv = @($rlPre | Where-Object { [string]$_.matcher -ne 'Skill' } | ForEach-Object { @($_.hooks) } | Where-Object { [string]$_.command -match 'advisory:.*inject-reply-language' })
+Assert-Case -Name "inject-reply-language: 셸·쓰기 PreToolUse 에서는 권고 구간(advisory: 뒤)에 선다 — 막지 않는다" -R @{ code = 0; out = "adv=$($rlPreAdv.Count)" } -ExpectContains 'adv=2'
 $rlPost = @($rlHooks.hooks.PostToolUse | Where-Object { ($_.hooks.command -join ' ') -match 'inject-reply-language' })
 Assert-Case -Name "inject-reply-language: PostToolUse 블록이 이 스크립트를 부르지 않는다" -R @{ code = 0; out = "blocks=$($rlPost.Count)" } -ExpectContains 'blocks=0'
 
