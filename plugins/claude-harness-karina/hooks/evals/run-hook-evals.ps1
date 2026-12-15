@@ -13,7 +13,7 @@
 #
 # 무엇을: scripts/*.ps1 hook을 격리 USERPROFILE·중립 cwd에서 stdin JSON으로 실행해
 #   exit code·출력 키워드를 대조한다. 케이스 정본은 두 곳 —
-#   ① hook-cases.json: 무상태(command 기반) 케이스 (block-destructive·warn-external-ops)
+#   ① hook-cases.json: 무상태(command 기반) 케이스 (block-destructive·warn-local-ops)
 #   ② scenarios/*.ps1: 상태 필요(plan 폴더·git repo·AGENTS.md 마커·post-write 파일)
 #   공용 헬퍼·격리 구성은 eval-common.ps1이며, 이 파일과 run-scenario.ps1이 함께 dot-source한다.
 #
@@ -504,7 +504,7 @@ if ($deadGroups.Count) {
 Write-Host ("결과: {0}/{1} OK (FAIL {2}){3}" -f ($total - $failCount), $total, $failCount, $deadSuffix)
 Write-TimingLine -Total $total
 
-$GoldenTotalBaseline = 2547
+$GoldenTotalBaseline = 2532
 $totalDrift = -not $deadGroups.Count -and -not $Filter -and $total -ne $GoldenTotalBaseline
 if ($totalDrift) {
     Write-Host ("[WARN] 총계가 기준선과 다릅니다: {0} != {1} (`$GoldenTotalBaseline`)." -f $total, $GoldenTotalBaseline)

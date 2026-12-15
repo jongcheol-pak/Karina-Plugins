@@ -45,11 +45,11 @@ Remove-Item -LiteralPath $oldEv -Force -ErrorAction SilentlyContinue
 
 # (c) 시크릿 fail-closed — warn 명령에 시크릿 값 포함 시 로그에 평문 부재 (cmd 필드 생략).
 $fakeKey = 'ZXCV9876QWER5432'   # 가짜 값 (러너 자체 오탐 방지용 분리 기재 불필요 — 패턴 좌변 없음)
-$secCmd = 'git push origin main && export api_key="' + $fakeKey + '"'
+$secCmd = 'git reset --hard HEAD && export api_key="' + $fakeKey + '"'
 $r = Invoke-Hook 'guard-bash.ps1' (@{ tool_name = 'Bash'; tool_input = @{ command = $secCmd } } | ConvertTo-Json -Compress)
 $evText2 = ''
 try { $evText2 = (Get-ChildItem -LiteralPath $evDir -Filter '*.jsonl' -ErrorAction Stop | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n" } catch {}
-if (($r.code -eq 0) -and ($evText2 -match '"hook":"warn-external-ops"') -and ($evText2 -notmatch [regex]::Escape($fakeKey))) {
+if (($r.code -eq 0) -and ($evText2 -match '"hook":"warn-local-ops"') -and ($evText2 -notmatch [regex]::Escape($fakeKey))) {
     $script:results.Add(@{ ok = $true; line = "[PASS] event-log: 시크릿 포함 명령 fail-closed (평문 미기록)" })
 } else {
     $script:results.Add(@{ ok = $false; line = "[FAIL] event-log: 시크릿 fail-closed 위반 또는 warn 미적재 (exit=$($r.code))" })

@@ -12,7 +12,7 @@
 
 | 명령 | 무엇을 잃는가 | 복구 경로 | 취급 |
 |---|---|---|---|
-| `git reset --hard` | **커밋 안 된** 워킹트리·인덱스 변경 | **없다** — reflog는 커밋된 것만 담는다 | `guard-bash`의 `warn-external-ops` **경고** (실행은 통과) |
+| `git reset --hard` | **커밋 안 된** 워킹트리·인덱스 변경 | **없다** — reflog는 커밋된 것만 담는다 | `guard-bash`의 `warn-local-ops` **경고** (실행은 통과) |
 | 히스토리 재작성(`destructive.json` 의 `filter-branch`·`filter-repo` 패턴) | 커밋된 이력의 SHA | `refs/original/`·reflog에 **남는다** | 이 hook의 **차단**(exit 2, 우회 변수 없음) |
 
 **복구 가능성만 보면 역전인데도 이 배치가 옳은 이유는 셋이다.**

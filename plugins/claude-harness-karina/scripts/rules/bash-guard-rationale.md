@@ -35,7 +35,7 @@ dot-source 는 다섯 남아 있다 — 커밋 시점 검사인 `guard-commit-se
 
 현행 구조:
 
-- **검사 15종 중 11종이 `guard-bash.ps1` 안의 함수다** — `Invoke-WarnExternalOps` ·
+- **검사 15종 중 11종이 `guard-bash.ps1` 안의 함수다** — `Invoke-WarnLocalOps`(§13) ·
   `Invoke-RequireTaskCheckbox` · `Invoke-BlockPlanWrite` · `Invoke-BlockInstalledAssetWrite`(§23) · `Invoke-WarnGlobalFind` · `Invoke-BashBackslash` · `Invoke-WarnDangerousAssignment` · `Invoke-BlockPythonNewCode`(I/O — 인자 `.py` 파일 읽기 — 만 여기 있고 판정은 `python-newcode.ps1` 의 순수 함수다, §22) · `Invoke-WarnBaseWorktree`(§24) · `Invoke-WarnScreenVerifier`(§25) · `Invoke-WarnReferenceCat`(§26).
   **나머지 넷 — `Invoke-WarnCommitSecrets`(`guard-commit-secrets.ps1`) · `Invoke-WarnStaleDocs`
   (`guard-stale-docs.ps1`) · `Invoke-WarnTaskAudit`(`guard-task-audit.ps1`) · `Invoke-BlockCommitComments`(`guard-commit-comments.ps1` — 근거는 `comment-gate-rationale.md` §4) — 은 별도 파일에 있고 dot-source 한다** — 커밋 시점 검사는 스캔 캡·
@@ -44,7 +44,7 @@ dot-source 는 다섯 남아 있다 — 커밋 시점 검사인 `guard-commit-se
   근거는 `stale-docs-rationale.md` §2. 로드 실패는 침묵하지 않는다 — `guard-bash.ps1` 이
   `Test-Path`·`Get-Command` 로 확인해 stderr 로 알리고 그 검사만 건너뛴다(비차단 fail-open).
   파일 끝의 `$checks` 배열이 함수명 ↔ **rule 이름**을 짝지어 순서대로 부른다.
-- **rule 이름은 옛 hook 이름을 그대로 쓴다** — `warn-external-ops` 등 다섯은 hook 으로는
+- **rule 이름은 옛 hook 이름을 그대로 쓴다** — `warn-local-ops` 등 다섯은 hook 으로는
   사라졌지만 이벤트 로그·골든 필터가 그 이름으로 돌아 식별자로 살아 있다. **삭제 자산으로
   오인하지 말 것**(`evals/check-stale-refs.py` 의 DEAD 목록이 이 다섯을 뺀 이유).
 - **함수 계약**: 파싱된 `$data`(hook stdin JSON) → 결과 객체
@@ -194,23 +194,11 @@ dot-source 는 다섯 남아 있다 — 커밋 시점 검사인 `guard-commit-se
 
 **「첫 실효 토큰만 본다」가 이 판정의 핵심이다** — 동사를 세그먼트 어디서나 찾으면 `grep -n 'Copy-Item' plan.md` 같은 조회가 막힌다(회차 51 완료 리뷰 BLOCKER).
 
-## §13 판정 데이터·문면 외부화와 로드 실패 격리
+## §13 회차 판정 헬퍼 `plan-round.ps1`
 
-`warn-external-ops` 의 판정 패턴(`externalOps` 14 · `localOps` 6)과 경고 문면은 `rules/external-ops.json` 이 정본이다. **순수 데이터라 hook 스크립트에 두지 않는다** — 그것이 `guard-bash.ps1` 을 문서 예산 상한 위로 밀어 올렸고, 「상한을 올리는 것은 처방이 아니다」이므로 데이터를 내렸다.
+`scripts/plan-round.ps1` 은 plan 탐색(`Find-SinglePlanUpwards`·`Test-WorktreeGitFile`)과 회차 진행 판정(`Test-ActivePlanRound`)을 담는다 — cwd 위로 찾은 `plan.md` 에 `> 승인: <날짜>` 가 있고 `> 완료: <날짜>` 가 없거나 그 날짜가 오늘이면 진행 중이다. 파일만 보므로 낡은 세션 마커에 속지 않는다. guard-bash 의 task 체크박스 게이트와 guard-write(G4)·post-write-checks 가 사본 없이 쓴다. **그 파일이 없으면 커밋 명령을 막는다** — 체크박스 게이트가 plan 을 못 찾아 통과시키면 설치 손상이 차단 게이트를 끈다(§18 의 커밋 판정식 부재와 같은 처리).
 
-**경고 문면은 승인 갈래 둘로 나뉜다(2026-10-17 권한 개정).** push·merge·`gh pr create`·`gh pr comment`·`gh pr merge` 는 `"approval": "context"` 로 표시하고 「승인된 plan·발동된 스킬 안이면 묻지 않고 진행 · 그 밖의 일반 작업이면 승인」 문구(`contextBody`)를 단다. 태그·릴리즈·배포는 「plan·스킬 안에서도 승인」 문구(`alwaysBody`)를 단다. **목록에서 빼지 않은 이유는 hook 이 plan·스킬 맥락을 모르기 때문이다** — 빼면 일반 작업의 push 경고까지 사라진다. 같은 세그먼트의 `--help` 는 `--dry-run` 처럼 조회로 보아 경고하지 않는다(`gh release create --help` 오탐).
-
-**로드 실패는 그 검사만 건너뛴다.** `Invoke-WarnExternalOps` 는 디스패처 안의 **함수**이므로 `catch` 에서 `exit` 을 쓰면 안 된다 — PowerShell 의 `exit` 는 함수 스코프를 무시하고 프로세스 전체를 즉시 종료하며, 디스패처의 `try { & $c.fn $data } catch {…}` 로도 가로채지지 않는다. 그러면 `require-task-checkbox`·`block-plan-write` **차단 게이트까지 함께 꺼진다**. 그래서 종료 수단은 `return New-HookResult` 다. 같은 자리의 구 가드(`guard-commit-secrets` 부재 시 `exit 0`)는 6검사 전부를 끄는 형태이며, 이 가드는 그것을 답습하지 않는다.
-
-**`-ErrorAction Stop` 이 없으면 `catch` 가 걸리지 않는다.** `Get-Content` 의 파일 부재는 non-terminating error 라 `try/catch` 를 그냥 지나가고, `$ops` 가 `$null` 이 되어 루프가 0회 돌고 **조용히 통과**한다. 회차 52 의 골든 EOJ1 이 그 침묵을 red 로 잡았다.
-
-**코드에서 옮긴 주석(2026-10-17 — 예산 처방 ③ 이동)**: 셸 구분자(&&·;·|·개행)로 세그먼트를 나눠 세그먼트별로 판정(다른 세그먼트의 --dry-run 텍스트가 앞 경고를 삼키지 않게). · 조회성 세그먼트(실제 반영 아님)는 건너뛴다 — 같은 세그먼트의 dry-run·help 만 인정한다. · 외부 작업 판정에 넘기는 것은 `$cmd` 가 아니라 `$scanCmd` 다(근거는 §7 인용의 문단 끝).
-
-**검사 범위(코드 구획 제목에서 옮김 — 2026-10-17)**: warn-external-ops 는 외부·비가역 작업(push·merge·gh pr — plan·스킬 안이면 진행 / tag·gh release·배포 — 항상 승인)·로컬 비가역(reset --hard 등) 경고 를 본다.
-
-**승인된 plan 회차가 진행 중이면 `approval: context` 군(push·merge·PR 생성·코멘트·병합) 경고를 내지 않는다(2026-11-14 — 체인 run_dc17831b plan 1)** — 그 군은 「승인된 plan·발동된 스킬 안이면 묻지 않고 한다」는 작업이라, 회차 안에서는 경고가 아무것도 바꾸지 않고 소음만 됐다(2026-11 hook-events — warn-external-ops 경고 2,172건 중 스킬·plan 안 정상 push·PR 약 1,360건, 코디네이터 집계). 판정은 `scripts/plan-round.ps1` 의 `Test-ActivePlanRound` 다 — cwd 위로 찾은 `plan.md` 에 `> 승인: <날짜>` 가 있고 `> 완료: <날짜>` 가 없거나 그 날짜가 오늘이면 진행 중이다(push 는 회차 끝 push 전 확인 뒤라 완료 기록이 이미 있다). 파일만 보므로 낡은 세션 마커에 속지 않고, 어제 끝난 회차·승인 전 초안은 그대로 경고한다. **`None` 군(tag·release·배포)과 `localOps`(워킹트리 폐기)는 늘 경고한다** — 승인 범위 밖이거나 되돌릴 수 없는 작업이다. 한 명령에 두 군이 섞이면 전부 경고한다. plan 탐색(`Find-SinglePlanUpwards`·`Test-WorktreeGitFile`)도 같은 파일로 옮겨 guard-write·post-write-checks 가 사본 없이 쓴다. **그 파일이 없으면 커밋 명령을 막는다** — task 체크박스 게이트가 plan 을 못 찾아 통과시키면 설치 손상이 차단 게이트를 끈다(§18 의 커밋 판정식 부재와 같은 처리).
-
-**worktree 와 실행 마커(2026-11-24).** 생략 판정은 `Find-SinglePlanUpwards` 대신 `plan-round.ps1` 의 `Find-RoundPlan` 을 쓴다 — 시작점에서 plan 을 못 찾고 위에 worktree `.git` 파일(`gitdir: <본>/.git/worktrees/<이름>`)이 있으면, worktree 루트 기준 상대 경로를 본 레포 루트에 붙인 자리에서 다시 찾고, 없으면 worktree 루트의 부모에서 위로 찾는다(`<하니스 루트>/.claude/worktrees/<이름>` 배치). 그리고 그 세션의 `loop-continue` 실행 마커(`~/.claude/.state/loop-continue/<sid>.active`)가 있으면 plan 을 못 찾아도 생략한다. 왜: 생략 도입(11-14) 뒤에도 context 군 경고가 77건 남았고 63건이 병렬 그룹 worktree 의 `git merge --ff-only` 였다 — plan 은 gitignore 라 worktree 에 없고, 탐색이 worktree `.git` 파일에서 멈췄다. push 14건은 모노레포 루트·plan 밖 cwd 에서 났다(사용자 답 「실행 중엔 생략」). 공용 `Find-SinglePlanUpwards` 는 커밋 체크박스 게이트·G4·worktree 위임 경고도 써서 바꾸지 않는다. **인터프리터 표준입력 heredoc 본문(`python -`·`node -` 등 `<<` 앞이 python·py·node·ruby·perl)도 이 검사에서 뺀다** — 본문은 셸 명령이 아니라 프로그램 텍스트라 문자열 속 `git push` 가 경고를 냈다(2026-11-24 이벤트 로그 집계 스크립트). 셸(`bash <<`)의 본문은 그대로 잰다. 차단 검사의 heredoc 처리는 바꾸지 않았다.
+**외부 작업 경고(push·merge·PR·태그·릴리즈·배포)는 2026-12-15 지웠다(사용자 답 「완전 삭제」)** — 경고 대부분이 승인된 회차 안의 정상 push·PR 이었다. 남은 `warn-local-ops` 는 워킹트리 폐기(`reset --hard`·`stash clear`·`checkout --`·`restore`)만 경고하고, 그 패턴과 문면은 `guard-bash.ps1` 의 `$script:LocalOps` 에 둔다. 회차 진행 중에도 늘 경고한다 — 되돌릴 수 없는 작업이다. 인터프리터 표준입력 heredoc 본문(`python -`·`node -` 등)은 프로그램 텍스트라 잰 대상에서 뺀다.
 
 ## §14 완료 커밋 제목 판정
 
@@ -258,13 +246,13 @@ dot-source 는 다섯 남아 있다 — 커밋 시점 검사인 `guard-commit-se
     # 데이터 명령 세그먼트의 따옴표 문자열 스트립 — 근거는 `rules/bash-guard-rationale.md` §17
 ```
 
-외부 작업 경고는 세그먼트 텍스트에 `git push`·`gh pr merge` 같은 이름이 있으면 발화한다. 그래서 `git grep -l 'gh pr merge'`·`rg "git push" docs` 처럼 **명령 이름을 검색 패턴·인자 값으로 쓰는 조사 명령**에도 경고가 떴다(2026-10-17 계획 체인 전체 약 17회). §7 의 메시지성 값 스트립은 `-m`·`--body` 같은 플래그 값만 걷어 이 꼴을 덮지 못한다.
+로컬·외부 작업 경고는 세그먼트 텍스트에 명령 이름이 있으면 발화한다(외부 작업 경고는 2026-12-15 삭제 — 지금은 `warn-local-ops` 의 `reset --hard` 등). 그래서 `git grep -l 'gh pr merge'`·`rg "git push" docs` 처럼 **명령 이름을 검색 패턴·인자 값으로 쓰는 조사 명령**에도 경고가 떴다(2026-10-17 계획 체인 전체 약 17회). §7 의 메시지성 값 스트립은 `-m`·`--body` 같은 플래그 값만 걷어 이 꼴을 덮지 못한다.
 
 **걷는 것은 데이터 명령(`dataCommandRx` — grep·rg·echo·printf·`git grep`·`git log` 등) 세그먼트의 따옴표 문자열뿐이고, 셋이 모두 참일 때만이다** — ① 따옴표 안에 `$(`·백틱이 없다(명령 치환은 실행된다) ② 표준출력 리다이렉트가 없다 — 리다이렉트마다 대상을 보고, 대상이 `/dev/null`·`$null`·`NUL` 인 것만 뺀다(줄 끝 `2>/dev/null` 이 앞의 `> deploy.sh` 를 가리지 않게 — 2026-10-18 완료 리뷰) (`2>`·`2>&1`·`>/dev/null` 은 세지 않는다 — 파일로 쓴 문자열은 뒤에 실행될 수 있고, `.git/hooks/pre-push` 처럼 확장자가 없는 실행 파일도 있어 null 장치 밖의 대상은 확장자로 가르지 않는다) ③ 출력이 파이프로 이어지면 받는 쪽도 전부 데이터 수신자(`dataReceiverRx` — head·wc·sort 등)다. 남는 사각: 단어에 붙은 숫자(`"…"2>f`·`x2>f`)는 bash 에서 표준출력 리다이렉트인데 판정은 fd 번호로 읽어 걷는다 — 부자연스러운 입력이고 경고 전용이라 수용했다(2026-10-18 완료 리뷰).
 
 **허용목록이고 차단목록이 아니다** — 셸 이름을 막는 방식은 `| sudo bash`·`| /bin/sh`·`| xargs sh -c`·`| ForEach-Object { iex $_ }` 를 놓친다(2026-10-17 계획 리뷰 2R). 모르는 명령·모르는 수신자는 걷지 않아 그대로 경고한다. `bash -c "…"`·`ssh host "…"` 는 데이터 명령이 아니라 대상 밖이다.
 
-**`Split-TopLevel` 본문은 고치지 않는다** — 파이프 수신자를 보려면 구분자가 필요한데, 그 함수는 「복제 사본 동기」 축의 사본이라 고치면 차단 hook 까지 번진다. 대신 원문에서 각 세그먼트 뒤 문자를 따로 본다(`Remove-DataQuotes`). 세그먼트 뒤가 `&&` 아닌 `&` 면(`&>`·`2>&1 > f`·`>&2`·백그라운드) 걷지 않는다 — `&` 에서 갈린 뒤의 리다이렉트·파이프를 다시 맞춰 읽지 않고 경고 쪽으로 둔다(2026-10-17 완료 리뷰 · `grep 'x' f 2>&1 | head` 의 경고 오탐은 수용). 두 목록은 판정 데이터라 `rules/external-ops.json` 에 둔다(§13).
+**`Split-TopLevel` 본문은 고치지 않는다** — 파이프 수신자를 보려면 구분자가 필요한데, 그 함수는 「복제 사본 동기」 축의 사본이라 고치면 차단 hook 까지 번진다. 대신 원문에서 각 세그먼트 뒤 문자를 따로 본다(`Remove-DataQuotes`). 세그먼트 뒤가 `&&` 아닌 `&` 면(`&>`·`2>&1 > f`·`>&2`·백그라운드) 걷지 않는다 — `&` 에서 갈린 뒤의 리다이렉트·파이프를 다시 맞춰 읽지 않고 경고 쪽으로 둔다(2026-10-17 완료 리뷰 · `grep 'x' f 2>&1 | head` 의 경고 오탐은 수용). 두 목록은 `guard-bash.ps1` 의 `$script:LocalOpsData` 에 둔다(§13).
 
 ## §18 커밋·add 판정식은 한 파일이다
 

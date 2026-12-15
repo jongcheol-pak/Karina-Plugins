@@ -20,7 +20,7 @@
 케이스 이름·시나리오 파일명·근거 문서에 남아 있으면 그 이름으로 검색하는 다음
 세션이 이미 없는 것을 현행으로 읽는다. 실행에는 영향이 없어 골든이 못 잡는다.
 
-살아 있는 rule 이름은 DEAD 에 넣지 않는다 — `warn-external-ops`·
+살아 있는 rule 이름은 DEAD 에 넣지 않는다 — `warn-local-ops`·
 `require-task-checkbox`·`warn-commit-secrets`·`warn-global-find`·
 `warn-dangerous-assignment` 는 `guard-bash.ps1` 이 rule 이름으로 방출한다.
 표제만 보고 옛 hook 이름으로 오인하면 이 검사의 0건이 구조상 도달 불가가 된다.
@@ -106,9 +106,10 @@ DEAD = [
     'gate-verifier', 'local-gate', 'reuse-scope', 'Gate 필수', '(BASE 대조)', '화면 확인함',
     'suggest-agents-record', 'suggest-record-rationale', 'warn-worktree-delegation',
     'worktree-delegation-rationale', 'away-precheck.ps1', 'away-precheck-rationale',
+    'warn-external-ops', 'external-ops.json', 'EXTERNAL OP WARNING', 'Invoke-WarnExternalOps', 'Find-RoundPlan',
 ]
 
-DEAD_BASELINE = 64
+DEAD_BASELINE = 69
 
 def _dead_rx(name):
     head = r'(?<![\w-])' if re.match(r'\w', name) else ''

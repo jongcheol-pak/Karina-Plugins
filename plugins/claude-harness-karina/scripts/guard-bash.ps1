@@ -345,8 +345,20 @@ function Invoke-BlockInstalledAssetWrite {
     ) -Context "설치본 하니스 hook 자산 쓰기가 차단됐습니다($where). 개발 레포의 원본을 고치세요."
 }
 
-# ---- warn-external-ops ----
-function Invoke-WarnExternalOps {
+$script:LocalOps = @(
+    @{ rx = 'git\s+((-c|-C)\s+\S+\s+)*reset\s+[^&;|\r\n]*--hard\b'; label = 'git reset --hard (워킹트리·인덱스 되돌리기)' },
+    @{ rx = 'git\s+((-c|-C)\s+\S+\s+)*stash\s+clear\b'; label = 'git stash clear (스태시 전체 삭제)' },
+    @{ rx = 'git\s+((-c|-C)\s+\S+\s+)*checkout\s+--\s'; label = 'git checkout -- <path> (워킹트리 변경 폐기)' },
+    @{ rx = 'git\s+((-c|-C)\s+\S+\s+)*checkout\s+\S+\s+--\s'; label = 'git checkout <ref> -- <path> (워킹트리 변경 폐기)' },
+    @{ rx = 'git\s+((-c|-C)\s+\S+\s+)*checkout\s+\.(\s|$)'; label = 'git checkout . (워킹트리 전체 변경 폐기)' },
+    @{ rx = 'git\s+((-c|-C)\s+\S+\s+)*restore\s+(?![^&;|\r\n]*--staged\b(?![^&;|\r\n]*(--worktree\b|\s-W\b)))\S'; label = 'git restore <path> / . (워킹트리 변경 폐기)' }
+)
+$script:LocalOpsData = @{
+    dataCommandRx  = '(?i)^\s*(?:grep|egrep|fgrep|rg|echo|printf|findstr|Select-String|git\s+(?:grep|log))(?:\s|$)'
+    dataReceiverRx = '(?i)^\s*(?:grep|egrep|fgrep|rg|head|tail|wc|sort|uniq|cut|less|more|findstr|Select-String|Select-Object|Measure-Object|Out-Null)(?:\s|$)'
+}
+
+function Invoke-WarnLocalOps {
     param($data)
     $cmd = $data.tool_input.command
     if ([string]::IsNullOrWhiteSpace($cmd)) { return New-HookResult }
@@ -356,68 +368,26 @@ function Invoke-WarnExternalOps {
     if ($scanCmd -match '(?i)(^|\s)git(\s|$)') {
         $scanCmd = $scanCmd -replace '(?i)(^|\s)(-[a-z]*m|--message)(=|\s+)("[^"]*"|''[^'']*''|\S+)', ' '
     }
-    if ($scanCmd -match '(?i)(^|\s)gh(\s|$)') {
-        $scanCmd = $scanCmd -replace '(?i)(^|\s)(--notes|--body)(=|\s+)("[^"]*"|''[^'']*''|\S+)', ' '
-    }
-
-    # 판정 데이터·문면 외부화와 로드 실패 격리 — 근거는 `rules/bash-guard-rationale.md` §13
-    try {
-        $ops = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'rules/external-ops.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json
-    } catch {
-        [Console]::Error.WriteLine('[guard-bash] rules/external-ops.json 로드 실패 — 외부·비가역 작업 경고 미수행(fail-open). 나머지 검사는 계속 동작합니다.')
-        return New-HookResult
-    }
 
     $src = [regex]::Replace((Get-HeredocSinkStripped $scanCmd), $script:HeredocBlockRx, {
         param($m)
         if ($m.Groups['line'].Value -match '(?i)(^|[\s;&|(])(python3?|py|node|ruby|perl)(\.exe)?(\s+[^\s<]+)*\s*<<') { $m.Groups['line'].Value } else { $m.Value }
     })
-    $segments = Remove-DataQuotes (Get-TopLevelSegments $src) $src $ops
+    $segments = Remove-DataQuotes (Get-TopLevelSegments $src) $src $script:LocalOpsData
     $hits = New-Object System.Collections.Generic.List[string]
-    $hitsLocal = New-Object System.Collections.Generic.List[string]
-    $hitContext = $false; $hitAlways = $false
     foreach ($seg in $segments) {
         if ([string]::IsNullOrWhiteSpace($seg)) { continue }
-        $segIsQuery = $seg -match '--dry-run|(^|\s)--help(\s|$)'
-        foreach ($op in $ops.externalOps) {
-            if ($seg -match $op.rx) {
-                if ($segIsQuery) { continue }
-                if (-not $hits.Contains($op.label)) { $hits.Add($op.label) }
-                if ($op.approval -eq 'context') { $hitContext = $true } else { $hitAlways = $true }
-            }
-        }
-        foreach ($op in $ops.localOps) {
-            if ($seg -match $op.rx -and -not $hitsLocal.Contains($op.label)) { $hitsLocal.Add($op.label) }
+        foreach ($op in $script:LocalOps) {
+            if ($seg -match $op.rx -and -not $hits.Contains($op.label)) { $hits.Add($op.label) }
         }
     }
+    if ($hits.Count -eq 0) { return New-HookResult }
 
-    if ($hitContext -and -not $hitAlways) {
-        $roundDir = if ($data.cwd) { [string]$data.cwd } else { (Get-Location).Path }
-        $sid = [string]$data.session_id
-        $userHome = if ([string]::IsNullOrEmpty($env:USERPROFILE)) { $HOME } else { $env:USERPROFILE }
-        $running = (-not [string]::IsNullOrWhiteSpace($sid)) -and (Test-Path -LiteralPath (Join-Path $userHome ('.claude/.state/loop-continue/' + ($sid -replace '[^A-Za-z0-9._-]', '_') + '.active')))
-        if (-not $running -and (Test-Path function:Test-ActivePlanRound) -and (Test-Path function:Find-RoundPlan)) {
-            $running = Test-ActivePlanRound (Find-RoundPlan -StartDir $roundDir)
-        }
-        if ($running) { $hits.Clear(); $hitContext = $false }
-    }
-    if ($hits.Count -eq 0 -and $hitsLocal.Count -eq 0) { return New-HookResult }
-
-    $lines = @()
-    $t = $ops.messages
-    if ($hits.Count -gt 0) {
-        $lines += $t.externalHead
-        foreach ($h in $hits) { $lines += "  - $h" }
-    }
-    if ($hitsLocal.Count -gt 0) {
-        $lines += $t.localHead
-        foreach ($h in $hitsLocal) { $lines += "  - $h" }
-    }
-    $lines += ""
-    if ($hitContext) { $lines += $t.contextBody }
-    if ($hitAlways) { $lines += $t.alwaysBody }
-    if ($hitsLocal.Count -gt 0) { $lines += $t.localBody }
-    $lines += $t.footer
+    $lines = @('[LOCAL OP WARNING] 로컬 비가역 작업이 감지되었습니다:')
+    foreach ($h in $hits) { $lines += "  - $h" }
+    $lines += ''
+    $lines += '로컬 비가역: 미커밋 변경이 영구 소실될 수 있습니다 — reflog로는 커밋된 것만 일부 복구됩니다. 진행 전 의도된 되돌리기인지 확인하세요.'
+    $lines += '이 경고는 차단이 아닙니다.'
     $msg = ($lines -join "`n")
     return New-HookResult -Block $false -Stderr @($msg) -Context $msg
 }
@@ -882,7 +852,7 @@ function Write-GbSlowEvent {
 # 검사 15종을 한 프로세스에 담는 구조 — 근거는 `rules/bash-guard-rationale.md` §2
 # 순서: 원 hooks.json 순서에서 block-destructive — 근거는 `rules/bash-guard-rationale.md` §8
 $checks = @(
-    @{ fn = 'Invoke-WarnExternalOps';     name = 'warn-external-ops' },
+    @{ fn = 'Invoke-WarnLocalOps';        name = 'warn-local-ops' },
     @{ fn = 'Invoke-RequireTaskCheckbox'; name = 'require-task-checkbox' },
     @{ fn = 'Invoke-BlockPlanWrite';      name = 'block-plan-write' },
     @{ fn = 'Invoke-BlockInstalledAssetWrite'; name = 'block-installed-write' },

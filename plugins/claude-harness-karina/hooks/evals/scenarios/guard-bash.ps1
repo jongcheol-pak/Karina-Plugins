@@ -138,61 +138,15 @@ function New-PrPlan([string]$Name, [string]$Head) {
 }
 function New-PrCmd([string]$Cwd, [string]$Cmd) { return (@{ tool_name = 'Bash'; cwd = $Cwd; tool_input = @{ command = $Cmd } } | ConvertTo-Json -Compress) }
 $prActive = New-PrPlan 'pr-active' "> 승인: $prToday · Y`n> 완료: <implement 가 채움>"
-$prDoneToday = New-PrPlan 'pr-done-today' "> 승인: $prYesterday · Y`n> 완료: $prToday 01:50 · 소요 1시간"
-$prDoneOld = New-PrPlan 'pr-done-old' "> 승인: $prYesterday · Y`n> 완료: $prYesterday 23:50 · 소요 1시간"
 $prDraft = New-PrPlan 'pr-draft' "> 승인: <승인 직후 채움>"
-$r = Invoke-Hook 'guard-bash.ps1' (New-PrCmd $prActive 'git push origin main')
-Assert-Case -Name "plan-round: 승인된 plan 회차 진행 중 git push 는 외부 작업 경고를 내지 않는다" -R $r -ExpectExit 0 -ExpectNotContains 'EXTERNAL OP'
-$r = Invoke-Hook 'guard-bash.ps1' (New-PrCmd $prDoneToday 'gh pr create --title x')
-Assert-Case -Name "plan-round: 오늘 완료 기록된 회차의 gh pr create 는 경고를 내지 않는다" -R $r -ExpectExit 0 -ExpectNotContains 'EXTERNAL OP'
-$r = Invoke-Hook 'guard-bash.ps1' (New-PrCmd $prDoneOld 'git push origin main')
-Assert-Case -Name "plan-round: 어제 끝난 회차의 git push 는 경고한다" -R $r -ExpectExit 0 -ExpectContains 'EXTERNAL OP'
 $r = Invoke-Hook 'guard-bash.ps1' (New-PrCmd $prDraft 'git push origin main')
-Assert-Case -Name "plan-round: 승인 전 초안 plan 의 git push 는 경고한다" -R $r -ExpectExit 0 -ExpectContains 'EXTERNAL OP'
-$r = Invoke-Hook 'guard-bash.ps1' (New-PrCmd $prActive 'git tag v9.9.9')
-Assert-Case -Name "plan-round: 회차 진행 중에도 git tag 는 경고한다" -R $r -ExpectExit 0 -ExpectContains 'git tag'
-function New-WtPair([string]$Name, [string]$PlanRel, [string]$Head, [string]$WtRel = '') {
-    $main = Join-Path $work $Name
-    New-Item -ItemType Directory (Join-Path $main '.git/worktrees/w') -Force | Out-Null
-    $pd = if ($PlanRel) { Join-Path $main $PlanRel } else { $main }
-    New-Item -ItemType Directory $pd -Force | Out-Null
-    ("# plan`n`n## Goal`n`n" + $Head + "`n`n- [x] **T1-1** a") | Set-Content (Join-Path $pd 'plan.md')
-    $wt = if ($WtRel) { Join-Path $main $WtRel } else { Join-Path $work ($Name + '-wt') }
-    New-Item -ItemType Directory $wt -Force | Out-Null
-    ('gitdir: ' + ((Join-Path $main '.git/worktrees/w') -replace '\\', '/')) | Set-Content (Join-Path $wt '.git')
-    return $wt
-}
-$wtRoot = New-WtPair 'wt-root' '' "> 승인: $prToday · Y`n> 완료: <implement 가 채움>"
-$r = Invoke-Hook 'guard-bash.ps1' (New-PrCmd $wtRoot 'git merge --ff-only abc1234')
-Assert-Case -Name "plan-round: worktree 병합 — 본 레포 루트 plan 진행 중이면 경고 없음" -R $r -ExpectExit 0 -ExpectNotContains 'EXTERNAL OP'
-$r = Invoke-Hook 'guard-bash.ps1' (New-PrCmd $wtRoot 'git push origin HEAD')
-Assert-Case -Name "plan-round: worktree push — 본 레포 루트 plan 진행 중이면 경고 없음" -R $r -ExpectExit 0 -ExpectNotContains 'EXTERNAL OP'
-$wtSub = New-WtPair 'wt-sub' 'sub' "> 승인: $prToday · Y`n> 완료: <implement 가 채움>"
-New-Item -ItemType Directory (Join-Path $wtSub 'sub') -Force | Out-Null
-$r = Invoke-Hook 'guard-bash.ps1' (New-PrCmd (Join-Path $wtSub 'sub') 'git merge --ff-only abc1234')
-Assert-Case -Name "plan-round: worktree 하위 폴더 cwd — 본 레포 sub/plan.md 진행 중이면 경고 없음" -R $r -ExpectExit 0 -ExpectNotContains 'EXTERNAL OP'
-$wtNested = New-WtPair 'wt-nested' 'sub' "> 승인: $prToday · Y`n> 완료: <implement 가 채움>" 'sub/.claude/worktrees/w'
-$r = Invoke-Hook 'guard-bash.ps1' (New-PrCmd $wtNested 'git merge --ff-only abc1234')
-Assert-Case -Name "plan-round: worktree 루트 cwd(본 레포 sub/.claude/worktrees/w) — sub/plan.md 진행 중이면 경고 없음" -R $r -ExpectExit 0 -ExpectNotContains 'EXTERNAL OP'
-$wtOld = New-WtPair 'wt-old' '' "> 승인: $prYesterday · Y`n> 완료: $prYesterday 23:50 · 소요 1시간"
-$r = Invoke-Hook 'guard-bash.ps1' (New-PrCmd $wtOld 'git merge --ff-only abc1234')
-Assert-Case -Name "plan-round: worktree 병합 — 본 레포 회차가 어제 완료이고 마커 없으면 경고 (음성 짝)" -R $r -ExpectExit 0 -ExpectContains 'EXTERNAL OP'
-$mkNoPlan = Join-Path $work 'mk-noplan'
-New-Item -ItemType Directory (Join-Path $mkNoPlan '.git') -Force | Out-Null
-$mkDir = Join-Path $env:USERPROFILE '.claude/.state/loop-continue'
-New-Item -ItemType Directory $mkDir -Force | Out-Null
-'x' | Set-Content (Join-Path $mkDir 'mk-sid.active')
-$r = Invoke-Hook 'guard-bash.ps1' (@{ tool_name = 'Bash'; cwd = $mkNoPlan; session_id = 'mk-sid'; tool_input = @{ command = 'git push origin main' } } | ConvertTo-Json -Compress)
-Assert-Case -Name "plan-round: 실행 마커가 있으면 plan 밖 cwd 의 push 경고 없음" -R $r -ExpectExit 0 -ExpectNotContains 'EXTERNAL OP'
-$r = Invoke-Hook 'guard-bash.ps1' (@{ tool_name = 'Bash'; cwd = $wtRoot; session_id = 'mk-sid'; tool_input = @{ command = 'git tag v9.9.9' } } | ConvertTo-Json -Compress)
-Assert-Case -Name "plan-round: tag 는 worktree·실행 마커가 있어도 경고 (음성 짝)" -R $r -ExpectExit 0 -ExpectContains 'git tag'
-Remove-Item -LiteralPath (Join-Path $mkDir 'mk-sid.active') -Force -ErrorAction SilentlyContinue
-$r = Invoke-Hook 'guard-bash.ps1' (New-PrCmd $mkNoPlan ("python - <<'EOF'`nprint('git push origin main')`nEOF"))
-Assert-Case -Name "external-ops: python 표준입력 heredoc 본문의 git push 문자열은 경고 없음" -R $r -ExpectExit 0 -ExpectNotContains 'EXTERNAL OP'
-$r = Invoke-Hook 'guard-bash.ps1' (New-PrCmd $mkNoPlan ("bash <<'EOF'`ngit push origin main`nEOF"))
-Assert-Case -Name "external-ops: bash heredoc 본문의 git push 는 경고 (음성 짝)" -R $r -ExpectExit 0 -ExpectContains 'EXTERNAL OP'
-$r = Invoke-Hook 'guard-bash.ps1' (New-PrCmd $prActive 'gh release create v9.9.9')
-Assert-Case -Name "plan-round: 회차 진행 중에도 gh release create 는 경고한다" -R $r -ExpectExit 0 -ExpectContains 'gh release create'
+Assert-Case -Name "local-ops: 승인 전 초안 plan 의 git push 도 경고하지 않는다(외부 작업 경고 삭제)" -R $r -ExpectExit 0 -ExpectSilent $true
+$r = Invoke-Hook 'guard-bash.ps1' (New-PrCmd $prDraft 'git tag v9.9.9')
+Assert-Case -Name "local-ops: git tag 도 경고하지 않는다(외부 작업 경고 삭제)" -R $r -ExpectExit 0 -ExpectSilent $true
+$r = Invoke-Hook 'guard-bash.ps1' (New-PrCmd $prDraft ("python - <<'EOF'`nprint('git reset --hard HEAD')`nEOF"))
+Assert-Case -Name "local-ops: python 표준입력 heredoc 본문의 reset --hard 문자열은 경고 없음" -R $r -ExpectExit 0 -ExpectNotContains 'LOCAL OP'
+$r = Invoke-Hook 'guard-bash.ps1' (New-PrCmd $prDraft ("bash <<'EOF'`ngit reset --hard HEAD`nEOF"))
+Assert-Case -Name "local-ops: bash heredoc 본문의 reset --hard 는 경고 (음성 짝)" -R $r -ExpectExit 0 -ExpectContains 'LOCAL OP'
 $r = Invoke-Hook 'guard-bash.ps1' (New-PrCmd $prActive 'git reset --hard HEAD~1')
 Assert-Case -Name "plan-round: 회차 진행 중에도 워킹트리 폐기는 경고한다" -R $r -ExpectExit 0 -ExpectContains 'LOCAL OP'
 $prNoLib = Join-Path $work 'pr-nolib'; New-Item -ItemType Directory $prNoLib -Force | Out-Null
@@ -515,12 +469,8 @@ Assert-Case -Name "split: 따옴표 안 ; 뒤의 루트 전역 탐색을 여전�
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson 'echo "x|y"; X=/; rm -rf $X')
 Assert-Case -Name "split: 따옴표 안 | 가 있어도 위험 대입 경고가 산다 (ST3)" -R $r -ExpectExit 0 -ExpectContains '[DANGEROUS ASSIGNMENT WARNING]'
 
-# ST4 (경고 축 — warn-external-ops): 같은 형태로 외부 작업 경고가 살아 있는지.
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson 'echo "a|b" && git push origin main')
-Assert-Case -Name "split: 따옴표 안 | 뒤의 git push 를 여전히 잡는다 (ST4)" -R $r -ExpectExit 0 -ExpectContains '[EXTERNAL OP WARNING]'
-# ST4b·ST4c (경고 문면): 승인 경계를 현행 규칙으로 말하는가 — 새 문면(양성)과 죽은 규칙 번호(음성)를 갈라 잰다.
-Assert-Case -Name "split: 외부 작업 경고가 별도 승인 대상을 말한다 (ST4b)" -R $r -ExpectExit 0 -ExpectContains '별도 승인 대상'
-Assert-Case -Name "split: 외부 작업 경고에 죽은 규칙 번호가 없다 (ST4c)" -R $r -ExpectExit 0 -ExpectNotContains '규칙 12'
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson 'echo "a|b" && git reset --hard HEAD')
+Assert-Case -Name "split: 따옴표 안 | 뒤의 git reset --hard 를 여전히 잡는다 (ST4)" -R $r -ExpectExit 0 -ExpectContains '[LOCAL OP WARNING]'
 
 # ST5 (도구별 이스케이프): PowerShell 도구에서 `\` 는 리터럴이라 `"C:\"` 가 닫힌 문자열이고
 #   뒤의 `;` 가 구분자로 선다. bash 규칙으로 읽으면 인용이 열린 채 남아 분리가 안 된다(회차 44).
@@ -528,11 +478,8 @@ $psJson = (@{ tool_name = 'PowerShell'; tool_input = @{ command = 'echo "C:\"; X
 $r = Invoke-Hook 'guard-bash.ps1' $psJson
 Assert-Case -Name 'split: PowerShell 도구의 "C:\" 뒤 세그먼트를 잃지 않는다 (ST5)' -R $r -ExpectExit 0 -ExpectContains '[DANGEROUS ASSIGNMENT WARNING]'
 
-# ST6 (메시지 스트립 — D6): warn-external-ops 만 $cmd 가 아니라 $scanCmd 를 분할한다.
-#   $cmd 를 넘기면 따옴표 인식이 메시지를 **한 세그먼트로 보존**해 그 안의 push 에 오경고가 난다.
-#   착수 시점에 이 형태(단일 세그먼트)를 재는 케이스가 0건이었다.
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson 'git commit -m "will git push later"')
-Assert-Case -Name "split: 커밋 메시지 안의 git push 는 경고하지 않는다 (ST6)" -R $r -ExpectExit 0 -ExpectSilent $true
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson 'git commit -m "will git reset --hard later"')
+Assert-Case -Name "split: 커밋 메시지 안의 git reset --hard 는 경고하지 않는다 (ST6)" -R $r -ExpectExit 0 -ExpectSilent $true
 
 # ST7~9 (③ 양성 — 신호 3종): cp/mv · Copy-Item 계열 · [System.IO.File]::WriteAll* 는
 #   착수 시점에 양성이 하나도 없어 **그 분기를 지워도 전건 green** 이었다.
@@ -1001,29 +948,6 @@ Assert-Case -Name "split: 닫히지 않은 따옴표 뒤의 동사 신호는 미
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson 'echo "unclosed; echo x > plan.md')
 Assert-Case -Name "split: 닫히지 않은 따옴표 뒤여도 리다이렉션 대상은 잡는다 (ST11)" -R $r -ExpectExit 2 -ExpectContains '스크립트로 쓰려 합니다'
 
-# ---- [회차 52] rules/external-ops.json 로드 실패 격리 ----
-#   판정 패턴과 경고 문면이 json 으로 내려갔다. 그 파일이 없으면 warn-external-ops **만** 꺼지고
-#   차단 게이트(require-task-checkbox·block-plan-write)는 계속 돌아야 한다. 기존 로드 가드
-#   (guard-commit-secrets 부재)는 `exit 0` 이라 6검사 전부를 끄는데, 이 가드는 그 형태를 답습하지
-#   않는다 — `Invoke-WarnExternalOps` 안의 `exit` 은 함수 스코프를 넘어 프로세스를 죽이므로
-#   `return New-HookResult` 로 그 함수만 종료한다.
-$noJson = Join-Path $work 'ops-nojson'; New-Item -ItemType Directory (Join-Path $noJson 'rules') -Force | Out-Null
-Copy-Item (Join-Path $scriptsDir 'guard-bash.ps1') $noJson -Force
-Copy-Item (Join-Path $scriptsDir 'guard-commit-secrets.ps1') $noJson -Force
-Copy-Item (Join-Path $scriptsDir 'git-commit-match.ps1') $noJson -Force
-Copy-Item (Join-Path $scriptsDir 'rules/*.md') (Join-Path $noJson 'rules') -Force -ErrorAction SilentlyContinue
-
-# EOJ1: json 부재 → 외부 작업 경고는 사라지고 stderr 로 그 사실이 보인다(침묵 fail-open 아님).
-$eojJson = @{ tool_name = 'Bash'; tool_input = @{ command = 'git push origin main' } } | ConvertTo-Json -Compress
-$outEoj = $eojJson | pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $noJson 'guard-bash.ps1') 2>&1
-$rEoj = @{ code = $LASTEXITCODE; out = (($outEoj | Out-String)).Trim() }
-Assert-Case -Name "eoj: external-ops.json 부재 시 경고 미수행 + stderr 가시화 (EOJ1)" -R $rEoj -ExpectExit 0 -ExpectContains 'external-ops.json 로드 실패'
-
-# EOJ2: 같은 상태에서 **차단 게이트는 살아 있다** — 전체 exit 0 으로 빠져나가지 않는다.
-$eojBlock = @{ tool_name = 'Bash'; tool_input = @{ command = 'echo x > plan.md' } } | ConvertTo-Json -Compress
-$outEojB = $eojBlock | pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $noJson 'guard-bash.ps1') 2>&1
-$rEojB = @{ code = $LASTEXITCODE; out = (($outEojB | Out-String)).Trim() }
-Assert-Case -Name "eoj: json 부재여도 block-plan-write 차단은 유지 (EOJ2)" -R $rEojB -ExpectExit 2 -ExpectContains '스크립트로 쓰려 합니다'
 }
 
 }
