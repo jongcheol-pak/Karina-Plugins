@@ -123,7 +123,6 @@ $scenarioGroups = @(
     @('inject-reply-language'),
     @('warn-screen-busy'),
     @('guard-comment'),
-    @('comment-scope'),
     @('hook-dispatch')
 )
 
@@ -135,7 +134,7 @@ $groupCostSec = @{
     'session-context' = 40; 'post-write-checks' = 106; 'guard-harness' = 52; 'guard-write' = 44
     'guard-stale-docs' = 52; 'guard-task-audit' = 110; 'warn-version-drift' = 15; 'work-clock' = 19; 'image-diff' = 34; 'loop-continue' = 21
     'guard-harness-content' = 5; 'guard-harness-installed+hook-event-log' = 8
-    'session-end-cleanup' = 12; 'record-work-start' = 4; 'inject-reply-language' = 9; 'warn-screen-busy' = 8;'guard-comment' = 79; 'comment-scope' = 91
+    'session-end-cleanup' = 12; 'record-work-start' = 4; 'inject-reply-language' = 9; 'warn-screen-busy' = 8;'guard-comment' = 79
     'hook-dispatch' = 65
 }
 $launchGroups = @(
@@ -286,7 +285,6 @@ try {
         Get-ChildItem -LiteralPath (Join-Path (Split-Path (Split-Path $evalsDirTop -Parent) -Parent) 'scripts') -Filter *.ps1 -File -ErrorAction SilentlyContinue
         Get-ChildItem -LiteralPath (Join-Path (Split-Path (Split-Path $evalsDirTop -Parent) -Parent) 'skills/implement/scripts') -Filter *.ps1 -File -ErrorAction SilentlyContinue
         Get-ChildItem -LiteralPath (Join-Path (Split-Path (Split-Path $evalsDirTop -Parent) -Parent) 'skills/plan/scripts') -Filter *.ps1 -File -ErrorAction SilentlyContinue
-        Get-ChildItem -LiteralPath (Join-Path (Split-Path (Split-Path $evalsDirTop -Parent) -Parent) 'skills/no-comments/scripts') -Filter *.ps1 -File -ErrorAction SilentlyContinue
     ) | Sort-Object FullName
     $md5 = [System.Security.Cryptography.MD5]::Create()
     $acc = New-Object System.Text.StringBuilder
@@ -504,7 +502,7 @@ if ($deadGroups.Count) {
 Write-Host ("결과: {0}/{1} OK (FAIL {2}){3}" -f ($total - $failCount), $total, $failCount, $deadSuffix)
 Write-TimingLine -Total $total
 
-$GoldenTotalBaseline = 2467
+$GoldenTotalBaseline = 2406
 $totalDrift = -not $deadGroups.Count -and -not $Filter -and $total -ne $GoldenTotalBaseline
 if ($totalDrift) {
     Write-Host ("[WARN] 총계가 기준선과 다릅니다: {0} != {1} (`$GoldenTotalBaseline`)." -f $total, $GoldenTotalBaseline)

@@ -17,7 +17,7 @@ $script:GoldenFilterNames = @(
     'post-write-checks', 'warn-commit-secrets', 'warn-version-drift',
     'session-context', 'hook-event-log', 'session-end-cleanup',
     'guard-harness-installed', 'guard-stale-docs', 'guard-task-audit', 'loop-continue', 'work-clock', 'image-diff', 'check-plan', 'record-work-start',
-    'inject-reply-language', 'warn-screen-busy', 'guard-comment', 'comment-scope', 'hook-dispatch'
+    'inject-reply-language', 'warn-screen-busy', 'guard-comment', 'hook-dispatch'
 )
 
 function Get-NormalizedFilter {

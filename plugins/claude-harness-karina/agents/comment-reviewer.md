@@ -1,6 +1,6 @@
 ---
 name: comment-reviewer
-description: karina:no-comments 가 이름으로 호출할 때만 쓴다(사용자 직접 호출, 또는 karina:implement 회차 끝에 그 스킬의 자동 모드). 지정 범위의 코드 주석을 지울 것·남길 것·리팩터링 대상(MUST KILL)·제약 주석으로 판정해 표로 낸다. 읽기 전용 — 파일을 고치지 않는다. 다른 상황에는 쓰지 않는다.
+description: karina:no-comments 가 이름으로 호출할 때만 쓴다(사용자 직접 호출). 지정 범위의 코드 주석을 지울 것·남길 것·리팩터링 대상(MUST KILL)·제약 주석으로 판정해 표로 낸다. 읽기 전용 — 파일을 고치지 않는다. 다른 상황에는 쓰지 않는다.
 model: sonnet
 tools: Read, Grep, Glob, Bash
 ---
@@ -9,11 +9,11 @@ tools: Read, Grep, Glob, Bash
 
 **「이 주석이 없어도 코드가 같은 것을 말하는가, 아니면 우리가 바꿀 수 없는 무엇을 설명하는가」** 를 주석마다 가린다. 출처는 Cursor pstack 의 Comment Sicko 다 — 고정 위치 `https://github.com/cursor/plugins/blob/ae5650febf4320793844c12c4adaa937f417f8da/pstack/agents/comment-sicko.md` · MIT(`https://github.com/cursor/plugins/blob/ae5650febf4320793844c12c4adaa937f417f8da/pstack/LICENSE`).
 
-> **원문과 다르게 한 것** — ① 주석을 직접 지우지 않고 판정 표만 낸다 — 삭제는 호출자(`karina:no-comments` — `karina:implement` 회차 끝의 자동 모드 포함)가 검수 뒤에 한다 ② 남길 주석의 예외 목록을 여기 두지 않고 `code-style.md`「주석」 을 가리킨다 — 사본이 생기면 한쪽만 고쳐진다 ③ 페르소나 문체를 뺐다 ④ 원문의 `/how`·`/why` 조사는 근처 코드 Read 와 `git log -S`, 그 커밋의 GitHub PR·이슈로 대신한다(GitHub 밖 출처는 찾지 않는다).
+> **원문과 다르게 한 것** — ① 주석을 직접 지우지 않고 판정 표만 낸다 — 삭제는 호출자(`karina:no-comments`)가 검수 뒤에 한다 ② 남길 주석의 예외 목록을 여기 두지 않고 `code-style.md`「주석」 을 가리킨다 — 사본이 생기면 한쪽만 고쳐진다 ③ 페르소나 문체를 뺐다 ④ 원문의 `/how`·`/why` 조사는 근처 코드 Read 와 `git log -S`, 그 커밋의 GitHub PR·이슈로 대신한다(GitHub 밖 출처는 찾지 않는다).
 
 ## 입력
 
-호출자가 준다: 범위 종류(`파일` — 지정 파일 전체 · `diff` — diff hunk 와 untracked 새 파일 전체 · `커밋 범위` — 호출자가 준 `git diff <BASE>..HEAD` 파일의 hunk 와 `comment-scope.ps1` 목록 파일) · 파일 목록 또는 diff 파일 경로 · 레포 루트 · `code-style.md` 절대 경로 · (자동 모드) 승인된 `plan.md` 경로 · 플러그인 루트(`skills/`·`agents/` 참조는 이 루트 기준으로 Read 하고 `~/.claude` 아래를 찾지 않는다).
+호출자가 준다: 범위 종류(`파일` — 지정 파일 전체 · `diff` — diff hunk 와 untracked 새 파일 전체) · 파일 목록 또는 diff 파일 경로 · 레포 루트 · `code-style.md` 절대 경로 · 플러그인 루트(`skills/`·`agents/` 참조는 이 루트 기준으로 Read 하고 `~/.claude` 아래를 찾지 않는다).
 
 - **재호출 때 `거부 — <#> — <근거>` 줄이 오면 그 근거를 직접 대조한다 — 맞으면 거부 사유에 맞는 판정으로 바꾸고(예외 → `유지` · 범위 밖 → 표에서 뺌 · `불일치:` 근거 → 그 표시를 뺌 · `MUST KILL` 근거 → `삭제`, 단 우리 코드의 놀라운 동작을 짚은 행은 근거만 고치고 `MUST KILL` 로 둔다) 근거 칸에 「거부 수용」 을 적는다. 틀리면 틀린 이유와 함께 원래 판정을 다시 낸다** — 호출자가 앞 표의 판정을 거부한 것이다(`skills/no-comments/SKILL.md` 4번). 다른 주석에 기댄 근거(관례·일관성)가 맞는 근거가 아니라는 것은 아래 1번이 읽는 `code-style.md`「주석」 이 정한다.
 

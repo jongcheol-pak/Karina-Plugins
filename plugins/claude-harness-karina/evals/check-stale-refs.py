@@ -108,9 +108,10 @@ DEAD = [
     'worktree-delegation-rationale', 'away-precheck.ps1', 'away-precheck-rationale',
     'warn-external-ops', 'external-ops.json', 'EXTERNAL OP WARNING', 'Invoke-WarnExternalOps', 'Find-RoundPlan',
     'guard-commit-comments', 'block-commit-comments', 'Invoke-BlockCommitComments', 'COMMENT WARNING',
+    'comment-scope',
 ]
 
-DEAD_BASELINE = 73
+DEAD_BASELINE = 74
 
 def _dead_rx(name):
     head = r'(?<![\w-])' if re.match(r'\w', name) else ''

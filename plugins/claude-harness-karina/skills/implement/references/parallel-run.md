@@ -110,5 +110,5 @@ task 번호 순으로 하나씩 한다. 보고가 `성공` 이 아니면 그 tas
 | 회차 끝 증거 대조 | `check-plan -Base` 는 `BASE..HEAD` 를 `--first-parent` 없이 읽어 병합해 들어온 서브에이전트 완료 커밋 본문을 그대로 센다 — 그래서 서브에이전트도 같은 본문 서식을 쓴다 | `final-review.md`「절차」 |
 | 4번 검증·clean 줄 | 마지막 병합 커밋 뒤 메인이 평소대로 돈다 | `push-flow.md`「push 전 확인」 |
 | 착수 untracked 스냅숏 | 「진입」 이 `.claude/worktrees/` 무시를 조건으로 걸어, worktree 는 스냅숏·clean 판정에 들지 않는다 | `push-flow.md`「push 전 확인」 |
-| 완료 리뷰·주석 정리 | 범위가 `BASE..HEAD` 라 병합된 변경을 함께 본다 | `final-review.md`「완료 순서」 |
+| 완료 리뷰 | 범위가 `BASE..HEAD` 라 병합된 변경을 함께 본다 | `final-review.md`「완료 순서」 |
 | 실패 카운터 | 서브에이전트 실패는 세지 않고 순차 전환 뒤부터 센다 | `loop-exceptions.md`「실패 처리」 |

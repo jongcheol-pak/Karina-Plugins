@@ -22,7 +22,7 @@
   - `karina:implement`(completion-reviewer) — `## Progress Log` 에 `판정: 서브에이전트 호출 뒤 작업 트리 변경 — <경로> — 되돌리지 않음 — 근거: 없음 — 틀리면: 그 변경이 다음 커밋에 섞인다` 줄. 최종 보고 「판정」 이 이 줄을 그대로 옮긴다. `karina:implement`(screen-verifier) 도 같은 줄이다 — 증거는 검증 스킬 Evidence 위치(보관 루트 `%LOCALAPPDATA%\karina-plugin\verify\` 아래)라 작업 트리 차이로 잡히지 않는다.
   - `karina:plan`(measure-delegation, 또는 Step 5 가 띄운 chain-plan measure) — Investigation Log 에 `서브에이전트 작업 트리 변경` 행.
   - `karina:chain-plan` 코디네이터(measure) — 체인 승인 제시에 `작업 트리 변경 — <경로>` 한 줄.
-  - `karina:no-comments`·`karina:maintain-verification-skill`·`karina:no-prose` — 그 스킬의 「보고」 에 `작업 트리 변경 — <경로>` 한 줄. `karina:no-comments` 자동 모드는 위 `karina:implement` 줄과 같다.
+  - `karina:no-comments`·`karina:maintain-verification-skill`·`karina:no-prose` — 그 스킬의 「보고」 에 `작업 트리 변경 — <경로>` 한 줄.
   - `karina:karina-systematic-debugging`(아티팩트 파싱) — 진행 중 `plan.md` 가 있으면 위 `karina:implement` 줄과 같고, 없으면 최종 보고에 `작업 트리 변경 — <경로>` 한 줄.
 - **완료 보고의 「남은 이슈」 에는 싣지 않는다** — 그 줄은 판정 마커(`[등재]`·`[다음 회차]`)를 단 항목만 싣는 자리다(`implement/references/report-format.md`「「남은 이슈」의 판정」).
 
