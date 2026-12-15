@@ -48,6 +48,7 @@
 param(
     # 부분 실행 필터 — hook 기본명 목록 (예: 'block-destructive', 'post-write-checks.ps1'도 허용)
     [string[]]$Filter,
+    [string]$Case,
     # 병렬 디스패치를 끄고 한 프로세스에서 순차 실행 (등가 대조 기준 · 폴백)
     [switch]$Sequential,
     # 이전 실행의 완료된 그룹을 건너뛰고 남은 그룹만 실행
@@ -149,6 +150,14 @@ $launchGroups = @(
     ForEach-Object { , $_.Group }
 
 Write-Host "== karina hook 골든 회귀 =="
+if ($Case -and -not $Filter) {
+    Write-Host "[FAIL] -Case 는 -Filter 와 함께 쓴다 — 케이스가 든 hook·시나리오를 -Filter 로 고르세요."
+    exit 1
+}
+function Select-CaseResult($Items) {
+    if (-not $Case) { return $Items }
+    return @($Items | Where-Object { ($_.line -replace '^\[[A-Z]+\] ', '') -match $Case -or $_.line.StartsWith('[FAIL] 그룹 ') })
+}
 
 # ---- 필터 정규화 + 이름 검증 (코디네이터에서 선행) ----
 # 정규화는 eval-common과 같은 규칙이다(단일 문자열 'a,b'도 나눈다). **코디네이터가 먼저 하는 이유는 둘**:
@@ -199,6 +208,7 @@ try {
 # =====================================================================
 if ($Sequential) {
     $EvalFilter = $Filter
+    $EvalCase = $Case
     # 필터 이름 경고는 위에서 이미 냈다 — 순차 경로는 `eval-common`을 **같은 프로세스**에서
     # dot-source하므로 그쪽이 또 부르면 같은 경고가 2회 나온다(병렬은 자식이 별 프로세스라
     # 겹치지 않는다). `eval-common` 쪽 호출을 지우지 않는 이유는 `run-scenario.ps1`을 사람이
@@ -224,6 +234,7 @@ if ($Sequential) {
         Remove-Item -Recurse -Force $EvalWork -ErrorAction SilentlyContinue
         Remove-Item -Recurse -Force (Join-Path $evalTempParent 'scratch') -ErrorAction SilentlyContinue
     }
+    $results = @(Select-CaseResult $results)
     $failCount = 0
     $passHidden = 0
     foreach ($res in $results) {
@@ -297,7 +308,7 @@ try {
         $md5.ComputeHash([Text.Encoding]::UTF8.GetBytes($acc.ToString()))
     ).Replace('-', '').Substring(0, 10).ToLowerInvariant()
 } catch { }
-$scopeKey = "filter=$scopeFilter|head=$scopeHead|assets=$assetHash"
+$scopeKey = "filter=$scopeFilter|case=$Case|head=$scopeHead|assets=$assetHash"
 # 각인이 불완전하면 알린다 — 위 두 `catch { }`는 실패해도 `nogit`·`none`으로 조용히 강등되는데,
 # 그 상태의 `-Resume`은 **코드 변경을 구분하지 못한다**(낡은 판정을 재사용한다). `[MODE]` 줄은
 # 해시 디렉터리만 찍어 `scope.txt`를 열지 않으면 강등 사실이 보이지 않는다.
@@ -355,6 +366,7 @@ try {
             #   달리 인용이 필요 없다 — 공백이 섞일 수 없기 때문이다.
             '-ParentPid', $PID)
         if ($Filter -and @($Filter).Count) { $argList += @('-Filter', ($Filter -join ',')) }
+        if ($Case) { $argList += @('-Case', ('"' + $Case + '"')) }
 
         # 동시 실행 상한 — 슬롯이 빌 때까지 기다린다.
         # 폴링 400ms: 그룹 하나가 최소 수십 초라 이 간격이 총 시간에 미치는 영향은 무시할 수 있고,
@@ -448,6 +460,7 @@ foreach ($g in $scenarioGroups) {
 # 닫는다. 자식이 모두 끝난 뒤 코디네이터가 지운다. sweep은 이 폴더를 훑지 않는다(수명이 다르다).
 Remove-Item -Recurse -Force (Join-Path $evalTempParent 'scratch') -ErrorAction SilentlyContinue
 
+$allResults = @(Select-CaseResult $allResults)
 $failCount = 0
 $passHidden = 0
 foreach ($res in $allResults) {

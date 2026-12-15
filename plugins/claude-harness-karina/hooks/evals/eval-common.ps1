@@ -87,6 +87,13 @@ function Test-HookSelected {
     return $false
 }
 
+function Test-CaseSelected {
+    param([string[]]$Names)
+    if (-not $EvalCase) { return $true }
+    foreach ($n in $Names) { if ($n -match $EvalCase) { return $true } }
+    return $false
+}
+
 function Test-ScenarioUnit {
     param([int]$Unit)
     $count = if ($script:ShardCount -and [int]$script:ShardCount -gt 1) { [int]$script:ShardCount } else { 1 }

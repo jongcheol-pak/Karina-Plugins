@@ -24,6 +24,7 @@ param(
     [Parameter(Mandatory = $true)][string]$OutJson,
     # 부분 실행 필터 — 코디네이터가 그대로 전달한다.
     [string[]]$Filter,
+    [string]$Case,
     # 감시할 코디네이터 PID. 0이면 감시하지 않는다 — 이 스크립트는 **직접 실행도 가능**해야 하고
     #   (위 사용법 주석) 그때는 감시할 부모가 없다. 필수로 만들면 그 경로가 깨진다.
     [int]$ParentPid = 0
@@ -37,6 +38,7 @@ $Names = @($Names | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim(
 
 # eval-common.ps1이 읽는 입력 변수 (dot-source 전에 설정해야 한다)
 $EvalFilter = $Filter
+$EvalCase = $Case
 $EvalOutJson = $OutJson
 # 격리 이름 접미: 그룹 이름 + 짧은 GUID. 그룹 이름을 넣는 이유는 중단 후 남은 폴더를 보고
 # 어느 그룹이 죽었는지 알 수 있게 하기 위함이다. **그 진단 창은 3일이다** — 코디네이터 기동 시

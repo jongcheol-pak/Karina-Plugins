@@ -27,6 +27,7 @@ foreach ($c in $cases) {
     $runIndividual = Test-HookSelected @($hookBase)
     $runDispatchEcho = $isDispatchEchoTarget -and (Test-HookSelected @($hookBase, 'guard-bash'))
     if (-not ($runIndividual -or $runDispatchEcho)) { continue }
+    if (-not (Test-CaseSelected @("$($c.hook): $($c.name)", "dispatch=$($c.hook): $($c.name)"))) { continue }
 
     # tool_name 은 선택 필드 — 기본 Bash. PowerShell 도구 고유의 따옴표 규칙을 재는 케이스만 적는다(회차 44 T3).
     $toolName = if ($c.tool_name) { [string]$c.tool_name } else { 'Bash' }
