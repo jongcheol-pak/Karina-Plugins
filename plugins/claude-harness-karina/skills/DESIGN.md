@@ -114,7 +114,7 @@ RIGHT: (판정 기준은 wiki-sync.md에 있다)
 
 ## 4. 문서 예산
 
-**정본은 `BUDGET.md`「예산 표」다** — 상한 표·초과 처방·참조 깊이·목차 규칙이 그 파일에 있다.
+**정본은 `BUDGET.md`「초과했을 때」다** — 초과 처방·참조 깊이·목차 규칙이 그 파일에 있다.
 
 ## 5. hook이 강제하는 것
 
@@ -153,4 +153,4 @@ RIGHT: (판정 기준은 wiki-sync.md에 있다)
 
 ## 6. 적용 범위
 
-`skills/plan/` · `skills/implement/` · `agents/`. **§2·§3도 같은 범위다**(**§4가 가리키는 예산 표와 §5는 스킬 트리 전체가 대상이다** — 예산 표의 대상·상한은 `BUDGET.md` 「예산 표」가 정본이라 여기 다시 적지 않고, hook 표는 그 밖의 스킬까지 잰다) — 다만 §2가 막는 것은 **편집으로 밀리는 번호**라, 번호가 기계 대조의 키인 참조(`schema-lint` §7-N ↔ `lint.py`)와 **번호가 헤딩에 박힌 이름**인 참조(`## §1 Iron Law이 …` — 위치 파생이 아니라 표제의 일부라 절을 넣어도 밀리지 않는다)는 그 대상이 아니다. **§6 밖 스킬 가운데 `llm-wiki`·`karina-systematic-debugging`·`record-project-fact` 셋은 전수 판정 결과 §1 형식의 대상이 아니고, 나머지(`chain-plan`·`plan-draft`·`no-comments`·`reflect`·`temp-cleanup`·`worktree-cleanup`·`wait-what`·`prototype`·`no-prose`·검증 스킬 넷)는 §1 형식 미판정이다** — 셋의 근거는 그 회차 커밋 본문에 있고, 나머지는 그 판정을 거치지 않았다.
+`skills/plan/` · `skills/implement/` · `agents/`. **§2·§3도 같은 범위다**(**§4가 가리키는 처방과 §5는 스킬 트리 전체가 대상이다** — 처방은 `BUDGET.md` 「초과했을 때」가 정본이라 여기 다시 적지 않고, hook 표는 그 밖의 스킬까지 잰다) — 다만 §2가 막는 것은 **편집으로 밀리는 번호**라, 번호가 기계 대조의 키인 참조(`schema-lint` §7-N ↔ `lint.py`)와 **번호가 헤딩에 박힌 이름**인 참조(`## §1 Iron Law이 …` — 위치 파생이 아니라 표제의 일부라 절을 넣어도 밀리지 않는다)는 그 대상이 아니다. **§6 밖 스킬 가운데 `llm-wiki`·`karina-systematic-debugging`·`record-project-fact` 셋은 전수 판정 결과 §1 형식의 대상이 아니고, 나머지(`chain-plan`·`plan-draft`·`no-comments`·`reflect`·`temp-cleanup`·`worktree-cleanup`·`wait-what`·`prototype`·`no-prose`·검증 스킬 넷)는 §1 형식 미판정이다** — 셋의 근거는 그 회차 커밋 본문에 있고, 나머지는 그 판정을 거치지 않았다.

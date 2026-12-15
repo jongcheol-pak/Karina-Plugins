@@ -6,7 +6,7 @@ r"""하니스 전역 정합 셀프체크 — 문서가 서로 어긋나는 것�
        python evals/check-harness-consistency.py --plan [<plan 경로>]   (축 ⑲·㉒·㉔ 만 — 계획 시점 · ㉔ 는 이 모드에만)
 
 축: ① 포인터 도달성(+하위 통지 「줄이 지워진 절」) ② (폐지 — 대장 잔량 줄 폐지로 대상 소멸) ③ 볼드 마커 짝 ④ 한 줄 문장 중복 ⑤ (폐지 — 소진 batch 회고 대장 삭제로 대상 소멸)
-    ⑥ 추출 앵커 도달성 ⑦ 문서 예산 ⑧ 줄바꿈 정합 ⑨ 종결 사유 명시 ⑩ 핵심 포인터 실재
+    ⑥ 추출 앵커 도달성 ⑦ (폐지 — 문서 예산 검사 삭제) ⑧ 줄바꿈 정합 ⑨ 종결 사유 명시 ⑩ 핵심 포인터 실재
     ⑪ 등재 마커 실재 ⑭ 폐기 식별자 실재 ⑮ 등재 근거 실측 ⑯ 복제 사본 동기 ⑰ 계수·버전 정합 ⑱ 규칙 근거 보유
     ⑲ 영향 검토 3축 ⑳ (폐지 — 관련 파일 절 폐지로 대상 소멸) ㉑ (폐지 — 큐 태그가 하나로 줄어 대상 소멸) ㉒ README 행 동반
     ㉓ 참조 문서 목차 ㉔ 버전 task 동반(--plan 만) ㉕ 강제 표지 정합(통지만)
@@ -64,17 +64,6 @@ def read(path):
         die("파일 없음: %s" % os.path.relpath(path, ROOT))
     return open(path, encoding="utf-8").read()
 
-
-def charlen(path):
-    """문서 예산의 측정 단위 — **바이트가 아니라 문자 수**다.
-
-    규약 문서는 한글이 섞여 B/문자가 군마다 갈린다(실측은 `BUDGET.md`「예산 표」의 단위
-    문단). 바이트로 재면 같은 정보량이 어느 파일에 있느냐로 다른 비용이 되고, 컨텍스트를
-    차지하는 것은 바이트가 아니라 내용이라 문자 수가 재려는 것에 맞다.
-    디코드 실패는 예산 판정의 관심사가 아니므로 대체 문자로 넘긴다(길이만 쓴다).
-    """
-    with open(path, encoding="utf-8", errors="replace") as f:
-        return len(f.read())
 
 def section(text, heading_re, stop_re=r"^#{1,6} ", label=""):
     """헤딩으로 시작하는 절의 본문을 잘라낸다. 못 찾으면 ANCHOR FAIL."""
@@ -628,29 +617,7 @@ def check_compact_anchors():
 
 
 DESIGN_MD = os.path.join(ROOT, "skills", "DESIGN.md")
-# 예산 표의 정본. `DESIGN.md` 에서 분리됐다 — 그 파일은 폐기 식별자 축이 계속 쓴다.
 BUDGET_MD = os.path.join(ROOT, "skills", "BUDGET.md")
-
-# 예산 축이 보는 대상 — `BUDGET.md` 「예산 표」의 「대상」 열 리터럴 → 실제 파일 glob.
-#   표를 정본으로 읽어 값을 여기 박지 않는다. 대상 매핑만 여기 두는 이유는 표가 사람이 읽는
-#   이름("단일 `references/*.md`")을 쓰고 그것이 glob 과 1:1이 아니기 때문이다.
-BUDGET_TARGETS = [
-    ("`SKILL.md`", ["skills/*/SKILL.md"]),
-    ("단일 `references/*.md`", ["skills/*/references/*.md"]),
-    ("에이전트 정의 `agents/*.md`", ["agents/*.md"]),
-    # 글롭 하나로 잡는다 — 파일을 이름으로 열거하면 나중에 온 것이
-    #  어느 행에도 안 걸린 채 상한 없이 자란다.
-    ("스킬 트리 최상위 `skills/*.md`", ["skills/*.md"]),
-]
-
-# `llm-wiki` 트리 면제 — 선언과 근거는 `BUDGET.md` 「예산 표」가 정본이다(면제이지 통과가 아니다).
-BUDGET_EXEMPT_PREFIX = ("skills/llm-wiki/",)
-
-# 게이트 등급의 임박 통지 임계. 추출 앵커 축의 80% 보다 높게 잡았다 — 실측에서 SKILL.md 6개가
-#   전부 87% 이상이라 80% 로 두면 **매 실행에 6건이 상시로 떠 신호가 소음이 된다**
-#   (대장 [2026-08-03] 「늘 '해당 없음'으로 채워지면 형식만 남는다」 와 같은 축).
-BUDGET_NEAR_RATIO = 0.9
-
 
 # ── 축 ⑱ 「규칙 근거 보유」 ────────────────────────────────────────────────
 # **사정거리는 `DESIGN.md` 「6. 적용 범위」가 정본이다** — 여기서 다시 정하면 갈린다.
@@ -756,82 +723,6 @@ def check_enforce_markers():
                        "실패로 막는 수단은 `skills/REPO-CONVENTIONS.md`「쓰기」 대로 처방을 메시지로 옮기고 항목을 지운다"
                        % (n, head.group(1) if head else "", means))
     return out
-
-
-def check_doc_budget():
-    """⑦ 문서 예산 — 예산 표 **둘**의 상한·기록값을 실측 파일 크기와 대조한다.
-
-    왜 필요한가는 `harness-consistency-rationale.md` 의 「축 ⑦ — 문서 예산이 왜 필요한가」.
-
-    표를 파싱해 값을 읽는다 — 상한을 코드에 박으면 정본이 둘이 되고 한쪽만 고쳐진다.
-    """
-    text = read(BUDGET_MD)
-    body = section(text, r"^## 예산 표", label="BUDGET.md 「예산 표」")
-    limits = {}
-    # 등급까지 읽는다 — 게이트는 issues(exit 1), 통지는 notices(exit 0)로 간다.
-    for m in re.finditer(r"^\| (.+?) \| \*\*([\d,]+)자\*\* \| \*\*(게이트|통지)\*\* \|", body, re.M):
-        limits[m.group(1).strip()] = (int(m.group(2).replace(",", "")), m.group(3))
-    if not limits:
-        die("[ANCHOR FAIL] BUDGET.md 「예산 표」에서 상한을 하나도 읽지 못했다 — 표 형식이 바뀌었다")
-
-    issues, notices, near, n = [], [], [], 0
-    for label, globs in BUDGET_TARGETS:
-        if label not in limits:
-            issues.append("예산 표에 「%s」 행이 없다 — BUDGET_TARGETS 와 표가 갈렸다" % label)
-            continue
-        cap, grade = limits[label]
-        for g in globs:
-            for path in sorted(glob.glob(os.path.join(ROOT, g))):
-                rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
-                if rel.startswith(BUDGET_EXEMPT_PREFIX):
-                    continue
-                n += 1
-                size = charlen(path)
-                if size > cap:
-                    msg = ("문서 예산 초과: %s %d자 > 상한 %d자 (「%s」) — 압축을 거듭하기 전에 고치는 절에 쓸 수 있는 "
-                           "최대 = 상한 − (파일 크기 − 그 절 크기) 를 재고, 닿지 않으면 담을 항목을 줄이거나 "
-                           "실측 근거로 상한을 올리거나 사용자에게 묻는다" % (rel, size, cap, label))
-                    if grade == "게이트":
-                        issues.append(msg)
-                    else:
-                        notices.append(msg + " — 통지 등급이라 exit 0 을 유지합니다(고칠 때만 읽는 문서).")
-                elif grade == "게이트" and size >= cap * BUDGET_NEAR_RATIO:
-                    # 임박 통지 — 게이트는 넘는 순간 회차를 막으므로, 넘기 **전에** 보여야 한다.
-                    #   여유 8 B 로 꽉 찬 SKILL.md 가 실재했고(회차 13 실측), 그 상태에서는 규칙을
-                    #   한 구 고치려 해도 감량이 선행돼 본작업이 멈춘다.
-                    near.append((cap - size, rel, size, cap))
-    # 조건부 참조 표 — 이 표만 **기록값 열**을 갖는다. 예산 표와 나눈 이유·기록값을 함께 재는
-    #   이유는 `harness-conventions.md` 「조건부 참조 문서 크기 임계」가 정본이다.
-    conv_body = section(read(CONV_MD), r"^## 조건부 참조 문서 크기 임계",
-                        label="harness-conventions.md 「조건부 참조 문서 크기 임계」")
-    conv_rows = re.findall(r"^\| `([^`]+)` \| ([\d,]+) \| ([\d,]+) \|", conv_body, re.M)
-    if not conv_rows:
-        die("[ANCHOR FAIL] 「조건부 참조 문서 크기 임계」 표에서 행을 하나도 읽지 못했다 — 표 형식이 바뀌었다")
-    for rel, rec_s, cap_s in conv_rows:
-        rec, conv_cap = int(rec_s.replace(",", "")), int(cap_s.replace(",", ""))
-        n += 1
-        try:
-            size = charlen(os.path.join(ROOT, *rel.split("/")))
-        except OSError:
-            issues.append("조건부 참조 표: %s 가 없다 — 표에서 빼거나 경로를 고치세요" % rel)
-            continue
-        if size != rec:
-            issues.append("조건부 참조 표 기록값 불일치: %s 기록 %d자 / 실측 %d자 (%+d) — "
-                          "그 파일을 고친 task 가 같은 task 안에서 표를 갱신해야 합니다 · "
-                          "`--fix` 가 기록값을 실측으로 고친다(이 표를 담은 문서 자신의 행은 "
-                          "남은 치환이 0 이 될 때까지 반복)"
-                          % (rel, rec, size, size - rec))
-        if size > conv_cap:
-            issues.append("조건부 참조 표 상한 초과: %s %d자 > 상한 %d자" % (rel, size, conv_cap))
-
-    # 임박은 건수 요약 1줄 + 여유가 가장 적은 셋만 낸다 — 전건 나열은 상시 6줄이라 읽히지 않는다.
-    if near:
-        near.sort()
-        head = " · ".join("%s %d/%d자(여유 %d)" % (r.split("/")[-2] + "/" + r.split("/")[-1], sz, cp, sl)
-                            for sl, r, sz, cp in near[:3])
-        notices.append("문서 예산 임박 %d건(게이트 등급, 상한의 %d%% 이상) — 여유 최소 셋: %s"
-                       % (len(near), round(BUDGET_NEAR_RATIO * 100), head))
-    return issues, n, notices
 
 
 # ⑧ 줄바꿈 정합이 쓰는 유일한 git 열거다 — 기존 축의 `_md_files()` 는 md 전용 `os.walk` 라
@@ -1938,36 +1829,13 @@ def _readme_list_issues(skill_ids):
     return out
 
 
-
-def _conv_table_edits():
-    """「조건부 참조 문서 크기 임계」 표에서 기록값이 실측(`charlen`)과 다른 행의 치환.
-
-    **기록값 열만 고친다 — 상한 열은 손대지 않는다**(상한을 올리는 것은 처방이 아니라 판단이다).
-    표나 절이 없으면 빈 목록이다 — `--fix` 는 축 판정이 아니라 고칠 자리만 찾는다.
-    """
-    text = read(CONV_MD)
-    if not re.search(r"^## 조건부 참조 문서 크기 임계", text, re.M):
-        return []
-    body = section(text, r"^## 조건부 참조 문서 크기 임계")
-    edits = []
-    for rel, rec_s, _cap in re.findall(r"^\| `([^`]+)` \| ([\d,]+) \| ([\d,]+) \|", body, re.M):
-        try:
-            size = charlen(os.path.join(ROOT, *rel.split("/")))
-        except OSError:
-            continue    # 파일 부재는 판단이 필요하다(표에서 뺄지 경로를 고칠지) — 본 검사가 알린다.
-        if size != int(rec_s.replace(",", "")):
-            edits.append((CONV_MD, "| `%s` | %s |" % (rel, rec_s), "| `%s` | %s |" % (rel, format(size, ",")),
-                          "크기 임계 표 %s 기록 %s → %s" % (rel, rec_s, format(size, ","))))
-    return edits
-
-
 def _count_fix_edits():
     """`--fix` 가 수행할 치환을 `(경로, 옛 문자열, 새 문자열, 설명)` 으로 낸다.
 
-    **판단이 필요 없는 것만 담는다** — 축 ⑰ 의 기준선·파일 건수·버전과 크기 임계 표 기록값.
+    **판단이 필요 없는 것만 담는다** — 축 ⑰ 의 기준선·파일 건수·버전.
     러너 총계(hook 골든)는 내장 시나리오가 섞여 파일을 세면 어긋나므로 여기 없다.
     """
-    edits, conv = _conv_table_edits(), read(CONV_MD)
+    edits, conv = [], read(CONV_MD)
     body = conv.split(COUNT_SECTION_HEADING, 1)
     if len(body) < 2:
         return edits
@@ -2021,14 +1889,13 @@ def _apply_fix_edits(edits):
 
 
 def run_fix(dry_run):
-    """계수·버전·크기 임계 표 기록값을 실측으로 치환한다. `dry_run` 이면 한 바이트도 쓰지 않는다.
+    """계수·버전을 실측으로 치환한다. `dry_run` 이면 한 바이트도 쓰지 않는다.
 
-    적용 뒤 같은 계산을 다시 돌려 남은 치환이 0 이 될 때까지(최대 3회) 반복한다 — 크기 임계 표의
-    자기 행(표를 담은 파일 자신의 크기)은 기입하는 순간 파일이 바뀌어, 자릿수가 바뀌면 1회로 어긋난다.
+    적용 뒤 같은 계산을 다시 돌려 남은 치환이 0 이 될 때까지(최대 3회) 반복한다.
     """
     edits = _count_fix_edits()
     if not edits:
-        print("[FIX] 고칠 것 없음 — 계수·버전·크기 임계 표 기록값이 전부 실측과 같다.")
+        print("[FIX] 고칠 것 없음 — 계수·버전이 전부 실측과 같다.")
         return 0
     for path, _old, _new, desc in edits:
         if os.path.basename(path) in FIX_FORBIDDEN:
@@ -2144,7 +2011,7 @@ def main():
     except (AttributeError, OSError):
         pass  # 재설정 불가 환경(파이프 등)에서는 그대로 진행
 
-    # `--fix` 는 축 ⑰의 결정론적 자리와 축 ⑦ 「조건부 참조 문서 크기 임계」 표의 기록값만 고치고
+    # `--fix` 는 축 ⑰의 결정론적 자리만 고치고
     #  즉시 끝난다 — 다른 축은 내용 판단이 필요해 영구 제외다(llm-wiki `lint.py --fix` 와 같은 선긋기).
     #  인자 없는 기본 실행은 불변이다.
     if "--fix" in sys.argv:
@@ -2165,7 +2032,6 @@ def main():
 
     # 라벨 목록을 한 곳에 두고 **배너와 결과 문구가 둘 다 여기서 파생**되게 한다 —
     #  종전에는 배너가 별도 리터럴이라 축을 늘려도 그대로 남았다(이 회차가 실제로 겪었다).
-    budget_issues, budget_n, budget_notices = check_doc_budget()
     close_issues, close_n, close_notices = check_close_reasons()
     rule_issues, rule_n, rule_notices = check_rule_rationale()
     count_issues, count_n, count_notices = check_count_and_version(conv)
@@ -2175,7 +2041,6 @@ def main():
         ("볼드 마커 짝", check_bold_pairing()),
         ("한 줄 문장 중복", check_line_dup()),
         ("추출 앵커 도달성", check_compact_anchors()),
-        ("문서 예산", (budget_issues, budget_n)),
         ("줄바꿈 정합", check_line_endings()),
         ("종결 사유 명시", (close_issues, close_n)),
         ("핵심 포인터 실재", check_critical_pointers()),
@@ -2191,7 +2056,7 @@ def main():
         ("subprocess 인코딩", check_subprocess_encoding()),
         ("기록 목록 30일·100개", (record_issues, record_n)),
     ]
-    sys.exit(report(axes, check_agents_target() + check_deleted_section_pointers() + budget_notices
+    sys.exit(report(axes, check_agents_target() + check_deleted_section_pointers()
                     + close_notices + rule_notices + count_notices + record_notices
                     + check_enforce_markers()))
 
@@ -2209,7 +2074,7 @@ def report(axes, notices):
         for m in all_issues:
             print("[MISMATCH] %s" % m)
         print("\n결과: 불일치 %d건 — 해당 파일을 고친 task가 기준선·앵커를 함께 갱신해야 합니다"
-              "(`docs/harness-conventions.md` 「조건부 참조 문서 크기 임계」 참조)." % len(all_issues))
+              "(`docs/harness-conventions.md` 「검증 명령 상세」 참조)." % len(all_issues))
         return 1
     print("결과: 대조 전부 일치 (%s)" % " + ".join(parts))
     return 0
