@@ -1770,12 +1770,12 @@
     "mutate": [
       {
         "file": "evals/check-stale-refs.py",
-        "find": "DEAD_BASELINE = 74",
-        "replace": "DEAD_BASELINE = 75"
+        "find": "DEAD_BASELINE = 77",
+        "replace": "DEAD_BASELINE = 78"
       }
     ],
     "expect_keywords": [
-      "[FAIL] DEAD 총량이 기준선과 다르다: 74 != 75",
+      "[FAIL] DEAD 총량이 기준선과 다르다: 77 != 78",
       "DEAD_BASELINE"
     ]
   },

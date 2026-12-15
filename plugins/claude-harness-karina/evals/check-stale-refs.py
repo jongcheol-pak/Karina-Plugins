@@ -109,9 +109,10 @@ DEAD = [
     'warn-external-ops', 'external-ops.json', 'EXTERNAL OP WARNING', 'Invoke-WarnExternalOps', 'Find-RoundPlan',
     'guard-commit-comments', 'block-commit-comments', 'Invoke-BlockCommitComments', 'COMMENT WARNING',
     'comment-scope',
+    'wait-what', 'create-formal-verification-skill', 'maintain-formal-verification-skill',
 ]
 
-DEAD_BASELINE = 74
+DEAD_BASELINE = 77
 
 def _dead_rx(name):
     head = r'(?<![\w-])' if re.match(r'\w', name) else ''

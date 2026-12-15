@@ -165,12 +165,9 @@ karina는 코드 작업을 **계획 → 구현 → 검증 → 완료**의 흐름
 | 프로젝트 사실 기록 (`karina:record-project-fact`) | "AGENTS.md에 기록" · "AGENTS.md 새로 만들어줘" · "이 결정 기록해" | 빌드·DB·테스트 방식을 AGENTS.md에 축적(재확인 줄이기) · 파일이 없으면 최소 골격으로 생성 · 기능·범위 보류·기각 결정은 docs/decisions.md 에 기록 |
 | 검증 스킬 만들기 (`karina:create-verification-skill`) | `/karina:create-verification-skill` 직접 호출 | 앱을 사용자처럼 조작해 확인하는 검증 스킬(`.claude/skills/verify-앱이름/`)을 만들고, 실제로 한 번 돌려 성공하면 AGENTS.md 에 등록합니다 · 웹·CLI/TUI·HTTP 서비스·Windows 데스크톱 지원 |
 | 검증 스킬 유지 (`karina:maintain-verification-skill`) | `/karina:maintain-verification-skill` 직접 호출 | 앱이 바뀐 뒤 검증 스킬을 다시 맞추고, 실제로 돌려 확인된 수정만 커밋 하나로 냅니다(고칠 것이 없으면 지도 커밋 없음 · `AGENTS.md` 의 `UI 경로` 줄을 새로 쓰거나 맞추면 따로 커밋) |
-| 형식 검증 스킬 만들기 (`karina:create-formal-verification-skill`) | `/karina:create-formal-verification-skill` 직접 호출 | 테스트로 잡기 어려운 핵심 속성 하나(동시성·재시도·상태 기계·파서)를 TLA+ 같은 도구로 형식 검증하는 스킬을 만들어 등록합니다. 이후 그 코드를 건드리면 검사를 다시 돌립니다 · 도구 설치는 승인 후에만 |
-| 형식 검증 스킬 유지 (`karina:maintain-formal-verification-skill`) | `/karina:maintain-formal-verification-skill` 직접 호출 | 코드가 바뀐 뒤 형식 검증을 코드에 다시 맞추고, 검증 쪽 어긋남과 실제 코드 버그를 구분해 보고합니다. 확인된 수정만 커밋 하나로 냅니다(도구가 없으면 설치하지 않고 중단) |
 | 세션 회고 (`karina:reflect`) | `/karina:reflect` 직접 호출 (`/karina:reflect 이력` 은 작업 레포의 수정·되돌림 커밋) | 현재 세션 대화(이력 모드는 최근 90일 수정 커밋 중 두 번 이상 반복된 실수)를 돌아보고 karina 스킬·hook 과 작업 레포 환경(탐색·검사·AGENTS.md 등)·글로벌 지침의 개선 후보를 표로 보여 준 뒤(후보마다 강제 단계 — 구조·타입·검사·문서 중 무엇으로 막는지와 더 높은 단계가 안 된 이유), 사용자가 고른 것만 그 대상의 Deferred 대장에 기록합니다(글로벌은 보고만 · 스킬·레포 파일은 고치지 않음). 세션에 쓰인 스킬의 느림·절차 중복·토큰 낭비(요약 머리의 스킬·서브에이전트별 작업 시간·토큰과 60초 이상 걸린 호출로 잽니다)·규칙 결함·불필요 산출물·발동 누락·대리 검증도 후보로 냅니다 |
 | 계획 초안 (`karina:plan-draft`) | `/karina:plan-draft [요청]` 직접 호출 | 다른 세션이 plan.md 로 작업 중일 때 쓰는 별도 계획입니다. 요청을 주면 `karina:plan` 과 같은 인터뷰·실측을 거친 계획을 plan.md 대신 레포 루트 plans/drafts 폴더에 초안으로 저장합니다(git 에는 올라가지 않음). 요청 없이 부르면 초안 목록(작성일·작성 이후 커밋 수)에서 골라 진행·수정·삭제합니다. 진행하면 plan.md 가 사용 중인지 먼저 확인하고, 비어 있으면 `karina:plan` 으로 다시 검토·승인받아 plan.md 로 올린 뒤 초안을 지웁니다 |
 | 주석 정리 (`karina:no-comments`) | `/karina:no-comments [경로…]` 직접 호출 | 지정한 파일 전체(없으면 base 브랜치 대비 diff)의 코드 주석을 별도 리뷰어가 판정하고, 남길 근거가 없는 주석을 지우고, 남기는 주석은 내용이 코드와 맞는지 대조해 어긋나면 고칩니다. 주석이 감추던 결함은 범위 안이면 바로 고치고, 제약을 코드로 옮길 때만 승인받습니다. 지운 주석의 이유는 커밋 본문용 문단으로 보고합니다(커밋하지 않음) |
-| 다시 설명 (`karina:wait-what`) | `/karina:wait-what [못 알아들은 부분]` 직접 호출 | 직전 답을 못 알아들었을 때 부릅니다. 작업을 멈추고 지금 어디까지 왔는지, 방금 답의 요지, 사용자가 정할 것을 프로젝트에 이미 있는 용어로 다시 설명합니다. 인자를 주면 그 부분부터 설명합니다. 이 답에서는 파일·작업 상태를 바꾸지 않습니다 |
 | 산문 정리 (`karina:no-prose`) | `/karina:no-prose [경로…] [실험]` 직접 호출 | `CLAUDE.md`·`AGENTS.md`·규칙·스킬 문서를 주장 단위로 감사합니다. 코드를 되풀이하는 주장은 지우고, 강제할 수 있는 주장은 lint·테스트·타입으로 바꿔 실패를 확인한 뒤 지웁니다. 코드 파일이 필요한 검사는 `karina:plan` 으로 넘기고, 운영·보안 규칙은 강제 코드가 생길 때까지 남깁니다. `실험` 을 붙이면 남은 산문을 조건 셋(전체·도메인만·최소 루트)×3회의 격리 세션으로 돌려, 자동 검사와 다른 Claude 모델의 블라인드 판정으로 지울 것을 가립니다. 커밋하지 않습니다 |
 | 임시 폴더 정리 (`karina:temp-cleanup`) | `/karina:temp-cleanup` 직접 호출 | `%TEMP%\karina-plugin\`(임시)와 `%LOCALAPPDATA%\karina-plugin\`(검증 증거·백업 보관)의 항목을 폴더별 표(크기·날짜)로 보여 주고, 고른 것만 시험 실행으로 확인받은 뒤 지웁니다. 자동으로 지우지 않는 백업도 여기서 지우며, 실행 중일 수 있는 체인 잠금은 지우지 않습니다 |
 
@@ -282,11 +279,8 @@ karina는 코드 작업을 **계획 → 구현 → 검증 → 완료**의 흐름
 | "머지된 worktree 정리해줘" | worktree 정리 |
 | `/karina:create-verification-skill` | 검증 스킬 만들기 (직접 호출 전용) |
 | `/karina:maintain-verification-skill` | 검증 스킬 유지 (직접 호출 전용) |
-| `/karina:create-formal-verification-skill` | 형식 검증 스킬 만들기 (직접 호출 전용) |
-| `/karina:maintain-formal-verification-skill` | 형식 검증 스킬 유지 (직접 호출 전용) |
 | `/karina:reflect [이력]` | 세션 회고 — 개선 후보를 대장에 등재 (직접 호출 전용 · `이력` 은 수정 커밋 반복) |
 | `/karina:no-comments [경로…]` | 주석 정리 — 별도 리뷰어 판정으로 주석을 지우고 감춘 결함을 고침 (직접 호출) |
-| `/karina:wait-what [못 알아들은 부분]` | 다시 설명 — 직전 답을 어디까지 왔는지·요지·정할 것으로 다시 설명 (직접 호출 전용) |
 | `/karina:no-prose [경로…] [실험]` | 산문 정리 — 되풀이 주장 삭제·강제 가능 주장을 검사로 전환·`실험` 이면 블라인드 제거 실험 (직접 호출 전용) |
 | `/karina:plan-draft [요청]` | 계획 초안 — plan.md 대신 초안으로 저장하고, 나중에 골라 진행·수정·삭제 (직접 호출 전용) |
 | `/karina:temp-cleanup` | 임시 폴더 정리 — `%TEMP%\karina-plugin\`·`%LOCALAPPDATA%\karina-plugin\` 에서 고른 항목만 지움 (직접 호출 전용) |
@@ -517,13 +511,6 @@ PowerShell 인코딩 문제일 수 있습니다. karina의 모든 스크립트�
 
 </details>
 
-<details>
-<summary>동시성·재시도 버그가 테스트로 안 잡혀요</summary>
-
-`/karina:create-formal-verification-skill` 을 돌리세요. 테스트로 잡기 어려운 핵심 속성 하나(동시성·재시도·상태 기계·파서)를 골라 형식 검증하고 `AGENTS.md`의 `Verify (형식 검증)` 줄에 등록합니다. 그 뒤로 구현·push 전 검증·디버깅이 그 코드를 건드릴 때마다 검사를 다시 돌립니다. 검증 도구(예: TLA+)는 승인을 받은 뒤에만 설치합니다. 코드가 많이 바뀌었으면 `/karina:maintain-formal-verification-skill` 로 검증을 코드에 다시 맞춥니다.
-
-</details>
-
 ---
 
 ## 호환 환경
@@ -549,7 +536,7 @@ karina는 두 부분으로 나뉘며, OS 의존성이 다릅니다.
 - **재작업 방지 > 토큰 절약**: 검증에 드는 비용은 잘못 만든 걸 다시 만드는 비용보다 쌉니다.
 - **계획은 함께, 구현은 자동**: 방향은 사람이 정하고, 실행은 Claude가 끝까지.
 - **확실한 안전망**: 검토는 확률적이지만, 위험 명령 차단 같은 hook은 결정적으로 작동합니다.
-- **읽히는 문장**: 완료 보고·계획 승인 요약·커밋 메시지·README·디버깅 보고·체인 보고·검증 스킬 보고·다시 설명(`karina:wait-what`)·시안 보고(`karina:prototype`)·산문 정리 보고(`karina:no-prose`)는 `skills/WRITING.md` 의 한글 문체 규칙(군더더기·번역투·피동 남용·과압축을 줄이고 느낌 대신 동작과 수치로 쓴다)을 따릅니다.
+- **읽히는 문장**: 완료 보고·계획 승인 요약·커밋 메시지·README·디버깅 보고·체인 보고·검증 스킬 보고·시안 보고(`karina:prototype`)·산문 정리 보고(`karina:no-prose`)는 `skills/WRITING.md` 의 한글 문체 규칙(군더더기·번역투·피동 남용·과압축을 줄이고 느낌 대신 동작과 수치로 쓴다)을 따릅니다.
 
 ---
 
