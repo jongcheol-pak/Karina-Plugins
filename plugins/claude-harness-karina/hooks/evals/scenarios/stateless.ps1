@@ -73,6 +73,24 @@ if ((Test-HookSelected @('block-destructive')) -and ($shardIdx -eq 0)) {
     } finally { $env:CLAUDE_HARNESS_QUICK = $savedQuickBd }
 }
 
+if ((Test-HookSelected @('guard-bash')) -and ($shardIdx -eq 0)) {
+    $caseItems = [System.Collections.Generic.List[object]]::new()
+    $caseItems.Add(@{ ok = $true; line = '[PASS] guard-bash.ps1: 하나' })
+    $caseItems.Add(@{ ok = $true; line = '[PASS] guard-bash.ps1: 둘' })
+    $sel = Select-CaseResult -Items $caseItems -Case '^guard-bash\.ps1: 하나$'
+    Assert-Case -Name "golden-runner: -Case 가 한 건만 고르면 집계가 1건을 센다 (해시테이블로 풀리지 않음)" -R @{ code = 0; out = "count=$($sel.Count)" } -ExpectExit 0 -ExpectContains 'count=1'
+    $caseItems.Add(@{ ok = $false; line = '[FAIL] 그룹 stateless-1 — 완주하지 못했다' })
+    $sel = Select-CaseResult -Items $caseItems -Case '없는 이름'
+    Assert-Case -Name "golden-runner: -Case 가 아무것도 고르지 않아도 그룹 실패 줄은 남는다" -R @{ code = 0; out = "count=$($sel.Count) fail=$(@($sel | Where-Object { -not $_.ok }).Count)" } -ExpectExit 0 -ExpectContains 'count=1 fail=1'
+    $sel = Select-CaseResult -Items $caseItems -Case ''
+    Assert-Case -Name "golden-runner: -Case 가 없으면 집계를 거르지 않는다" -R @{ code = 0; out = "count=$($sel.Count)" } -ExpectExit 0 -ExpectContains 'count=3'
+    $savedEvalCase = $EvalCase
+    try {
+        $EvalCase = '^guard-bash\.ps1: 하나$'
+        Assert-Case -Name "golden-runner: Test-CaseSelected 는 이름이 맞는 무상태 케이스를 고른다" -R @{ code = 0; out = "sel=$(Test-CaseSelected @('guard-bash.ps1: 하나')) skip=$(Test-CaseSelected @('guard-bash.ps1: 둘', 'dispatch=guard-bash.ps1: 둘'))" } -ExpectExit 0 -ExpectContains 'sel=True skip=False'
+    } finally { $EvalCase = $savedEvalCase }
+}
+
 if ((-not $script:FilterSet) -and ($shardIdx -eq 0)) {
     $driftOut = {
         param([hashtable]$Cost, [object[]]$Pairs)

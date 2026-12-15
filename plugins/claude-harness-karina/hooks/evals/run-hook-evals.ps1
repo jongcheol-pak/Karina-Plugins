@@ -154,10 +154,6 @@ if ($Case -and -not $Filter) {
     Write-Host "[FAIL] -Case 는 -Filter 와 함께 쓴다 — 케이스가 든 hook·시나리오를 -Filter 로 고르세요."
     exit 1
 }
-function Select-CaseResult($Items) {
-    if (-not $Case) { return $Items }
-    return @($Items | Where-Object { ($_.line -replace '^\[[A-Z]+\] ', '') -match $Case -or $_.line.StartsWith('[FAIL] 그룹 ') })
-}
 
 # ---- 필터 정규화 + 이름 검증 (코디네이터에서 선행) ----
 # 정규화는 eval-common과 같은 규칙이다(단일 문자열 'a,b'도 나눈다). **코디네이터가 먼저 하는 이유는 둘**:
@@ -234,7 +230,7 @@ if ($Sequential) {
         Remove-Item -Recurse -Force $EvalWork -ErrorAction SilentlyContinue
         Remove-Item -Recurse -Force (Join-Path $evalTempParent 'scratch') -ErrorAction SilentlyContinue
     }
-    $results = @(Select-CaseResult $results)
+    $results = Select-CaseResult -Items $results -Case $Case
     $failCount = 0
     $passHidden = 0
     foreach ($res in $results) {
@@ -460,7 +456,7 @@ foreach ($g in $scenarioGroups) {
 # 닫는다. 자식이 모두 끝난 뒤 코디네이터가 지운다. sweep은 이 폴더를 훑지 않는다(수명이 다르다).
 Remove-Item -Recurse -Force (Join-Path $evalTempParent 'scratch') -ErrorAction SilentlyContinue
 
-$allResults = @(Select-CaseResult $allResults)
+$allResults = Select-CaseResult -Items $allResults -Case $Case
 $failCount = 0
 $passHidden = 0
 foreach ($res in $allResults) {
@@ -515,7 +511,7 @@ if ($deadGroups.Count) {
 Write-Host ("결과: {0}/{1} OK (FAIL {2}){3}" -f ($total - $failCount), $total, $failCount, $deadSuffix)
 Write-TimingLine -Total $total
 
-$GoldenTotalBaseline = 2406
+$GoldenTotalBaseline = 2414
 $totalDrift = -not $deadGroups.Count -and -not $Filter -and $total -ne $GoldenTotalBaseline
 if ($totalDrift) {
     Write-Host ("[WARN] 총계가 기준선과 다릅니다: {0} != {1} (`$GoldenTotalBaseline`)." -f $total, $GoldenTotalBaseline)

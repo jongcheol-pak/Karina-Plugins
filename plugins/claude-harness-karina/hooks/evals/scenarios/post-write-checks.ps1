@@ -17,6 +17,13 @@ Assert-Case -Name "post-write: 영문 주석 경고" -R $r -ExpectExit 0 -Expect
 Assert-Case -Name "post-write: 영문 주석 경고는 파일의 기존 주석 언어를 따르라고 안내한다" -R $r -ExpectExit 0 -ExpectContains '기존 주석 언어' -ExpectNotContains '한글 주석 규칙'
 Assert-Case -Name "post-write: password 값 경고" -R $r -ExpectExit 0 -ExpectContains 'password'
 Assert-Case -Name "post-write: 비차단 exit 0" -R $r -ExpectExit 0
+$bomOncePath = Join-Path $pw 'BomOnce.cs'
+[System.IO.File]::WriteAllText($bomOncePath, 'class 한글 {}', [System.Text.UTF8Encoding]::new($true))
+$bomOnceJson = @{ tool_name = 'Write'; cwd = $pw; session_id = 'pw-bom-once'; tool_input = @{ file_path = $bomOncePath } } | ConvertTo-Json -Compress
+$r = Invoke-Hook 'post-write-checks.ps1' $bomOnceJson
+Assert-Case -Name "post-write: 같은 세션·파일의 BOM 경고 첫 번째는 낸다" -R $r -ExpectExit 0 -ExpectContains 'BOM'
+$r = Invoke-Hook 'post-write-checks.ps1' $bomOnceJson
+Assert-Case -Name "post-write: 같은 세션·파일의 BOM 경고 두 번째는 내지 않는다" -R $r -ExpectExit 0 -ExpectNotContains 'BOM'
 
 # ---- 시크릿 잔여 유형 (API key·DB 연결문자열·URI 자격증명·개인키·Bearer·IP) ----
 # 전부 명백한 가짜 값. 개인키 마커·Bearer는 문자열 연결로 분리 기재 — 이 러너 파일 자체가
@@ -225,6 +232,10 @@ if ($gitOk) {
     Assert-Case -Name "post-write: 같은 세션·파일의 시크릿 경고 첫 번째는 낸다" -R $r -ExpectExit 0 -ExpectContains '민감 정보'
     $r = Invoke-Hook 'post-write-checks.ps1' $pwOnceJson
     Assert-Case -Name "post-write: 같은 세션·파일·라벨의 시크릿 경고 두 번째는 내지 않는다" -R $r -ExpectExit 0 -ExpectNotContains '민감 정보'
+    Add-Content -LiteralPath $pwFreshDoc -Value $fakeBearer -Encoding UTF8
+    $r = Invoke-Hook 'post-write-checks.ps1' $pwOnceJson
+    Assert-Case -Name "post-write: 같은 세션·파일이라도 새 라벨의 시크릿 경고는 낸다" -R $r -ExpectExit 0 -ExpectContains 'Bearer 토큰'
+    Assert-Case -Name "post-write: 같은 세션·파일에서 이미 낸 라벨은 새 라벨과 함께 다시 내지 않는다" -R $r -ExpectExit 0 -ExpectNotContains 'DB/서비스 URI'
     $pwOtherDoc = Join-Path $pwFresh 'sec2.md'
     ('DATABASE_URL=' + $fakeUri) | Set-Content $pwOtherDoc -Encoding UTF8
     $r = Invoke-Hook 'post-write-checks.ps1' (@{ tool_name = 'Write'; cwd = $pwFresh; session_id = 'pw-once'; tool_input = @{ file_path = $pwOtherDoc } } | ConvertTo-Json -Compress)

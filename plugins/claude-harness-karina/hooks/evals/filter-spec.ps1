@@ -47,7 +47,13 @@ function Write-UnknownFilterWarning {
     }
 }
 
-$script:GoldenShardCounts = @{ 'stateless' = 8; 'warn-commit-secrets' = 4; 'check-plan' = 4; 'guard-bash' = 4 }
+function Select-CaseResult {
+    param([object[]]$Items, [string]$Case)
+    if (-not $Case) { return ,$Items }
+    return ,@($Items | Where-Object { ($_.line -replace '^\[[A-Z]+\] ', '') -match $Case -or $_.line.StartsWith('[FAIL] 그룹 ') })
+}
+
+$script:GoldenShardCounts =@{ 'stateless' = 8; 'warn-commit-secrets' = 4; 'check-plan' = 4; 'guard-bash' = 4 }
 
 function Resolve-ScenarioShard {
     param([string]$Name)
