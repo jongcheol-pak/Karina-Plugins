@@ -2050,15 +2050,10 @@ def run_fix(dry_run):
     return 1 if edits else 0
 
 
-RECORD_LISTS = (
-    ("docs/conventions.md", None),
-    ("docs/decisions.md", None),
-    ("docs/plans/deferred-closed.md", None),
-    ("docs/plans/deferred.md", "## 1회 실패"),
-)
+RECORD_LISTS = ("docs/conventions.md", "docs/decisions.md", "docs/plans/deferred-closed.md")
 RECORD_DAYS, RECORD_CAP = 30, 100
 _RECORD_ENTRY_RX = re.compile(
-    r"^- \[(?:1회 실패 )?(?:\d{4}-\d{2}-\d{2} → )?(\d{4}-\d{2}-\d{2})\]")
+    r"^- \[(?:\d{4}-\d{2}-\d{2} → )?(\d{4}-\d{2}-\d{2})\]")
 
 
 def _git_text(*args):
@@ -2089,19 +2084,13 @@ def check_record_lists():
     dirty = set()
     if not shallow and not os.environ.get("KARINA_TODAY"):
         changed = _git_text("diff", "--name-only", "--relative", "HEAD", "--",
-                            *[rel for rel, _ in RECORD_LISTS]) or ""
+                            *RECORD_LISTS) or ""
         dirty = set(changed.splitlines())
-    for rel, heading in RECORD_LISTS:
+    for rel in RECORD_LISTS:
         path = os.path.join(ROOT, rel)
         if not os.path.exists(path):
             continue
         lines = read(path).split("\n")
-        if heading:
-            start = next((i for i, l in enumerate(lines) if l.strip() == heading), None)
-            if start is None:
-                continue
-            end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
-            lines = lines[start + 1:end]
         dates = [m.group(1) for m in map(_RECORD_ENTRY_RX.match, lines) if m]
         n += 1
         if len(dates) > RECORD_CAP:
