@@ -271,57 +271,6 @@
     "why": "**굵은 태그 개명 음성.** 태그를 「다른 태그」로 바꾸면 「태그 앵커」 포인터가 끊긴다 — 앵커 이름이 포인터 이름의 접두가 아니어야 양성으로 새지 않는다(매치는 전체 일치 또는 접두)."
   },
   {
-    "id": "deferred-count-drift",
-    "checker": "harness",
-    "fixture": "minimal-repo",
-    "expect_rc": 1,
-    "mutate": [
-      {
-        "file": "docs/plans/deferred.md",
-        "find": "대기 2 / 종결 1",
-        "replace": "대기 2 / 종결 2"
-      }
-    ],
-    "expect_keywords": [
-      "[MISMATCH]",
-      "Deferred 집계",
-      "실측 대기 2/종결 1"
-    ]
-  },
-  {
-    "id": "harness-ledger-item-over-cap",
-    "checker": "harness",
-    "fixture": "minimal-repo",
-    "expect_rc": 0,
-    "mutate": [
-      {
-        "file": "docs/plans/deferred.md",
-        "find": "**첫 번째 미처리 항목** — 착수 조건 없음.",
-        "replace": "**첫 번째 미처리 항목** — 착수 조건 없음. 가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가"
-      }
-    ],
-    "expect_keywords": [
-      "대장 항목 상한 초과 1건(상한 600자)"
-    ]
-  },
-  {
-    "id": "deferred-wait-drift",
-    "checker": "harness",
-    "fixture": "minimal-repo",
-    "expect_rc": 1,
-    "mutate": [
-      {
-        "file": "docs/plans/deferred.md",
-        "find": "대기 2 / 종결 1",
-        "replace": "대기 3 / 종결 1"
-      }
-    ],
-    "expect_keywords": [
-      "[MISMATCH]",
-      "Deferred 집계"
-    ]
-  },
-  {
     "id": "bold-odd",
     "checker": "harness",
     "fixture": "minimal-repo",
@@ -1155,11 +1104,6 @@
         "file": "docs/plans/deferred.md",
         "find": "- [2026-09-02] **두 번째 미처리 항목**",
         "replace": "- [2026-09-03] **세 번째 미처리 항목** — 착수 조건 없음. **(실해: 2026-09-03 필드를 갖춘 신규 항목)**\r\n- [2026-09-02] **두 번째 미처리 항목**"
-      },
-      {
-        "file": "docs/plans/deferred.md",
-        "find": "대기 2 / 종결 1",
-        "replace": "대기 3 / 종결 1"
       }
     ],
     "expect_keywords": [
@@ -1919,12 +1863,12 @@
     "mutate": [
       {
         "file": "evals/check-stale-refs.py",
-        "find": "DEAD_BASELINE = 58",
-        "replace": "DEAD_BASELINE = 59"
+        "find": "DEAD_BASELINE = 74",
+        "replace": "DEAD_BASELINE = 75"
       }
     ],
     "expect_keywords": [
-      "[FAIL] DEAD 총량이 기준선과 다르다: 58 != 59",
+      "[FAIL] DEAD 총량이 기준선과 다르다: 74 != 75",
       "DEAD_BASELINE"
     ]
   },

@@ -948,8 +948,6 @@ LEDGER = (
     '\r\n'
     '- [2026-10-01] **맨 위 항목** — 본문 (출처: x) (실해: 2026-10-01 관측)\r\n'
     '\r\n'
-    '**▶ 현행 잔량(기계 대조 대상)**: 대기 3 / 종결 119\r\n'
-    '\r\n'
     '### 대장 운영\r\n'
     '\r\n'
     '### hook · 안전망\r\n'
@@ -1027,33 +1025,26 @@ def append_into_named_group_only():
 
 
 @case
-def append_bumps_counter():
-    # ⑬ 잔량 줄 대기 수가 넣은 수만큼 오른다
+def append_group_without_counter():
     lg = Ledger()
     try:
         second = ENTRY.replace('새 항목', '둘째 항목')
-        rc, _, _ = lg.append('hook · 안전망', [ENTRY, second])
-        assert rc == 0
-        assert '**▶ 현행 잔량(기계 대조 대상)**: 대기 5 / 종결 119' in lg.text()
+        rc, out, err = lg.append('hook · 안전망', [ENTRY, second])
+        assert rc == 0, (rc, err)
+        assert '둘째 항목' in lg.text()
+        assert '대기 ' not in out, out
     finally:
         lg.close()
 
 
 @case
 def append_missing_anchor_exit2():
-    # ⑭ 그룹 없음·잔량 줄 없음 → exit 2 · 파일 불변
+    # ⑭ 그룹 없음 → exit 2 · 파일 불변
     lg = Ledger()
     try:
         rc, _, err = lg.append('없는 그룹', [ENTRY])
         assert rc == 2 and lg.bytes() == lg.before, rc
         assert '그룹 없음' in err, err
-    finally:
-        lg.close()
-    lg = Ledger(LEDGER.replace('**▶ 현행 잔량(기계 대조 대상)**: 대기 3 / 종결 119\r\n', ''))
-    try:
-        rc, _, err = lg.append('hook · 안전망', [ENTRY])
-        assert rc == 2 and lg.bytes() == lg.before, rc
-        assert '잔량 줄 없음' in err, err
     finally:
         lg.close()
 
@@ -1165,13 +1156,6 @@ def append_no_group_without_counter():
     try:
         rc, _, err = lg.append(None, [ENTRY])
         assert rc == 0, (rc, err)
-    finally:
-        lg.close()
-    lg = Ledger(REPO_LEDGER.replace('## 대기\r\n', '## 대기\r\n**▶ 현행 잔량(기계 대조 대상)**: 대기 2\r\n'))
-    try:
-        rc, _, err = lg.append(None, [ENTRY])
-        assert rc == 0, (rc, err)
-        assert '**▶ 현행 잔량(기계 대조 대상)**: 대기 3' in lg.text(), lg.text()
     finally:
         lg.close()
 

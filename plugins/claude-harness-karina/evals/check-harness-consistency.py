@@ -5,7 +5,7 @@ r"""하니스 전역 정합 셀프체크 — 문서가 서로 어긋나는 것�
        python evals/check-harness-consistency.py --fix [--dry-run]
        python evals/check-harness-consistency.py --plan [<plan 경로>]   (축 ⑲·㉒·㉔ 만 — 계획 시점 · ㉔ 는 이 모드에만)
 
-축: ① 포인터 도달성(+하위 통지 「줄이 지워진 절」) ② Deferred 집계 ③ 볼드 마커 짝 ④ 한 줄 문장 중복 ⑤ (폐지 — 소진 batch 회고 대장 삭제로 대상 소멸)
+축: ① 포인터 도달성(+하위 통지 「줄이 지워진 절」) ② (폐지 — 대장 잔량 줄 폐지로 대상 소멸) ③ 볼드 마커 짝 ④ 한 줄 문장 중복 ⑤ (폐지 — 소진 batch 회고 대장 삭제로 대상 소멸)
     ⑥ 추출 앵커 도달성 ⑦ 문서 예산 ⑧ 줄바꿈 정합 ⑨ 종결 사유 명시 ⑩ 핵심 포인터 실재
     ⑪ 등재 마커 실재 ⑭ 폐기 식별자 실재 ⑮ 등재 근거 실측 ⑯ 복제 사본 동기 ⑰ 계수·버전 정합 ⑱ 규칙 근거 보유
     ⑲ 영향 검토 3축 ⑳ (폐지 — 관련 파일 절 폐지로 대상 소멸) ㉑ (폐지 — 큐 태그가 하나로 줄어 대상 소멸) ㉒ README 행 동반
@@ -33,7 +33,6 @@ CONV_MD = os.path.join(ROOT, "docs", "harness-conventions.md")
 MAPPING_MD = os.path.join(ROOT, "docs", "verification-mapping.md")
 LEDGER_MD = os.path.join(ROOT, "docs", "plans", "deferred.md")
 # 대장은 둘이다 — 대기(위)·종결.
-#   ⚠ 두 파일을 여기서 함께 읽지 않으면 계수 축이 **0항목으로 조용히 통과**한다.
 LEDGER_CLOSED_MD = os.path.join(ROOT, "docs", "plans", "deferred-closed.md")
 AGENTS_MD = os.path.join(ROOT, "AGENTS.md")
 # 축 11이 읽는다. **레포 루트의 이 파일만 gitignore 대상이라 커밋되지 않는다** — 없는 것이
@@ -221,8 +220,7 @@ def check_pointer_reachability():
     def anchors_of(path):
         """도달 대상 = 헤딩 ∪ 굵은 텍스트 ∪ 불릿 항목 ∪ 표 셀.
 
-        이 repo는 절 앵커로 헤딩만 쓰지 않는다 — `**카운트 기준 …**`,
-        `**▶ 현행 잔량(기계 대조 대상)**`, `**판정 3축**` 처럼
+        이 repo는 절 앵커로 헤딩만 쓰지 않는다 — `**판정 3축**` 처럼
         굵은 텍스트를 앵커로 삼는 관례가 실재한다. 헤딩만 보면 그 참조가 전부 오탐이 된다.
 
         불릿·표 셀을 넣는 이유는 자기 파일 참조(`아래 「…」`)가 그 둘을 자주 가리키기
@@ -440,64 +438,6 @@ def check_deleted_section_pointers():
         return []
     return ["줄이 지워진 절을 가리키는 포인터 %d건 — 그 포인터가 기대던 규칙이 아직 그 절에 있는지 "
             "확인한다: %s" % (len(hits), " / ".join(hits))]
-
-
-# 대장 항목 1건의 문자 상한. 정본 문면은 `docs/plans/deferred.md` 머리말과
-#  `skills/BUDGET.md` 이고, 이 상수는 그것을 재는 쪽이다.
-#  **바이트가 아니라 문자로 재는 이유는 문서 예산 축과 같다** — 한글 1자가 3바이트라
-#  바이트로 재면 같은 정보량이 언어에 따라 다른 비용으로 계산된다(`BUDGET.md` 「예산 표」
-#  단위 문단). 785 B 로 초과를 내던 항목이 실측 391자로 상한 안이었다.
-LEDGER_ITEM_MAX = 600
-
-
-def check_deferred_stats(ledger, closed):
-    """대기(`deferred.md`)와 종결(`deferred-closed.md`) 두 파일을 각각 세어 앵커와 대조한다.
-
-    **앵커는 대기 파일에만 있다** — 계수의 정본을 한 곳에 두어야 두 파일이 갈리지 않는다.
-    ⚠ 종결 파일을 읽지 않으면 `done`이 0이 되어 앵커와 즉시 어긋난다(조용한 통과가
-    아니라 FAIL이므로 위험 방향은 안전하나, 인자를 빠뜨린 호출이 없어야 한다).
-    """
-    # 줄 끝(`$`)까지 앵커링한다 — 접두 매치로 두면 필드가 빠지거나 늘어도 조용히 통과해
-    # 대장↔대조기 lockstep이 성립하지 않는다(필드 수를 바꾼 회차마다 실측으로 드러났다).
-    m = re.search(
-        r"현행 잔량\(기계 대조 대상\)\*\*: 대기 (\d+) / 종결 (\d+)\s*$",
-        ledger, re.M)
-    if not m:
-        die("대장에서 「현행 잔량」 전용 앵커를 찾지 못함(`대기 N / 종결 M` 2필드 형식이 아닐 수 있다)")
-    lines = ledger.split("\n")
-    closed_lines = closed.split("\n")
-    try:
-        w = next(i for i, l in enumerate(lines) if l.strip() == "## 대기")
-    except StopIteration:
-        die("`deferred.md`에서 `## 대기` 구간 헤딩을 찾지 못함")
-    try:
-        d = next(i for i, l in enumerate(closed_lines) if l.strip() == "## 종결")
-    except StopIteration:
-        die("`deferred-closed.md`에서 `## 종결` 구간 헤딩을 찾지 못함")
-    # 대기는 날짜 '접두'만 본다 — `[등록일, **vN에서 부분 해소**]` 부기 형식이 실재해
-    # `\]`로 닫으면 조용히 누락된다. 종결은 `[등록일 → 종결일]` 범위 형식.
-    wait = sum(1 for l in lines[w:] if re.match(r"^- \[\d{4}-\d{2}-\d{2}", l))
-    done = sum(1 for l in closed_lines[d:] if CLOSED_ITEM_RX.match(l))
-    a_wait, a_done = (int(g) for g in m.groups())
-    issues = []
-    if (wait, done) != (a_wait, a_done):
-        issues.append("Deferred 집계 — 앵커 대기 %d/종결 %d / 실측 대기 %d/종결 %d"
-                      % (a_wait, a_done, wait, done))
-    # 항목 상한 600자는 대장 머리말이 선언하지만 **재는 축이 없어 2배까지 자랐다**. **통지 등급인 이유**: 게이트로 두면 기존 초과분이
-    #  전부 red 라 그 회차가 통째로 멈춘다 — 재는 것이 먼저이고 조이는 것은 그 다음이다.
-    #  종결 항목도 같은 상한으로 잰다 — 기각 1줄이 조사 기록으로 다시 자라지 않게 한다.
-    over = [(l[:36], len(l)) for l in lines[w:]
-            if re.match(r"^- \[\d{4}-\d{2}-\d{2}", l)
-            and len(l) > LEDGER_ITEM_MAX]
-    over += [(l[:36], len(l)) for l in closed_lines[d:]
-             if CLOSED_ITEM_RX.match(l) and len(l) > LEDGER_ITEM_MAX]
-    notices = []
-    if over:
-        notices.append("대장 항목 상한 초과 %d건(상한 %d자) — 통지 등급이라 exit 0 을 "
-                       "유지합니다. 다음 편집에서 줄이세요: %s"
-                       % (len(over), LEDGER_ITEM_MAX,
-                          " · ".join("%s… %d자" % (h, c) for h, c in over[:3])))
-    return issues, wait + done, notices
 
 
 # ─────────────────────────────────────────────────────────────
@@ -2233,19 +2173,16 @@ def main():
 
     conv = read(CONV_MD)
     ledger = read(LEDGER_MD)
-    ledger_closed = read(LEDGER_CLOSED_MD)
 
     # 라벨 목록을 한 곳에 두고 **배너와 결과 문구가 둘 다 여기서 파생**되게 한다 —
     #  종전에는 배너가 별도 리터럴이라 축을 늘려도 그대로 남았다(이 회차가 실제로 겪었다).
     budget_issues, budget_n, budget_notices = check_doc_budget()
     close_issues, close_n, close_notices = check_close_reasons()
-    ledger_issues, ledger_n, ledger_notices = check_deferred_stats(ledger, ledger_closed)
     rule_issues, rule_n, rule_notices = check_rule_rationale()
     count_issues, count_n, count_notices = check_count_and_version(conv)
     record_issues, record_n, record_notices = check_record_lists()
     axes = [
         ("포인터 도달성", check_pointer_reachability()),
-        ("Deferred 집계", (ledger_issues, ledger_n)),
         ("볼드 마커 짝", check_bold_pairing()),
         ("한 줄 문장 중복", check_line_dup()),
         ("추출 앵커 도달성", check_compact_anchors()),
@@ -2266,7 +2203,7 @@ def main():
         ("기록 목록 30일·100개", (record_issues, record_n)),
     ]
     sys.exit(report(axes, check_agents_target() + check_deleted_section_pointers() + budget_notices
-                    + close_notices + ledger_notices + rule_notices + count_notices + record_notices
+                    + close_notices + rule_notices + count_notices + record_notices
                     + check_enforce_markers()))
 
 
