@@ -14,10 +14,10 @@
 # 유효한 -Filter 이름(hook 기본명). 신규 hook을 골든에 추가하면 여기만 고친다.
 $script:GoldenFilterNames = @(
     'block-destructive', 'guard-harness', 'guard-write', 'guard-bash',
-    'post-write-checks', 'suggest-agents-record', 'warn-commit-secrets', 'warn-version-drift',
+    'post-write-checks', 'warn-commit-secrets', 'warn-version-drift',
     'session-context', 'hook-event-log', 'session-end-cleanup',
-    'guard-harness-installed', 'guard-stale-docs', 'guard-task-audit', 'loop-continue', 'work-clock', 'image-diff', 'check-plan', 'record-work-start', 'away-precheck',
-    'inject-reply-language', 'warn-worktree-delegation', 'warn-screen-busy', 'guard-comment', 'comment-scope', 'hook-dispatch'
+    'guard-harness-installed', 'guard-stale-docs', 'guard-task-audit', 'loop-continue', 'work-clock', 'image-diff', 'check-plan', 'record-work-start',
+    'inject-reply-language', 'warn-screen-busy', 'guard-comment', 'comment-scope', 'hook-dispatch'
 )
 
 function Get-NormalizedFilter {

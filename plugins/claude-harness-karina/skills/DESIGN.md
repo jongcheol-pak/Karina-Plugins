@@ -132,7 +132,7 @@ RIGHT: (판정 기준은 wiki-sync.md에 있다)
 | E8 | 파일 인코딩·줄바꿈 규약을 지킨다 | `AGENTS.md` Conventions | `post-write-checks` | `git diff`에 안 나타나 조용히 누적된다 |
 | E9 | 세션 시작에 plan 상태와 `AGENTS.md`를 안다 | `plan` Step 1 | `session-context` | 모델 자율에 맡기면 새 세션·압축 후에 빠진다 |
 | E10 | 설치본과 레포 버전이 어긋난 것을 안다 | (운용) | `warn-version-drift` | 워킹트리를 고쳐도 설치본이 구버전이면 검증이 헛돈다 |
-| E11 | 확인된 실행 사실을 `AGENTS.md`에 기록한다 | `record-project-fact` | `suggest-agents-record` | 재확인 비용을 다음 세션이 다시 치른다 |
+| E11 | 확인된 실행 사실을 `AGENTS.md`에 기록한다 | `record-project-fact` | **없음 — 문면 전담** | 재확인 비용을 다음 세션이 다시 치른다 — 셸 호출마다 도는 제안 hook 은 호출당 비용에 비해 쓰임이 적어 지웠다 |
 | E12 | 자율 루프를 중간에 멈추지 않는다 | `implement` 「진행 중 사용자와의 소통」 | `loop-continue` **+ 문면** | 형태 판정은 문면이 한다 — 정지 의도는 turn이 끝났다는 사실에 있고, 한국어 어미 조합은 무한해 정규식이 수렴하지 않는다. hook 은 문면·transcript 를 보지 않고 **implement 발동 세션 · plan.md 미완 체크박스 · Stop 페이로드**만으로 계속을 주입한다(`exit 0` + `additionalContext`, 같은 미완 집합 2회 상한). 미완이 0 인 승인된 plan 은 Progress Log 의 `4번 검증:` 줄이 없거나 그 SHA 뒤에 plan 밖 커밋이 있을 때 회차 끝 안내를 주입한다(같은 HEAD 2회 상한 — 리뷰 반영 커밋 뒤 4번 재실행 없이 완료를 선언한 2026-11-19 회차) |
 | E13 | 검증 4단계를 실행한다 | `implement` 「검증」 | **없음 — 문면 전담** | 실행 결과가 곧 증거라 hook이 따로 판정할 것이 없다 |
 | E14 | `plan.md` 를 스크립트로 쓰지 않는다 | `plan` 「Step 5」 | `guard-bash` | gitignore 라 잘못 쓰면 복구할 수 없다 — 회차 50 이 절 교체 스크립트로 파일을 29줄만 남기고 잘랐고, 그 상태로 커밋 둘이 지나갔다. **읽기는 막지 않는다** |
@@ -144,8 +144,8 @@ RIGHT: (판정 기준은 wiki-sync.md에 있다)
 | E20 | 새 항목을 `///` 블록과 그 주인 항목 사이에 끼우지 않는다 | `implement` code-style「새 코드·주석 줄」 | `guard-harness` **기계 판정 차단** | 빌드·린트가 못 잡고 프로젝트 함정 문서의 처방도 못 막아 한 체인에서 24건 다시 났다 — 회차 끝 감사로 찾으면 어느 커밋이 옮겼는지 되짚어야 한다 |
 | E21 | 새 코드·주석을 스크립트로 쓰지 않는다 | `implement` code-style「새 코드·주석 줄」 | `guard-bash` **기계 판정 차단** | 문면만으로는 한 체인에서 python 새 코드가 174회 났고, 그 경로는 E17 의 편집 게이트를 거치지 않는다 |
 | E22 | 화면 기준선은 BASE worktree 가 아니라 같은 작업 트리에서 편집 전에 찍는다 | `implement` screen-scenarios「화면 시나리오 실행」 | `guard-bash` **경고** | 문면이 금지했는데도 Karina 에서 3회 재발했다(공유 빌드 산출물로 거짓 판정 · 회당 수백 초) — 등가·성능 측정용 worktree 는 정당해 막지 않는다 |
-| E23 | task 는 직접 실행하고 worktree 위임은 병렬 그룹 task 만 | `implement` 「작업 범위」 | `warn-worktree-delegation` **경고** | Karina 에서 그룹 밖 위임 약 18회 — 서식 누락으로 git 거부·보충 커밋이 났다 |
-| E24 | 부재 예고 때 승인 자리를 미리 묻는다 | `AWAY-PRECHECK.md`「부재 사전 확인」 | `away-precheck` **주입** | 세 `SKILL.md` 에 규칙을 더할 예산이 없고, 대기 중인 코디네이터는 본문 규칙을 놓친다 |
+| E23 | task 는 직접 실행하고 worktree 위임은 병렬 그룹 task 만 | `implement` 「작업 범위」 | **없음 — 문면 전담** | Karina 에서 그룹 밖 위임 약 18회 — 서식 누락으로 git 거부·보충 커밋이 났다 · Agent 호출마다 pwsh 를 띄우던 경고 hook 은 지웠다 |
+| E24 | 부재 예고 때 승인 자리를 미리 묻는다 | `AWAY-PRECHECK.md`「부재 사전 확인」 | **없음 — 문면 전담** | 사용자 메시지마다 pwsh 를 띄우던 주입 hook 은 지웠다 — 부재 예고는 모델이 알아본다 |
 | E25 | 화면 검증 에이전트 응답 전에는 그 레포를 고치지 않는다 | `implement` loop-pacing「검증 대기」 | `warn-screen-busy` **경고** | Karina 에서 검증 중 편집 3구간 넘게 재발 — 판정이 더러운 트리를 빌드하고 두 변경이 한 커밋에 섞였다 |
 
 - **한 조항은 한 hook이 담당한다** — 두 hook이 같은 조항을 걸치면 한쪽을 고칠 때 다른 쪽이 낡고, 그 드리프트는 둘 다 통과하는 형태로 숨는다.

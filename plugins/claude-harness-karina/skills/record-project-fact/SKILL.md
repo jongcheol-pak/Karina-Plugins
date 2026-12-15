@@ -1,7 +1,7 @@
 ---
 name: record-project-fact
-description: Records a CONFIRMED project fact (build/run/test command, DB access, artifact location, untested layers) into AGENTS.md — on the suggest-agents-record hook's acceptance or on request ("AGENTS.md에 기록", "빌드 명령 기록해줘", "AGENTS.md에서 이 항목 빼줘", and "기억해둬" for a confirmed command or a work pitfall/convention → docs/conventions.md, and a request to log a feature/scope hold·rejection decision → docs/decisions.md). Also on injection-limit signals ("AGENTS.md가 너무 커졌어", "주입 상한 임박"), RETROFIT ("AGENTS.md 정리해줘", "새 경계로 맞춰줘"), and creating a missing AGENTS.md when that alone is asked.
-argument-hint: "(자동 — hook 제안 수락 또는 사용자 요청)"
+description: Records a CONFIRMED project fact (build/run/test command, DB access, artifact location, untested layers) into AGENTS.md — on request ("AGENTS.md에 기록", "빌드 명령 기록해줘", "AGENTS.md에서 이 항목 빼줘", and "기억해둬" for a confirmed command or a work pitfall/convention → docs/conventions.md, and a request to log a feature/scope hold·rejection decision → docs/decisions.md). Also on injection-limit signals ("AGENTS.md가 너무 커졌어", "주입 상한 임박"), RETROFIT ("AGENTS.md 정리해줘", "새 경계로 맞춰줘"), and creating a missing AGENTS.md when that alone is asked.
+argument-hint: "(사용자 요청)"
 ---
 
 # Record Project Fact
@@ -12,7 +12,7 @@ argument-hint: "(자동 — hook 제안 수락 또는 사용자 요청)"
 
 ## 절대 규칙
 
-1. **승인 없이 쓰지 않는다** — 어느 섹션에 무엇을 추가/갱신/제거하는지 정확히 보여주고 승인받은 뒤에만 Edit한다. hook 제안은 「기록 제안」일 뿐 자동 위임이 아니다. 삭제도 같다. **예외는 Step 5 와 Step 3 의 재문답 면제(hook 제안 수락 · 승인된 plan task · 호출한 스킬이 지정한 줄 — 모두 이미 받은 승인을 다시 묻지 않는 것)와 기존 줄 정정뿐**이다(근거는 `references/record-fact-rationale.md` §1). **기존 줄 정정 — `karina:implement` 루프나 `karina:karina-systematic-debugging` 이 기록된 줄대로 돌린 출력(실패, 또는 통과했지만 실측과 다른 값·경로)과 고친 명령의 성공 출력을 둘 다 얻었으면 그 줄을 승인 없이 Edit 하고 보고에 옛·새 줄을 적는다(`../implement/references/loop-exceptions.md`「레포 문서·스크립트 정정」). 새 사실 추가·「의도적 비대상」·삭제는 이 예외가 아니다** — 틀린 줄을 물어 가며 고치면 루프가 서고, 묻지 않고 두면 다음 세션이 같은 줄을 다시 밟는다.
+1. **승인 없이 쓰지 않는다** — 어느 섹션에 무엇을 추가/갱신/제거하는지 정확히 보여주고 승인받은 뒤에만 Edit한다. 삭제도 같다. **예외는 Step 5 와 Step 3 의 재문답 면제(승인된 plan task · 호출한 스킬이 지정한 줄 — 모두 이미 받은 승인을 다시 묻지 않는 것)와 기존 줄 정정뿐**이다(근거는 `references/record-fact-rationale.md` §1). **기존 줄 정정 — `karina:implement` 루프나 `karina:karina-systematic-debugging` 이 기록된 줄대로 돌린 출력(실패, 또는 통과했지만 실측과 다른 값·경로)과 고친 명령의 성공 출력을 둘 다 얻었으면 그 줄을 승인 없이 Edit 하고 보고에 옛·새 줄을 적는다(`../implement/references/loop-exceptions.md`「레포 문서·스크립트 정정」). 새 사실 추가·「의도적 비대상」·삭제는 이 예외가 아니다** — 틀린 줄을 물어 가며 고치면 루프가 서고, 묻지 않고 두면 다음 세션이 같은 줄을 다시 밟는다.
 2. **`AGENTS.md` 와 레포 `docs/conventions.md`·`docs/decisions.md`(형식 `../REPO-DECISIONS.md`「쓰기」) 만 대상** — `CLAUDE.md`는 수정하지 않는다(지침 파일이라 위험). **예외는 Step 5의 이관처 하나뿐이고, 그 이관처에 `CLAUDE.md`는 들어가지 않는다** — 스크립트가 후보에서 배제한다(`relocate-agents.py` 판정 ⓓ). **새 사실을 이관처에 직접 적는 것도 금지**다(§2).
 3. **실제 시크릿 금지** — DB 연결 문자열·비밀번호·API 키·토큰·내부 IP/호스트를 적지 않는다. **환경변수 이름·설정 키 이름만** 적고 값은 `.env`(gitignore)로.
 4. **확인된 사실만** — 직접 실행·확인한 명령/경로만. 추측("아마 이 명령일 것")은 적지 않는다.
@@ -71,7 +71,7 @@ Read한다. 없으면 규칙 8로 간다.
 
 삭제면 `[제거]`로 표시하고 **어느 줄을 왜 지우는지** 함께 보여준다.
 
-**hook 제안 수락 경로는 재문답하지 않는다** — `suggest-agents-record`의 제안을 사용자가 수락해 발동됐고 변경안이 **그 제안과 동일**하면, 그 수락을 Step 3 승인으로 본다(변경안 제시는 유지 — 무엇을 반영하는지는 보여준다). 변경안이 제안과 **다르면**(내용을 보강·수정했으면) 승인을 받는다. **승인된 `plan.md` 의 task 로 부른 기록도 재문답하지 않는다** — 그 task 가 적은 내용과 변경안이 같으면 plan 승인이 Step 3 승인을 겸한다(같은 답을 두 번 묻지 않는다). 다르면 승인을 받는다. **사용자가 부른 다른 스킬이 적을 줄을 지정해 부른 기록도 같다** — 변경안이 호출한 스킬이 지정한 줄과 같으면 그 스킬 발동이 Step 3 승인을 겸하고(예: `create-verification-skill` 3번의 `Verify (앱 조작)` 줄), 다르면 승인을 받는다.
+**승인된 `plan.md` 의 task 로 부른 기록은 재문답하지 않는다** — 그 task 가 적은 내용과 변경안이 같으면 plan 승인이 Step 3 승인을 겸한다(같은 답을 두 번 묻지 않는다). 다르면 승인을 받는다. **사용자가 부른 다른 스킬이 적을 줄을 지정해 부른 기록도 같다** — 변경안이 호출한 스킬이 지정한 줄과 같으면 그 스킬 발동이 Step 3 승인을 겸하고(예: `create-verification-skill` 3번의 `Verify (앱 조작)` 줄), 다르면 승인을 받는다.
 
 ### Step 4. Edit 후 보고
 

@@ -1,6 +1,6 @@
 # 부재 사전 확인
 
-> 사용자가 부재를 예고하면(`scripts/away-precheck.ps1` 의 `[karina 부재 예고]` 주입) `karina:plan` 승인 단계·`karina:chain-plan` 코디네이터·`karina:implement` 루프가 이 파일을 연다. 실행 중에 표지를 만난 `karina:implement` 는 「사전 답 표지」 만 읽는다. hook 쪽의 「왜」는 `../scripts/rules/away-precheck-rationale.md` 다.
+> 사용자가 부재를 예고하면(「잔다」「퇴근한다」「자리 비울게」 등) `karina:plan` 승인 단계·`karina:chain-plan` 코디네이터·`karina:implement` 루프가 이 파일을 연다. 실행 중에 표지를 만난 `karina:implement` 는 「사전 답 표지」 만 읽는다.
 
 ## 부재 사전 확인
 

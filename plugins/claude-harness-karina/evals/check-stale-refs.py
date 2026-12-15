@@ -104,9 +104,11 @@ DEAD = [
     'pr-mode.md', 'stack-mode.md', 'chain-end-pr.md', 'pr_stage', 'gate-countersign', 'concurrent-sessions',
     'pr-verifier', 'pr-flow.md',
     'gate-verifier', 'local-gate', 'reuse-scope', 'Gate 필수', '(BASE 대조)', '화면 확인함',
+    'suggest-agents-record', 'suggest-record-rationale', 'warn-worktree-delegation',
+    'worktree-delegation-rationale', 'away-precheck.ps1', 'away-precheck-rationale',
 ]
 
-DEAD_BASELINE = 58
+DEAD_BASELINE = 64
 
 def _dead_rx(name):
     head = r'(?<![\w-])' if re.match(r'\w', name) else ''

@@ -699,12 +699,12 @@ if (Test-HookSelected @('session-context')) {
     Remove-Item -Recurse -Force $isoV -ErrorAction SilentlyContinue
 
     # ---- [회차 3 T5] 세션 시작 1회 30일 마커 정리 ----
-    # 호출마다 돌던 정리(post-write-checks · suggest-agents-record · loop-continue)를 세션 시작으로
+    # 호출마다 돌던 정리(post-write-checks · loop-continue)를 세션 시작으로
     #   옮겼다. 폴더마다 「31일 마커는 지워지고 3일 마커는 남는다」를 따로 잰다 — 한 케이스에 묶으면
     #   어느 폴더가 빠졌는지 갈리지 않는다. 격리 홈($iso)의 .claude/.state 아래에 직접 심는다.
     $scMkProj = Join-Path $work 'sc-marker-proj'
     New-Item -ItemType Directory $scMkProj -Force | Out-Null
-    $scMkDirs = @('post-write-warn', 'suggest-agents-record', 'loop-continue', 'trivial-tally', 'work-start', 'reply-language')
+    $scMkDirs = @('post-write-warn', 'loop-continue', 'trivial-tally', 'work-start', 'reply-language')
     foreach ($d in $scMkDirs) {
         $md = Join-Path $iso ('.claude/.state/' + $d)
         New-Item -ItemType Directory $md -Force | Out-Null
