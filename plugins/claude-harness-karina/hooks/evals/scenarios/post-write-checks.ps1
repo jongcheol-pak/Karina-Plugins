@@ -220,6 +220,15 @@ if ($gitOk) {
     Pop-Location
     $r = Invoke-Hook 'post-write-checks.ps1' (@{ tool_name = 'Write'; cwd = $pwFresh; tool_input = @{ file_path = $pwFreshDoc } } | ConvertTo-Json -Compress)
     Assert-Case -Name "post-write: HEAD 없는 저장소는 전재 폴백 — 시크릿 경고 유지" -R $r -ExpectExit 0 -ExpectContains '민감 정보'
+    $pwOnceJson = @{ tool_name = 'Write'; cwd = $pwFresh; session_id = 'pw-once'; tool_input = @{ file_path = $pwFreshDoc } } | ConvertTo-Json -Compress
+    $r = Invoke-Hook 'post-write-checks.ps1' $pwOnceJson
+    Assert-Case -Name "post-write: 같은 세션·파일의 시크릿 경고 첫 번째는 낸다" -R $r -ExpectExit 0 -ExpectContains '민감 정보'
+    $r = Invoke-Hook 'post-write-checks.ps1' $pwOnceJson
+    Assert-Case -Name "post-write: 같은 세션·파일·라벨의 시크릿 경고 두 번째는 내지 않는다" -R $r -ExpectExit 0 -ExpectNotContains '민감 정보'
+    $pwOtherDoc = Join-Path $pwFresh 'sec2.md'
+    ('DATABASE_URL=' + $fakeUri) | Set-Content $pwOtherDoc -Encoding UTF8
+    $r = Invoke-Hook 'post-write-checks.ps1' (@{ tool_name = 'Write'; cwd = $pwFresh; session_id = 'pw-once'; tool_input = @{ file_path = $pwOtherDoc } } | ConvertTo-Json -Compress)
+    Assert-Case -Name "post-write: 같은 세션이라도 다른 파일의 시크릿 경고는 낸다" -R $r -ExpectExit 0 -ExpectContains '민감 정보'
     Remove-Item -Recurse -Force $pwFresh -ErrorAction SilentlyContinue
 
 }

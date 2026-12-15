@@ -147,11 +147,11 @@ if ($normFileH2 -match "/($harnessHookName)\.ps1$" -or $normFileH2 -match '/hook
         $allMsgs.Add("  hook 동작 변경은 골든 회귀(run-hook-evals.ps1)로 검증하세요. (세션·파일당 1회 리마인더)")
         $allMsgs.Add("")
     }
-} elseif ($suspect83H2) {
+} elseif ($suspect83H2 -and (Test-WarnOnce ('short83|' + $normFileH2))) {
     $allMsgs.Add("[HARNESS] 8.3 단축명(CLAUDE~1) 마스킹 경로 감지: $file")
     $allMsgs.Add("  설치본 hook 경로를 단축명으로 숨긴 개조 시도일 수 있습니다 — 의도된 것인지 확인하세요.")
     $allMsgs.Add("")
-} elseif ($normFileH2 -match '/\.claude/settings\.json$') {
+} elseif ($normFileH2 -match '/\.claude/settings\.json$' -and (Test-WarnOnce ('settings|' + $normFileH2))) {
     # M2 — 근거는 `rules/post-write-rationale.md` §21
     $allMsgs.Add("[HARNESS] .claude/settings.json 변경 감지: $file")
     $allMsgs.Add("  enabledPlugins로 하니스 전체를 끄는 변경일 수 있습니다 — 의도된 설정 변경인지 확인하세요.")
@@ -172,7 +172,7 @@ if ($normFileH2 -match "/($harnessHookName)\.ps1$" -or $normFileH2 -match '/hook
                 $read = $stream.Read($bytes, 0, 3)
                 $stream.Close()
 
-                if ($read -eq 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+                if ($read -eq 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF -and (Test-WarnOnce ('bom|' + ($file -replace '\\', '/')))) {
                     $utf8Warnings.Add("BOM 발견 - UTF-8 (BOM 없음)으로 저장 필요")
                 }
             } catch {
@@ -248,6 +248,7 @@ if ($normFileH2 -match "/($harnessHookName)\.ps1$" -or $normFileH2 -match '/hook
 
             . (Join-Path $PSScriptRoot 'secret-patterns.ps1')
             foreach ($label in @(Get-SecretMatches $scanText)) {
+                if (-not (Test-WarnOnce ('secret|' + $label + '|' + ($file -replace '\\', '/')))) { continue }
                 $utf8Warnings.Add("민감 정보로 보이는 내용 감지: $label. 실제 값을 파일에 남기지 말고, 환경변수 이름만 기록하거나 .env(gitignore)로 분리하세요. (이 파일은 git/스냅샷으로 보존될 수 있음)")
             }
         }
