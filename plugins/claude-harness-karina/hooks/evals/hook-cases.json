@@ -1418,17 +1418,17 @@
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소 (음성 짝): grep 의 작은따옴표 패턴은 경고만",
+      "name": "역슬래시 축소 (음성 짝): grep 의 작은따옴표 패턴은 경고 없음(경고 경로 삭제)",
       "command": "grep 'a\\\\.b' f",
       "expect_exit": 0,
-      "expect_contains": "BASH BACKSLASH WARNING"
+      "expect_not_contains": "역슬래시"
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소 (음성 짝): printf 의 작은따옴표 인자는 경고만",
+      "name": "역슬래시 축소 (음성 짝): printf 의 작은따옴표 인자는 경고 없음(경고 경로 삭제)",
       "command": "printf '%s' 'a\\\\b'",
       "expect_exit": 0,
-      "expect_contains": "BASH BACKSLASH WARNING"
+      "expect_not_contains": "역슬래시"
     },
     {
       "hook": "guard-bash.ps1",
@@ -1460,10 +1460,10 @@
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소 (델타 음성): sed -n 의 작은따옴표 역슬래시 둘은 경고만",
+      "name": "역슬래시 축소 (델타 음성): sed -n 의 작은따옴표 역슬래시 둘은 경고 없음(경고 경로 삭제)",
       "command": "sed -n '/a\\\\.b/p' f.txt",
       "expect_exit": 0,
-      "expect_contains": "BASH BACKSLASH WARNING"
+      "expect_not_contains": "역슬래시"
     },
     {
       "hook": "guard-bash.ps1",
@@ -1484,14 +1484,14 @@
       "name": "역슬래시 축소 (델타 음성): python -c 의 역슬래시 하나는 경고도 차단도 없다",
       "command": "python -c 'print(\"a\\nb\")'",
       "expect_exit": 0,
-      "expect_not_contains": "BASH BACKSLASH"
+      "expect_not_contains": "역슬래시"
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: 큰따옴표 안 역슬래시 넷 경고",
+      "name": "역슬래시 축소: 큰따옴표 안 역슬래시 넷도 경고 없음(경고 경로 삭제)",
       "command": "echo \"a\\\\\\\\b\"",
       "expect_exit": 0,
-      "expect_contains": "BASH BACKSLASH WARNING"
+      "expect_not_contains": "역슬래시"
     },
     {
       "hook": "guard-bash.ps1",
@@ -1499,35 +1499,35 @@
       "tool_name": "PowerShell",
       "command": "python -c \"x = 'C:\\\\'\"; Write-Output 'a\\\\b'",
       "expect_exit": 0,
-      "expect_not_contains": "BASH BACKSLASH WARNING"
+      "expect_not_contains": "역슬래시"
     },
     {
       "hook": "guard-bash.ps1",
       "name": "역슬래시 축소: 큰따옴표 안 역슬래시 둘은 경고하지 않는다",
       "command": "echo \"a\\\\b\"",
       "expect_exit": 0,
-      "expect_not_contains": "BASH BACKSLASH WARNING"
+      "expect_not_contains": "역슬래시"
     },
     {
       "hook": "guard-bash.ps1",
       "name": "역슬래시 축소: heredoc 본문의 역슬래시 하나는 경고하지 않는다",
       "command": "python - <<'PY'\nprint('a\\nb')\nPY",
       "expect_exit": 0,
-      "expect_not_contains": "BASH BACKSLASH WARNING"
+      "expect_not_contains": "역슬래시"
     },
     {
       "hook": "guard-bash.ps1",
       "name": "역슬래시 축소: 역슬래시 없는 heredoc 은 경고하지 않는다",
       "command": "python - <<'PY'\nprint(1)\nPY",
       "expect_exit": 0,
-      "expect_not_contains": "BASH BACKSLASH WARNING"
+      "expect_not_contains": "역슬래시"
     },
     {
       "hook": "guard-bash.ps1",
       "name": "역슬래시 축소: 작은따옴표 안 역슬래시 하나는 경고하지 않는다",
       "command": "printf '%s\\n' x",
       "expect_exit": 0,
-      "expect_not_contains": "BASH BACKSLASH WARNING"
+      "expect_not_contains": "역슬래시"
     },
     {
       "hook": "guard-bash.ps1",

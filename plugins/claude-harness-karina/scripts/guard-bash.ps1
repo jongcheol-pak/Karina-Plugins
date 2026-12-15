@@ -149,7 +149,7 @@ function Invoke-WarnGlobalFind {
     return New-HookResult -Stderr @($msg) -Context $ctx
 }
 
-# bash-backslash: Windows Bash 도구가 명령의 역슬래시 둘을 하나로 줄이는 자리 — heredoc 본문·python -c 인자는 차단, 그 밖은 경고 — 근거는 `rules/bash-guard-rationale.md` §21
+# bash-backslash: Windows Bash 도구가 명령의 역슬래시 둘을 하나로 줄이는 자리 — heredoc 본문·python -c 인자·쓰기형 sed·perl 은 차단 — 근거는 `rules/bash-guard-rationale.md` §21
 $script:BackslashAgentHow = '  - Write·PowerShell 도구가 없는 서브에이전트면 경로는 / 로 쓰고, python 안의 역슬래시 글자는 chr(92) 로 만드세요(heredoc·python -c 안에서도 그대로 돕니다).'
 function Invoke-BashBackslash {
     param($data)
@@ -158,7 +158,6 @@ function Invoke-BashBackslash {
     if ($cmd.IndexOf('\\') -lt 0) { return New-HookResult }
 
     $blockAt = New-Object System.Collections.Generic.List[string]
-    $where = New-Object System.Collections.Generic.List[string]
     foreach ($hm in [regex]::Matches($cmd, $script:HeredocBlockRx)) {
         if ($hm.Groups['body'].Value.Contains('\\')) { $blockAt.Add('heredoc 본문'); break }
     }
@@ -195,19 +194,7 @@ function Invoke-BashBackslash {
             '  - 치환은 PowerShell 도구(-replace)나 Edit 도구로 하세요(PowerShell 도구는 그대로 넘깁니다).',
             '  - 같은 명령을 다시 내도 통과하지 않습니다.')
     }
-    foreach ($sq in [regex]::Matches($rest, '''[^'']*''')) {
-        if ($sq.Value.Contains('\\')) { $where.Add('작은따옴표 문자열'); break }
-    }
-    foreach ($dq in [regex]::Matches($rest, '"(?:[^"\\]|\\.)*"')) {
-        if ($dq.Value.Contains('\\\\')) { $where.Add('큰따옴표 문자열(역슬래시 넷 이상)'); break }
-    }
-    if ($where.Count -eq 0) { return New-HookResult }
-
-    $at = $where -join ' · '
-    $msg = "[BASH BACKSLASH WARNING] Windows 의 Bash 도구는 명령을 bash 에 넘기기 전에 역슬래시 둘을 하나로 줄입니다 — 작은따옴표·따옴표 heredoc 안에서도 줄어, Python 의 'C:\\' 같은 문자열은 닫는 따옴표를 잃습니다(위치: $at)."
-    $ctx = "이 명령의 $at 에 든 역슬래시 둘은 bash 에 하나로 넘어갑니다. 역슬래시가 든 스크립트는 Write 도구로 파일을 만들어 python <파일> 로 실행하거나, PowerShell 도구로 보내세요(PowerShell 도구는 그대로 넘깁니다)."
-    if ($data.agent_id) { $ctx += ' ' + $script:BackslashAgentHow.Trim(' ', '-') }
-    return New-HookResult -Stderr @($msg) -Context $ctx
+    return New-HookResult
 }
 
 # warn-dangerous-assignment: 위험 경로를 담은 변수를 삭제 명령에 쓰는 형태 경고 — 근거는 `rules/bash-guard-rationale.md` §5

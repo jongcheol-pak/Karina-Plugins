@@ -713,7 +713,7 @@ $bsHeredoc = "python - <<'PY'`n" + 'x = ''C:\\''' + "`nprint(x)`nPY"
 $r = Invoke-BsAgentCase $bsHeredoc 'agent-sv1'
 Assert-Case -Name "bash-backslash: 서브에이전트의 heredoc 차단은 Write 없이 쓸 수 있는 chr(92) 갈래를 싣는다" -R $r -ExpectExit 2 -ExpectContains 'chr(92)'
 $r = Invoke-BsAgentCase 'grep -n ''a\\b'' x.txt' 'agent-sv1'
-Assert-Case -Name "bash-backslash: 서브에이전트의 작은따옴표 경고도 chr(92) 갈래를 싣는다" -R $r -ExpectExit 0 -ExpectContains 'chr(92)'
+Assert-Case -Name "bash-backslash: 서브에이전트의 작은따옴표 역슬래시도 경고하지 않는다(경고 경로 삭제)" -R $r -ExpectExit 0 -ExpectSilent $true
 $r = Invoke-BsAgentCase $bsHeredoc
 Assert-Case -Name "bash-backslash: 메인 입력의 heredoc 차단에는 서브에이전트 갈래가 없다 (음성)" -R $r -ExpectExit 2 -ExpectNotContains 'chr(92)'
 $r = Invoke-BsAgentCase ("python - <<'PY'`n" + 'x = ''C:'' + chr(92)' + "`nprint(x)`nPY") 'agent-sv1'
