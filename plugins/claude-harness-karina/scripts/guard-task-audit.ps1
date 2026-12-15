@@ -88,13 +88,34 @@ function Test-TaskAuditFilterCovered([string]$Message, [string]$Command, $Templa
     return $false
 }
 
+function Get-CommitCommentArgs([string]$Segment) {
+    $s = $Segment -replace '(?i)(^|\s)(-[a-zA-Z]*[mFCc]|--message|--file|--author|--date|--reuse-message|--reedit-message|--fixup|--squash|--cleanup|-t|--template|--trailer)(=|\s+)("[^"]*"|''[^'']*''|\S+)', '$1$2'
+    $tokens = @([regex]::Matches($s, '"[^"]*"|''[^'']*''|\S+') | ForEach-Object { $_.Value.Trim('"', "'") })
+    $ci = [array]::IndexOf(@($tokens | ForEach-Object { $_.ToLowerInvariant() }), 'commit')
+    $rest = if ($ci -ge 0) { @($tokens | Select-Object -Skip ($ci + 1)) } else { @() }
+    $paths = New-Object System.Collections.Generic.List[string]
+    $afterDash = $false
+    $flags = New-Object System.Collections.Generic.List[string]
+    foreach ($t in $rest) {
+        if ($afterDash) { $paths.Add($t); continue }
+        if ($t -eq '--') { $afterDash = $true; continue }
+        if ($t.StartsWith('-')) { $flags.Add($t); continue }
+        $paths.Add($t)
+    }
+    $flagText = ' ' + ($flags -join ' ') + ' '
+    return @{
+        Paths = $paths
+        All = ($flagText -match '\s-[a-zA-Z]*a[a-zA-Z]*\s') -or ($flagText -match '\s--all\s')
+        Include = ($flagText -match '\s(-i|--include)\s')
+    }
+}
+
 # 이번 커밋에 드는 변경의 범위 — 근거는 `rules/task-audit-rationale.md` §3
 function Get-TaskAuditScope([string]$Judge, $Cm, [string]$CommitDir) {
     $scope = @{ Wide = $true; Cached = $true; Paths = @(); UntrackedAll = $false; UntrackedPaths = @(); CommitDir = $CommitDir }
     $pre = $Judge.Substring(0, $Cm.Index)
     $adds = @([regex]::Matches($pre, '(?i)' + $script:GitAddRx + '\s+(?<args>[^&;|\r\n]*)') | ForEach-Object { $_.Groups['args'].Value.Trim() })
     $scope.UntrackedAll = [bool]@($adds | Where-Object { $_ -match '(^|\s)(-A|--all|-u|--update|\.)(\s|$)' }).Count
-    if (-not (Get-Command Get-CommitCommentArgs -ErrorAction SilentlyContinue)) { $scope.UntrackedAll = [bool]$adds.Count; return $scope }
     $segment = (($Judge.Substring($Cm.Index) -replace '\r?\n\s*\)', ')') -split '(\|\||&&|;|\r?\n)')[0]
     $opt = Get-CommitCommentArgs $segment
     $addPaths = @($adds | ForEach-Object { $_ -split '\s+' } | Where-Object { $_ -and -not $_.StartsWith('-') } | ForEach-Object { $_.Trim('"', "'") })

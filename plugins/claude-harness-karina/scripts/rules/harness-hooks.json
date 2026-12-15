@@ -6,7 +6,6 @@
     "deferred-handoff",
     "guard-bash",
     "guard-comment",
-    "guard-commit-comments",
     "guard-commit-secrets",
     "guard-doc-owner",
     "guard-harness",

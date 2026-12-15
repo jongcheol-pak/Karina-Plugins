@@ -44,15 +44,14 @@ Copy-Item (Join-Path $scriptsDir 'rules/*.json') (Join-Path $stubLib 'rules') -F
 'Set-Content -LiteralPath (Join-Path $PSScriptRoot ''loaded-cs.txt'') x; function Invoke-WarnCommitSecrets { param($data) New-HookResult }' | Set-Content (Join-Path $stubLib 'guard-commit-secrets.ps1')
 'Set-Content -LiteralPath (Join-Path $PSScriptRoot ''loaded-sd.txt'') x; function Invoke-WarnStaleDocs { param($data) New-HookResult }' | Set-Content (Join-Path $stubLib 'guard-stale-docs.ps1')
 'Set-Content -LiteralPath (Join-Path $PSScriptRoot ''loaded-ta.txt'') x; function Invoke-WarnTaskAudit { param($data) New-HookResult }' | Set-Content (Join-Path $stubLib 'guard-task-audit.ps1')
-'Set-Content -LiteralPath (Join-Path $PSScriptRoot ''loaded-cc.txt'') x; function Invoke-BlockCommitComments { param($data) New-HookResult }' | Set-Content (Join-Path $stubLib 'guard-commit-comments.ps1')
-$stubMarks = @((Join-Path $stubLib 'loaded-cs.txt'), (Join-Path $stubLib 'loaded-sd.txt'), (Join-Path $stubLib 'loaded-ta.txt'), (Join-Path $stubLib 'loaded-cc.txt'))
+$stubMarks = @((Join-Path $stubLib 'loaded-cs.txt'), (Join-Path $stubLib 'loaded-sd.txt'), (Join-Path $stubLib 'loaded-ta.txt'))
 $lz = @{ tool_name = 'Bash'; cwd = $stubLib; tool_input = @{ command = 'ls -la' } } | ConvertTo-Json -Compress
 $o = $lz | pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $stubLib 'guard-bash.ps1') 2>&1
 $r = @{ code = $(if (@($stubMarks | Where-Object { Test-Path -LiteralPath $_ }).Count) { 1 } else { $LASTEXITCODE }); out = (($o | Out-String)).Trim() }
 Assert-Case -Name "guard-bash: 비커밋 명령은 커밋 판정 라이브러리를 dot-source 하지 않는다 (LZ1 — 표식 파일 0개)" -R $r -ExpectExit 0 -ExpectNotContains '로드 실패'
 $o = (New-CommitJson $stubLib 'x') | pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $stubLib 'guard-bash.ps1') 2>&1
 $r = @{ code = @($stubMarks | Where-Object { Test-Path -LiteralPath $_ }).Count; out = (($o | Out-String)).Trim() }
-Assert-Case -Name "guard-bash: 커밋 명령은 커밋 판정 라이브러리 넷을 dot-source 한다 (LZ2 — 표식 파일 4개)" -R $r -ExpectExit 4 -ExpectNotContains '로드 실패'
+Assert-Case -Name "guard-bash: 커밋 명령은 커밋 판정 라이브러리 셋을 dot-source 한다 (LZ2 — 표식 파일 3개)" -R $r -ExpectExit 3 -ExpectNotContains '로드 실패'
 
 $thrLib = Join-Path $work 'dispatch-throwlib'; New-Item -ItemType Directory $thrLib -Force | Out-Null
 Copy-Item (Join-Path $stubLib '*') $thrLib -Recurse -Force
@@ -66,7 +65,7 @@ function Get-CommitLibRedefinitions([string]$Dir) {
     $owned = @(foreach ($f in @('guard-bash.ps1', 'git-commit-match.ps1')) {
         [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $Dir $f), [ref]$null, [ref]$null).FindAll($isFn, $true) | ForEach-Object Name
     })
-    $dups = @(foreach ($lib in @('guard-commit-secrets.ps1', 'guard-stale-docs.ps1', 'guard-task-audit.ps1', 'guard-commit-comments.ps1', 'comment-lines.ps1', 'timed-git.ps1')) {
+    $dups = @(foreach ($lib in @('guard-commit-secrets.ps1', 'guard-stale-docs.ps1', 'guard-task-audit.ps1', 'comment-lines.ps1', 'timed-git.ps1')) {
         [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $Dir $lib), [ref]$null, [ref]$null).FindAll($isFn, $true) |
             Where-Object { $owned -contains $_.Name } | ForEach-Object { $lib + ':' + $_.Name }
     })
@@ -76,7 +75,7 @@ function Get-CommitLibRedefinitions([string]$Dir) {
 $r = @{ code = 0; out = (Get-CommitLibRedefinitions $scriptsDir) }
 Assert-Case -Name "guard-bash: 커밋 시점 라이브러리는 디스패처·커밋 판정 함수를 다시 정의하지 않는다" -R $r -ExpectExit 0 -ExpectContains 'dup=none'
 $redefLib = Join-Path $work 'dispatch-redef'; New-Item -ItemType Directory $redefLib -Force | Out-Null
-foreach ($f in @('guard-bash.ps1', 'git-commit-match.ps1', 'guard-commit-secrets.ps1', 'guard-stale-docs.ps1', 'guard-commit-comments.ps1', 'comment-lines.ps1', 'timed-git.ps1')) { Copy-Item (Join-Path $scriptsDir $f) $redefLib -Force }
+foreach ($f in @('guard-bash.ps1', 'git-commit-match.ps1', 'guard-commit-secrets.ps1', 'guard-stale-docs.ps1', 'comment-lines.ps1', 'timed-git.ps1')) { Copy-Item (Join-Path $scriptsDir $f) $redefLib -Force }
 ('function New-HookResult { param() }' + [Environment]::NewLine + (Get-Content -LiteralPath (Join-Path $scriptsDir 'guard-task-audit.ps1') -Raw)) | Set-Content (Join-Path $redefLib 'guard-task-audit.ps1')
 $r = @{ code = 0; out = (Get-CommitLibRedefinitions $redefLib) }
 Assert-Case -Name "guard-bash: 라이브러리가 디스패처 함수를 다시 정의하면 그 이름을 짚는다" -R $r -ExpectExit 0 -ExpectContains 'guard-task-audit.ps1:New-HookResult'
@@ -952,329 +951,12 @@ Assert-Case -Name "split: 닫히지 않은 따옴표 뒤여도 리다이렉션 �
 
 }
 
-if ((Test-HookSelected @('guard-bash')) -and $gitOk) {
-$ccRoot = Join-Path $work 'ccrepos'; New-Item -ItemType Directory $ccRoot -Force | Out-Null
-$ccSeq = 0
-function New-CcRepo {
-    $script:ccSeq++
-    $d = Join-Path $ccRoot "r$($script:ccSeq)"; New-Item -ItemType Directory $d -Force | Out-Null
-    Push-Location $d
-    git init -q; git config user.email t@t; git config user.name t; git config core.autocrlf false
-    [System.IO.File]::WriteAllText((Join-Path $d 'a.cs'), "// 기존 설명`nint a;`n")
-    [System.IO.File]::WriteAllText((Join-Path $d 'b.cs'), "int b;`n")
-    [System.IO.File]::WriteAllText((Join-Path $d 'doc.md'), "# 문서`n")
-    git add .; git commit -qm base
-    Pop-Location
-    return $d
-}
-function Invoke-CcCommit([string]$Dir, [string]$Command, [string]$Session) {
-    return (Invoke-Hook 'guard-bash.ps1' (@{ session_id = $Session; tool_name = 'Bash'; cwd = $Dir; tool_input = @{ command = $Command } } | ConvertTo-Json -Compress))
-}
-function Set-CcFile([string]$Dir, [string]$Name, [string]$Text) { [System.IO.File]::WriteAllText((Join-Path $Dir $Name), $Text) }
-$ccBlock = '[HARNESS] BLOCKED: 커밋에 새 주석이 있습니다 (주석'
-$ccMoveA = "/// 옮겨 갈 시험 설명.`nfn t_moved() {}`n`nfn keep() {}`n"
-$ccRealGit = @(Get-Command git -CommandType Application | ForEach-Object { $_.Source })[0]
-$ccBudgetLine = 'BASE 확인 git 이 예산('
-function New-CcMoveRepo {
-    $m = New-CcRepo
-    Set-CcFile $m 'm.rs' $ccMoveA; Set-CcFile $m 'n.rs' "fn other() {}`n"
-    git -C $m add .; git -C $m commit -qm move-base
-    Set-CcFile $m 'plan.md' "# plan`n`n## Goal`n`n> BASE: $((git -C $m rev-parse --short HEAD).Trim())`n"
-    Set-CcFile $m 'm.rs' "fn keep() {}`n"
-    Set-CcFile $m 'n.rs' "fn other() {}`n`n/// 옮겨 갈 시험 설명.`nfn t_moved() {}`n"
-    return $m
-}
-
-if (Test-ScenarioUnit 4) {
-
-$d = New-CcRepo
-Set-CcFile $d 'a.cs' "// 기존 설명`n// 새 설명`nint a;`n"; git -C $d add a.cs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-retry'
-Assert-Case -Name "commit-comments: staged 새 주석이 있는 커밋 첫 시도는 차단" -R $r -ExpectExit 2 -ExpectContains $ccBlock
-Assert-Case -Name "commit-comments: 차단 사유가 다시 내도 통과하지 않음을 낸다" -R $r -ExpectExit 2 -ExpectContains '같은 커밋을 다시 내도 통과하지 않습니다'
-Assert-Case -Name "commit-comments: 차단 사유가 낡은 옛 주석을 고치거나 지우라고 안내한다" -R $r -ExpectExit 2 -ExpectContains '새 주석만 빼고 낡은 주석을 남기지 마세요'
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-retry'
-Assert-Case -Name "commit-comments: 같은 주석 집합 두 번째도 차단" -R $r -ExpectExit 2 -ExpectContains $ccBlock
-$d = New-CcRepo
-Set-CcFile $d 'ci.yaml' "# 새 설명`non: push`n"; git -C $d add ci.yaml
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-yaml'
-Assert-Case -Name "commit-comments: .yaml 새 # 주석을 staged 한 커밋 차단" -R $r -ExpectExit 2 -ExpectContains $ccBlock
-$d = New-CcRepo
-Set-CcFile $d 'mod.psm1' "#Requires -Version 7`n`$m = 1`n"; git -C $d add mod.psm1
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-psm1'
-Assert-Case -Name "commit-comments: .psm1 #Requires 만 staged 한 커밋 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-$d = New-CcRepo
-[System.IO.File]::WriteAllText((Join-Path $d 'AGENTS.md'), "# A`n`n- **Comment (보존)**: ``.`` · 경로: ``mobile/```n")
-New-Item -ItemType Directory -Force -Path (Join-Path $d 'mobile/src') | Out-Null
-Set-CcFile $d 'mobile/src/a.cs' "// 상류 머리 주석`nint a;`n"; git -C $d add .
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-keep-dir'
-Assert-Case -Name "commit-comments: Comment (보존) 폴더 pathspec 아래 파일의 새 주석 커밋 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-
-$d = New-CcRepo
-[System.IO.File]::WriteAllText((Join-Path $d 'AGENTS.md'), "# A`n`n- **Test (감사)**: ``cargo test`` · 증가: ``^\s*pub\s+(fn|enum|struct)\b`` · 경로: ``*.rs```n")
-[System.IO.File]::WriteAllText((Join-Path $d 'q.rs'), "fn x() {}`npub enum E {}`n")
-git -C $d add .; git -C $d commit -qm rs
-Set-CcFile $d 'q.rs' "fn x() {}`n/// 감사가 요구하는 계약.`npub enum E {}`n"; git -C $d add q.rs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-audit'
-Assert-Case -Name "commit-comments: 기존 pub 항목 위에 /// 만 더한 커밋(감사 레포)은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-Set-CcFile $d 'q.rs' "fn x() {}`n/// 감사가 요구하는 계약.`n#[a]`n#[b]`n#[c]`n#[d]`npub enum E {}`n"; git -C $d add q.rs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-attr'
-Assert-Case -Name "commit-comments: 속성 4줄 뒤 pub 항목은 커밋 대상 내용에서 읽어 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-Set-CcFile $d 'q.rs' "/// 감사 대상이 아닌 비공개 함수.`nfn x() {}`n/// 감사가 요구하는 계약.`n#[a]`n#[b]`n#[c]`n#[d]`npub enum E {}`n"; git -C $d add q.rs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-audit-neg'
-Assert-Case -Name "commit-comments: 감사 레포 비공개 fn 위 /// 차단" -R $r -ExpectExit 2 -ExpectContains '(주석 1줄)'
-$d = New-CcRepo
-[System.IO.File]::WriteAllText((Join-Path $d 'AGENTS.md'), "# A`n`n- **Test (감사)**: ``cargo test --lib -- test_doc_audit`` · 증가: ``^\s*#\[(tokio::)?test\]`` · 경로: ``*.rs```n")
-[System.IO.File]::WriteAllText((Join-Path $d 't.rs'), "#[test]`nfn t_one() {}`n")
-git -C $d add .; git -C $d commit -qm rs
-Set-CcFile $d 't.rs' "/// 시험 설명.`n#[test]`nfn t_one() {}`n"; git -C $d add t.rs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-testdoc'
-Assert-Case -Name "commit-comments: 시험 doc 감사 선언 레포의 #[test] 위 /// 커밋 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-
-function New-CcAuditRepo([string]$Name, [string]$Base) {
-    $a = New-CcRepo
-    [System.IO.File]::WriteAllText((Join-Path $a 'AGENTS.md'), "# A`n`n- **Test (감사)**: ``cargo test`` · 증가: ``^\s*pub\s+(fn|enum|struct)\b`` · 경로: ``*.rs```n")
-    [System.IO.File]::WriteAllText((Join-Path $a $Name), $Base)
-    git -C $a add .; git -C $a commit -qm rs
-    return $a
-}
-$d = New-CcAuditRepo 'dup.rs' "/// # Errors`npub fn a() {}`nfn helper() {}`n"
-Set-CcFile $d 'dup.rs' "/// # Errors`npub fn a() {}`n/// # Errors`nfn helper() {}`n"; git -C $d add dup.rs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-dup'
-Assert-Case -Name "commit-comments: 같은 문구 사본: 비공개 fn 위 /// 를 더한 커밋 차단(첫 사본은 pub fn 위)" -R $r -ExpectExit 2 -ExpectContains '(주석 1줄)'
-$d = New-CcAuditRepo 'dup2.rs' "/// 내부 설명`nfn first() {}`npub fn api() {}`n"
-Set-CcFile $d 'dup2.rs' "/// 내부 설명`nfn first() {}`n/// 내부 설명`npub fn api() {}`n"; git -C $d add dup2.rs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-dup2'
-Assert-Case -Name "commit-comments: 같은 문구 사본: pub fn 위 /// 커밋 통과(첫 사본은 비공개 fn 위)" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-$d = New-CcAuditRepo 's1.rs' "fn x() {}`n"
-Set-CcFile $d 's1.rs' "/// 설명.`nfn x() {}`n"; git -C $d add s1.rs
-Set-CcFile $d 's1.rs' "/// 설명.`npub fn x() {}`n"
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-stage-priv'
-Assert-Case -Name "commit-comments: staged 는 비공개 fn 위 ///, 작업 트리만 pub 으로 바꾼 커밋 차단" -R $r -ExpectExit 2 -ExpectContains $ccBlock
-Assert-Case -Name "commit-comments: 감사 레포 .rs 차단에 파일별 doc 통과 기준 줄을 낸다 (CC-criterion)" -R $r -ExpectExit 2 -ExpectContains 's1.rs 통과 기준(doc): 다음 코드 줄이 레포 감사 정규식'
-Assert-Case -Name "commit-comments: 커밋 게이트에는 막힌 줄만 빼고 다시 쓰라는 편집 안내가 없다 (CC-criterion-noresubmit)" -R $r -ExpectExit 2 -ExpectNotContains '막힌 주석 줄만 빼고'
-$d = New-CcAuditRepo 's2.rs' "pub fn y() {}`n"
-Set-CcFile $d 's2.rs' "/// 설명.`npub fn y() {}`n"; git -C $d add s2.rs
-Set-CcFile $d 's2.rs' "/// 설명.`nfn y() {}`n"
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-stage-pub'
-Assert-Case -Name "commit-comments: staged 는 pub 위 ///, 작업 트리만 비공개로 바꾼 커밋 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-$d = New-CcAuditRepo 'ma.rs' "pub struct S;`n"
-Set-CcFile $d 'ma.rs' "/// 계약.`n#[derive(`n    Debug,`n)]`npub struct S;`n"; git -C $d add ma.rs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-mattr'
-Assert-Case -Name "commit-comments: 여러 줄 속성 뒤 pub 항목 위 /// 커밋 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-$d = New-CcAuditRepo 'z.rs' "fn z() {}`n"
-Set-CcFile $d 'z.rs' "/// 설명.`nfn z() {}`n"; git -C $d add z.rs
-Set-CcFile $d 'z.rs' "/// 설명.`npub fn z() {}`n"
-$r = Invoke-CcCommit $d 'git add z.rs && git commit -m x' 'cc-two-src'
-Assert-Case -Name "commit-comments: git add x && git commit: staged 는 비공개 fn 위, 작업 트리는 pub 위 /// 이면 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-$d = New-CcAuditRepo 'rw.rs' "fn a() {}`nfn b() {}`nfn c() {`n    /// 아틀라스에서 그림을 내리지 않는다.`n    let x = 1;`n}`n"
-Set-CcFile $d 'rw.rs' "/// 썸네일을 칠하는 설정 창.`npub fn bind() {}`nfn a() {}`nfn b() {}`nfn c() {`n    /// 아틀라스에서 그림을 직접 내리지 않는다.`n    let x = 1;`n}`n"; git -C $d add rw.rs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-reword-split'
-Assert-Case -Name "commit-comments: 새 pub doc(앞 hunk) + 다른 hunk 의 doc 문구 수정 커밋은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-$d = New-CcRepo
-Set-CcFile $d 'hk.cs' "// 첫 설명`nint a;`nint b;`nint c;`nint d;`n"; git -C $d add hk.cs; git -C $d commit -qm hk
-Set-CcFile $d 'hk.cs' "int a;`nint b;`nint c;`n// 전혀 다른 내용`nint d;`n"; git -C $d add hk.cs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-hunk-far'
-Assert-Case -Name "commit-comments: 한 hunk 에서 지운 주석이 떨어진 hunk 의 다른 새 주석을 봐주지 않는다" -R $r -ExpectExit 2 -ExpectContains '전혀 다른 내용'
-$d = New-CcRepo
-Set-CcFile $d 'mv.cs' "// 이동할 설명`nint a;`nint b;`nint c;`nint d;`n"; git -C $d add mv.cs; git -C $d commit -qm mv
-Set-CcFile $d 'mv.cs' "int a;`nint b;`nint c;`n// 이동할 설명`nint d;`n"; git -C $d add mv.cs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-hunk-move'
-Assert-Case -Name "commit-comments: 파일 안 주석을 떨어진 자리로 옮긴 커밋은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-$d = New-CcAuditRepo 'sh.rs' "pub fn a() {}`n/// 옛 설명 문장이다.`nfn b() {}`n"
-Set-CcFile $d 'sh.rs' "pub fn a() {}`n/// 새 공개 함수.`npub fn n() {}`n/// 옛 설명 문장을 고쳤다.`nfn b() {}`n"; git -C $d add sh.rs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-hunk-same'
-Assert-Case -Name "commit-comments: 한 hunk 안 새 pub doc + 문구 수정 커밋은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-$ccTwoBase = "fn a() {}`nfn b() {}`nfn c() {}`nfn d() {}`npub fn e() {}`nfn f() {}`n"
-$d = New-CcAuditRepo 'h2.rs' $ccTwoBase
-Set-CcFile $d 'h2.rs' "fn a2() {}`nfn b() {}`nfn c() {}`nfn d() {}`npub fn e() {}`n/// 두 번째 hunk 설명.`nfn f() {}`n"; git -C $d add h2.rs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-hunk2-priv'
-Assert-Case -Name "commit-comments: 두 번째 hunk 의 비공개 fn 위 /// 커밋 차단" -R $r -ExpectExit 2 -ExpectContains '두 번째 hunk 설명'
-$d = New-CcAuditRepo 'h3.rs' $ccTwoBase
-Set-CcFile $d 'h3.rs' "fn a2() {}`nfn b() {}`nfn c() {}`nfn d() {}`n/// 두 번째 hunk 설명.`npub fn e() {}`nfn f() {}`n"; git -C $d add h3.rs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-hunk2-pub'
-Assert-Case -Name "commit-comments: 두 번째 hunk 의 pub fn 위 /// 커밋 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-
-$d = New-CcRepo
-[System.IO.File]::WriteAllText((Join-Path $d 'h.ps1'), "$([char]0xFEFF)# h.ps1 — 옛 머리 설명`n`$h = 1`n")
-git -C $d add h.ps1; git -C $d commit -qm h
-[System.IO.File]::WriteAllText((Join-Path $d 'h.ps1'), "$([char]0xFEFF)# h.ps1 — 고친 머리 설명`n`$h = 1`n"); git -C $d add h.ps1
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-bom'
-Assert-Case -Name "commit-comments: BOM 첫 줄 머리 주석의 문구 수정은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-
-$d = New-CcRepo
-Set-CcFile $d 'b.cs' "// 경로 커밋 설명`nint b;`n"
-$r = Invoke-CcCommit $d 'git commit -m x -- b.cs' 'cc-path'
-Assert-Case -Name "commit-comments: git commit -- <경로> 의 add 안 한 추적 파일 새 주석도 차단" -R $r -ExpectExit 2 -ExpectContains $ccBlock
-$r = Invoke-CcCommit $d 'git commit -am x' 'cc-am'
-Assert-Case -Name "commit-comments: git commit -am 의 추적 파일 새 주석도 차단" -R $r -ExpectExit 2 -ExpectContains $ccBlock
-$r = Invoke-CcCommit $d 'git add b.cs && git commit -m x' 'cc-add'
-Assert-Case -Name "commit-comments: 같은 명령 앞선 git add <추적 파일> 의 새 주석도 차단" -R $r -ExpectExit 2 -ExpectContains $ccBlock
-
-$d = New-CcRepo
-Set-CcFile $d 'new.py' "# 새 파일 설명`nx = 1`n"
-$r = Invoke-CcCommit $d 'git add new.py && git commit -m x' 'cc-new'
-Assert-Case -Name "commit-comments: 같은 명령 앞선 git add <untracked 새 파일> 의 주석도 차단" -R $r -ExpectExit 2 -ExpectContains $ccBlock
-$d = New-CcRepo
-$ccSub = Join-Path $d 'sub'; New-Item -ItemType Directory (Join-Path $ccSub 'rules') -Force | Out-Null
-Set-CcFile (Join-Path $ccSub 'rules') 'r.md' "# 근거`n"
-Set-CcFile $ccSub 'ptr.py' "# 근거는 ``rules/r.md```nx = 1`n"
-$r = Invoke-CcCommit $ccSub 'git add ptr.py && git commit -m x' 'cc-sub-ptr'
-Assert-Case -Name "commit-comments: 하위 폴더에서 git add <새 파일> && commit — 파일 폴더 기준 실재 .md 경로 주석은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-Set-CcFile $ccSub 'plain.py' "# 새 파일 설명`nx = 1`n"
-$r = Invoke-CcCommit $ccSub 'git add plain.py && git commit -m x' 'cc-sub-plain'
-Assert-Case -Name "commit-comments: 하위 폴더에서 git add <새 파일> && commit — 예외 없는 주석은 차단 (음성 짝)" -R $r -ExpectExit 2 -ExpectContains $ccBlock
-
-$d = New-CcRepo
-$ccEditJson = @{ session_id = 'cc-approved'; tool_name = 'Edit'; cwd = $d; tool_input = @{ file_path = (Join-Path $d 'b.cs'); old_string = 'int b;'; new_string = "// 편집 때 남긴 설명`nint b;" } } | ConvertTo-Json -Compress -Depth 5
-$null = Invoke-Hook 'guard-harness.ps1' $ccEditJson
-$null = Invoke-Hook 'guard-harness.ps1' $ccEditJson
-Set-CcFile $d 'b.cs' "// 편집 때 남긴 설명`nint b;`n"; git -C $d add b.cs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-approved'
-Assert-Case -Name "commit-comments: 편집 게이트에 두 번 낸 주석도 커밋에서 차단" -R $r -ExpectExit 2 -ExpectContains '[HARNESS] BLOCKED: 커밋에 새 주석이 있습니다'
-Assert-Case -Name "commit-comments: 차단 메시지가 보존 등록·rationale 선작성을 안내한다" -R $r -ExpectExit 2 -ExpectContains 'Comment (보존) 경로에 그 파일을 등록한 뒤, 근거 포인터 주석이면 가리키는 .md 문서를 먼저 만든'
-
-$d = New-CcRepo
-Set-CcFile $d 'a.cs' "int a;`n"; Set-CcFile $d 'b.cs' "// 기존 설명`nint b;`n"; git -C $d add a.cs b.cs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-move'
-Assert-Case -Name "commit-comments: 주석을 파일 사이로 옮긴 커밋은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-
-$d = New-CcRepo
-Set-CcFile $d 's.py' ('Y = """' + "`n# 안쪽 줄`njobs:`n" + '"""' + "`nx = 1`n"); git -C $d add s.py
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-pystr'
-Assert-Case -Name "commit-comments: .py 문자열 안의 # 줄만 더한 커밋은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-$d = New-CcRepo
-Set-CcFile $d 's.py' ('Y = """' + "`njobs:`n" + '"""' + "`n# 닫힌 뒤 주석`nx = 1`n"); git -C $d add s.py
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-pystr-neg'
-Assert-Case -Name "commit-comments: .py 문자열이 닫힌 뒤의 # 주석을 더한 커밋은 차단" -R $r -ExpectExit 2 -ExpectContains $ccBlock
-
-$d = New-CcRepo
-Set-CcFile $d 'q.rs' "/// 화면에 보이는 줄 범위를 센다.`nfn rows() {}`n`n/// 보이는 칸 수를 센다.`n/// 접힌 칸은 빼지 않는다.`nfn span() {}`n"; git -C $d add q.rs; git -C $d commit -qm doc
-$ccBase = (git -C $d rev-parse --short HEAD).Trim()
-Set-CcFile $d 'q.rs' "fn rows() {}`n`nfn span() {}`n"; git -C $d commit -qam drop
-Set-CcFile $d 'plan.md' "# plan`n`n## Goal`n`n> BASE: $ccBase`n"
-Set-CcFile $d 'q.rs' "/// 화면에 보이는 줄 범위를 센다.`nfn rows() {}`n"; git -C $d add q.rs
-$r = Invoke-CcCommit $d 'git commit -m x -- q.rs' 'cc-base-restore'
-Assert-Case -Name "commit-comments: 앞 커밋에서 지운 plan BASE doc 을 되살린 커밋은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-Set-CcFile $d 'q.rs' "fn rows() {}`n`n/// BASE 에 없던 새 설명.`nfn cols() {}`n"; git -C $d add q.rs
-$r = Invoke-CcCommit $d 'git commit -m x -- q.rs' 'cc-base-new'
-Assert-Case -Name "commit-comments: plan BASE 에 doc 이 없던 항목의 doc 커밋은 같은 레포에서도 차단" -R $r -ExpectExit 2 -ExpectContains $ccBlock
-Set-CcFile $d 'q.rs' "/// 보이는 줄의 범위를 센다.`nfn rows() {}`n"; git -C $d add q.rs
-$r = Invoke-CcCommit $d 'git commit -m x -- q.rs' 'cc-base-reword'
-Assert-Case -Name "commit-comments: plan BASE 때 같은 항목의 doc 을 문구만 고쳐 되살린 커밋은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-Set-CcFile $d 'q.rs' "/// 보이는 줄의 범위를 센다.`n/// 스크롤 위치는 보지 않는다.`nfn rows() {}`n"; git -C $d add q.rs
-$r = Invoke-CcCommit $d 'git commit -m x -- q.rs' 'cc-base-reword-grow'
-Assert-Case -Name "commit-comments: plan BASE 때보다 줄이 많은 문구 수정 복원 커밋은 차단" -R $r -ExpectExit 2 -ExpectContains $ccBlock
-Set-CcFile $d 'q.rs' "fn rows() {}`n`n/// 보이는 칸의 수를 센다.`n/// 접힌 칸은 세지 않는다.`nfn span() {}`n"; git -C $d add q.rs
-$r = Invoke-CcCommit $d 'git commit -m x -- q.rs' 'cc-base-reword-two'
-Assert-Case -Name "commit-comments: plan BASE 때 2줄이던 doc 을 2줄로 문구만 고쳐 되살린 커밋은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-
-$d = New-CcRepo
-Set-CcFile $d 'a.cs' "// 기존 설명`n// 남의 staged 설명`nint a;`n"; git -C $d add a.cs
-Set-CcFile $d 'b.cs' "int b;`nint c;`n"
-$r = Invoke-CcCommit $d 'git commit -m x -- b.cs' 'cc-only'
-Assert-Case -Name "commit-comments: 다른 파일에 주석이 staged 돼도 git commit -- <주석 없는 경로> 는 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-
-$d = New-CcRepo
-Set-CcFile $d 'a.cs' "// 기존 설명`n// 병합으로 온 설명`nint a;`n"; git -C $d add a.cs
-Set-Content -LiteralPath (Join-Path $d '.git/MERGE_HEAD') -Value (git -C $d rev-parse HEAD)
-$r = Invoke-CcCommit $d 'git commit --no-edit' 'cc-merge'
-Assert-Case -Name "commit-comments: MERGE_HEAD 가 있는 커밋은 검사하지 않는다" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-
-$d = New-CcRepo
-Set-CcFile $d 'b.cs' "int b;`nint c;`n"; git -C $d add b.cs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-code'
-Assert-Case -Name "commit-comments: 주석 없는 커밋은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-Set-CcFile $d 'a.cs' "int a;`n"; git -C $d add a.cs
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-del'
-Assert-Case -Name "commit-comments: 주석을 지우기만 한 커밋은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-Set-CcFile $d 'doc.md' "# 문서`n<!-- 메모 -->`n"; git -C $d add doc.md
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-md'
-Assert-Case -Name "commit-comments: .md 만 담은 커밋은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-
-$d = New-CcRepo
-Set-CcFile $d 'a.cs' "// 기존 설명`n// 드라이런 설명`nint a;`n"; git -C $d add a.cs
-$r = Invoke-CcCommit $d 'git commit --dry-run -m x' 'cc-dry'
-Assert-Case -Name "commit-comments: --dry-run 은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-$r = Invoke-CcCommit $d "git commit -m `"`$(cat <<'MSG'`n# 제목처럼 보이는 줄`nMSG`n)`" -- doc.md" 'cc-heredoc'
-Assert-Case -Name "commit-comments: heredoc 메시지 본문의 # 줄은 주석으로 세지 않는다" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-
-$ccOut = Join-Path $ccRoot 'nogit'; New-Item -ItemType Directory $ccOut -Force | Out-Null
-$r = Invoke-CcCommit $ccOut 'git commit -m x' 'cc-nogit'
-Assert-Case -Name "commit-comments: 레포 밖(git 실패)은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-
-$d = New-CcRepo
-for ($i = 0; $i -lt 201; $i++) { Set-CcFile $d "f$i.cs" "// 대량 설명 $i`nint v$i;`n" }
-git -C $d add .
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-cap'
-Assert-Case -Name "commit-comments: 수집 상한을 넘으면 알리고 통과" -R $r -ExpectExit 0 -ExpectContains '상한'
-
-$d = New-CcMoveRepo
-$r = Invoke-CcCommit $d 'git commit -m x -- n.rs' 'cc-move'
-Assert-Case -Name "commit-comments: 다른 파일 BASE 의 doc 을 그 파일에서 지우고 옮긴 커밋은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-Set-CcFile $d 'm.rs' $ccMoveA
-$r = Invoke-CcCommit $d 'git commit -m x -- n.rs' 'cc-copy'
-Assert-Case -Name "commit-comments: 원래 파일에 남은 doc 의 복사 커밋은 차단" -R $r -ExpectExit 2 -ExpectContains $ccBlock
-
-$ccBig = ((1..20001 | ForEach-Object { "`$v$_ = $_" }) -join "`n") + "`n"
-$ccUnity = ((1..25000 | ForEach-Object { "  m_Field${_}: {fileID: $_}" }) -join "`n") + "`n"
-$ccHalf = ((1..12000 | ForEach-Object { "`$w$_ = $_" }) -join "`n") + "`n"
-$d = New-CcRepo
-Set-CcFile $d 'big.ps1' $ccBig; git -C $d add big.ps1
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-line-cap'
-Assert-Case -Name "commit-comments: 대상 파일 추가 줄이 상한(20000)을 넘으면 알리고 통과" -R $r -ExpectExit 0 -ExpectContains '추가 줄 20001'
-$d = New-CcRepo
-Set-CcFile $d 'Big.unity' $ccUnity; Set-CcFile $d 'a.cs' "// 기존 설명`n// 큰 비대상 옆 새 설명`nint a;`n"; git -C $d add .
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-big-nontarget'
-Assert-Case -Name "commit-comments: 큰 비대상 파일과 함께 스테이징한 대상 파일의 새 주석은 차단" -R $r -ExpectExit 2 -ExpectContains '큰 비대상 옆 새 설명'
-$d = New-CcRepo
-Set-CcFile $d 'Big.unity' $ccUnity; Set-CcFile $d 'a.cs' "// 기존 설명`n// 큰 비대상 옆 새 설명`nint a;`n"
-$r = Invoke-CcCommit $d 'git add -A && git commit -m x' 'cc-big-nontarget-add'
-Assert-Case -Name "commit-comments: git add -A && commit 으로 큰 비대상 파일과 함께 낸 대상 파일 새 주석도 차단" -R $r -ExpectExit 2 -ExpectContains '큰 비대상 옆 새 설명'
-$d = New-CcRepo
-Set-CcFile $d 'half.ps1' $ccHalf; git -C $d add half.ps1
-Set-CcFile $d 'half.ps1' ($ccHalf + "# 작업 트리에만 더한 설명`n")
-$r = Invoke-CcCommit $d 'git add -A && git commit -m x' 'cc-index-worktree'
-Assert-Case -Name "commit-comments: 같은 파일의 index·작업 트리 줄을 두 번 세지 않아 상한 아래면 새 주석을 차단" -R $r -ExpectExit 2 -ExpectContains '작업 트리에만 더한 설명'
-$d = New-CcRepo
-Set-CcFile $d 'notes.txt' "# 옮겨 갈 설명`n`$n = 1`n"; git -C $d add notes.txt; git -C $d commit -qm notes
-git -C $d mv notes.txt notes.ps1
-$r = Invoke-CcCommit $d 'git commit -m x' 'cc-rename'
-Assert-Case -Name "commit-comments: 비대상 파일을 대상 확장자로 이름만 바꾼 커밋은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-$d = New-CcRepo
-Set-CcFile $d 'fresh.ps1' $ccBig
-$r = Invoke-CcCommit $d 'git add -A && git commit -m x' 'cc-untracked-cap'
-Assert-Case -Name "commit-comments: git add -A 로 넣는 untracked 대상 파일이 상한을 넘으면 알리고 통과" -R $r -ExpectExit 0 -ExpectContains '추가 줄 20001'
-}
-
-if (Test-ScenarioUnit 8) {
-$ccSlowDir = Join-Path $ccRoot 'slow-base-git'; New-Item -ItemType Directory $ccSlowDir -Force | Out-Null
-[System.IO.File]::WriteAllText((Join-Path $ccSlowDir 'git.cmd'), "@echo %*| findstr /c:show /c:grep >nul && ping -n 7 127.0.0.1 >nul`r`n@`"$ccRealGit`" %*`r`n")
-$d = New-CcMoveRepo
-$ccSaved = @{ PATH = $env:PATH; T = $env:KARINA_COMMIT_GIT_TIMEOUT_MS }
-try {
-    $env:PATH = $ccSlowDir + [System.IO.Path]::PathSeparator + $env:PATH
-    $env:KARINA_COMMIT_GIT_TIMEOUT_MS = '60000'
-    $r = Invoke-Hook 'guard-bash.ps1' (@{ session_id = 'cc-move-slow'; tool_name = 'Bash'; cwd = $d; tool_input = @{ command = 'git commit -m x -- n.rs' } } | ConvertTo-Json -Compress) -Process
-} finally { $env:PATH = $ccSaved.PATH; $env:KARINA_COMMIT_GIT_TIMEOUT_MS = $ccSaved.T }
-Assert-Case -Name "commit-comments: BASE 복원·이동 판정 git 이 6초씩 늦어도 다른 파일 BASE doc 을 옮긴 커밋은 통과" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
-Set-CcFile $d 'm.rs' $ccMoveA
-$r = Invoke-CcCommit $d 'git commit -m x -- n.rs' 'cc-copy-budget'
-Assert-Case -Name "commit-comments: 예산이 남은 커밋 차단에는 BASE 확인 예산 원인 줄이 없다" -R $r -ExpectExit 2 -ExpectNotContains $ccBudgetLine
-}
-
-if (Test-ScenarioUnit 7) {
-$ccVerySlowDir = Join-Path $ccRoot 'very-slow-base-git'; New-Item -ItemType Directory $ccVerySlowDir -Force | Out-Null
-[System.IO.File]::WriteAllText((Join-Path $ccVerySlowDir 'git.cmd'), "@echo %*| findstr /c:show /c:grep >nul && ping -n 17 127.0.0.1 >nul`r`n@`"$ccRealGit`" %*`r`n")
-$d = New-CcMoveRepo
-$ccSaved = @{ PATH = $env:PATH; T = $env:KARINA_COMMIT_GIT_TIMEOUT_MS }
-try {
-    $env:PATH = $ccVerySlowDir + [System.IO.Path]::PathSeparator + $env:PATH
-    $env:KARINA_COMMIT_GIT_TIMEOUT_MS = '60000'
-    $r = Invoke-Hook 'guard-bash.ps1' (@{ session_id = 'cc-move-veryslow'; tool_name = 'Bash'; cwd = $d; tool_input = @{ command = 'git commit -m x -- n.rs' } } | ConvertTo-Json -Compress) -Process
-} finally { $env:PATH = $ccSaved.PATH; $env:KARINA_COMMIT_GIT_TIMEOUT_MS = $ccSaved.T }
-Assert-Case -Name "commit-comments: BASE 복원·이동 판정 git 이 예산을 넘겨 막으면 원인 줄과 재시도 안내를 낸다" -R $r -ExpectExit 2 -ExpectContains $ccBudgetLine
-Assert-Case -Name "commit-comments: 예산 소진 차단은 '다시 내도 통과하지 않는다' 대신 재시도 안내를 낸다" -R $r -ExpectExit 2 -ExpectContains 'git 이 한가할 때 같은 커밋을 다시 내면 통과할 수 있습니다' -ExpectNotContains '같은 커밋을 다시 내도 통과하지 않습니다'
-}
+if ((Test-HookSelected @('guard-bash')) -and $gitOk -and (Test-ScenarioUnit 4)) {
+$ccDir = Join-Path $work 'cc-removed'; New-Item -ItemType Directory $ccDir -Force | Out-Null
+git -C $ccDir init -q; git -C $ccDir config user.email t@t; git -C $ccDir config user.name t; git -C $ccDir config core.autocrlf false
+[System.IO.File]::WriteAllText((Join-Path $ccDir 'a.cs'), "int a;`n"); git -C $ccDir add .; git -C $ccDir commit -qm base
+[System.IO.File]::WriteAllText((Join-Path $ccDir 'a.cs'), "// 새 설명`nint a;`n"); git -C $ccDir add a.cs
+$r = Invoke-Hook 'guard-bash.ps1' (@{ session_id = 'cc-removed'; tool_name = 'Bash'; cwd = $ccDir; tool_input = @{ command = 'git commit -m x' } } | ConvertTo-Json -Compress)
+Assert-Case -Name "commit-comments 삭제: staged 새 주석이 있는 커밋도 막지 않는다" -R $r -ExpectExit 0 -ExpectNotContains 'BLOCKED'
 }
 

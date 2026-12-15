@@ -12,7 +12,7 @@
 
 ## §3 무엇을 「이번 커밋의 변경」으로 보는가
 
-PreToolUse 시점에는 같은 명령의 `git add` 가 아직 돌지 않아, `--cached` 만 보면 `git add … && git commit`·`git commit -a`·`git commit -- <경로>` 를 놓친다. 그래서 같은 명령을 읽어 커밋에 들 변경을 가른다(`Get-TaskAuditScope`). 커밋 인자 해석은 `guard-commit-comments.ps1` 의 `Get-CommitCommentArgs` 를 호출 시점에 쓴다 — 같은 갈래를 두 검사가 따로 두면 한쪽만 고쳐진다.
+PreToolUse 시점에는 같은 명령의 `git add` 가 아직 돌지 않아, `--cached` 만 보면 `git add … && git commit`·`git commit -a`·`git commit -- <경로>` 를 놓친다. 그래서 같은 명령을 읽어 커밋에 들 변경을 가른다(`Get-TaskAuditScope`). 커밋 인자 해석은 이 파일의 `Get-CommitCommentArgs` 다(2026-12-15 커밋 새 주석 차단을 지우며 그 파일에서 옮겼다).
 
 - **`git add -A`·`--all`·`-u`·`.` 또는 `git commit -a` 면 `git diff HEAD`(인덱스와 작업 트리) 전체와, add 면 규칙 경로의 미추적 파일**
 - **`git commit [--] <경로…>` 면 그 경로의 `git diff HEAD` 만** — git 은 경로를 주면 기본이 `--only` 라 다른 경로의 staged 는 커밋에 들지 않는다(병행 세션 커밋이 이 꼴이다 — 레포 `docs/conventions.md` 2026-09-10). `-i`/`--include` 면 staged 를 더한다.
@@ -46,7 +46,7 @@ CR(-F 파일의 CRLF 줄 끝)을 걷고 공백을 정규화한 메시지에서 �
 
 **`Test (감사)` 줄 파서(`$script:TaskAuditLineRx`·`Get-TaskAuditRules`)는 `comment-lines.ps1` 에 두고 이 검사가 그것을 쓴다.** 새 주석 게이트(`comment-gate-rationale.md` §3 doc 묶음 ①)도 같은 파서로 감사 대상 doc 을 통과시키는데, 종전에는 파서가 이 파일에 있어 `comment-lines` 가 이 파일을 dot-source 했다. 그래서 이 파일이 없거나 깨지면 감사 규칙이 빈 채로 남아, 감사가 요구하는 doc 주석까지 막혔다 — 비안전 차단의 판정 실패가 막는 쪽으로 떨어지는 fail-closed 였다(2026-11-13 하니스 검토 — 오탐 수정). 차단 게이트가 쓰는 파서를 차단 게이트 쪽 라이브러리에 두면 그 의존이 사라진다.
 
-**이 검사는 파서를 호출 시점에만 부른다** — 커밋 명령의 라이브러리 로드 순서가 secrets → stale-docs → task-audit → commit-comments 라, 파일 머리에서 부르면 뒤의 `guard-commit-comments.ps1` 이 `comment-lines.ps1` 을 다시 불러 이중 로드가 된다. 검사 호출 때는 넷 다 로드된 뒤라 이미 정의돼 있다. 그래도 없으면(파일 부재·로드 실패) 경고 한 줄을 내고 통과한다(fail-open — 감사 누락은 경고 전용이다).
+**이 검사는 파서를 호출 시점에만 부른다** — 커밋 명령의 라이브러리 로드 순서가 secrets → stale-docs → task-audit 이고, 파서는 검사 호출 때만 필요하다. 그래도 없으면(파일 부재·로드 실패) 경고 한 줄을 내고 통과한다(fail-open — 감사 누락은 경고 전용이다).
 
 ## §7 RED·화면·Acceptance·원본 이탈 판정 줄도 완료 커밋에서 대조한다
 

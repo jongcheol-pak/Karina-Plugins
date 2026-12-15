@@ -579,9 +579,6 @@ if ($gitOk) {
         $r = Invoke-HookSlowGit $wcsJson
         Assert-Case -Name "commit-git 상한: git 이 상한 안에 답하지 않으면 시크릿 검사가 재시도 안내로 차단" -R $r -ExpectExit 2 -ExpectContains '커밋 시크릿 검사'
         Assert-Case -Name "commit-git 상한: 시크릿 검사는 git 이 끝나기를 기다리지 않고 상한에서 끊는다" -R $r -ExpectExit 2 -ExpectContains 'waited=False'
-        $r = Invoke-HookSlowGit $wcsJson @{ CLAUDE_HARNESS_ALLOW_SECRET = '1' }
-        Assert-Case -Name "commit-git 상한: git 이 상한 안에 답하지 않으면 새 주석 검사가 재시도 안내로 차단" -R $r -ExpectExit 2 -ExpectContains '커밋 새 주석 검사'
-        Assert-Case -Name "commit-git 상한: 새 주석 검사는 git 이 끝나기를 기다리지 않고 상한에서 끊는다" -R $r -ExpectExit 2 -ExpectContains 'waited=False'
         $r = Invoke-HookSlowGit $wcsJson @{} 0
         Assert-Case -Name "commit-git 상한: git 이 멈추면 기본 상한(20초)에서 끊어 hook timeout(60초) 전에 차단한다" -R $r -ExpectExit 2 -ExpectContains 'waited=False'
         Assert-Case -Name "commit-git 상한: 기본 상한은 20초다(hook timeout 60초 안에 git 이전 구간·기동이 들어갈 여유)" -R $r -ExpectExit 2 -ExpectContains '시간 상한(20000ms)'

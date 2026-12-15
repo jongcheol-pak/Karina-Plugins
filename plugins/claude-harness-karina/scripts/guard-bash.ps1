@@ -1,4 +1,4 @@
-﻿# guard-bash.ps1 — PreToolUse hook: Bash/PowerShell 도구 호출 시 15종 검사를 한 프로세스에서 수행 — 근거는 `rules/bash-guard-rationale.md` §1
+﻿# guard-bash.ps1 — PreToolUse hook: Bash/PowerShell 도구 호출 시 14종 검사를 한 프로세스에서 수행 — 근거는 `rules/bash-guard-rationale.md` §1
 
 $script:GbEntryAt = [DateTime]::Now
 
@@ -748,8 +748,7 @@ $loadCommitLibs = $cmdText -match $script:GitCommitRx
 foreach ($lib in @(@('timed-git.ps1', 'Invoke-TimedGit'),
                    @('guard-commit-secrets.ps1', 'Invoke-WarnCommitSecrets'),
                    @('guard-stale-docs.ps1', 'Invoke-WarnStaleDocs'),
-                   @('guard-task-audit.ps1', 'Invoke-WarnTaskAudit'),
-                   @('guard-commit-comments.ps1', 'Invoke-BlockCommitComments'))) {
+                   @('guard-task-audit.ps1', 'Invoke-WarnTaskAudit'))) {
     $libPath = Join-Path $PSScriptRoot $lib[0]
     if (Test-Path -LiteralPath $libPath) {
         if (-not $loadCommitLibs) { continue }
@@ -836,7 +835,7 @@ function Write-GbSlowEvent {
     } catch {}
 }
 
-# 검사 15종을 한 프로세스에 담는 구조 — 근거는 `rules/bash-guard-rationale.md` §2
+# 검사 14종을 한 프로세스에 담는 구조 — 근거는 `rules/bash-guard-rationale.md` §2
 # 순서: 원 hooks.json 순서에서 block-destructive — 근거는 `rules/bash-guard-rationale.md` §8
 $checks = @(
     @{ fn = 'Invoke-WarnLocalOps';        name = 'warn-local-ops' },
@@ -849,7 +848,6 @@ $checks = @(
     @{ fn = 'Invoke-WarnDangerousAssignment'; name = 'warn-dangerous-assignment' },
     @{ fn = 'Invoke-WarnStaleDocs';       name = 'warn-stale-docs' },
     @{ fn = 'Invoke-WarnTaskAudit';       name = 'warn-task-audit' },
-    @{ fn = 'Invoke-BlockCommitComments'; name = 'block-commit-comments' },
     @{ fn = 'Invoke-BlockPythonNewCode';  name = 'block-python-newcode' },
     @{ fn = 'Invoke-WarnBaseWorktree';    name = 'warn-base-worktree' },
     @{ fn = 'Invoke-WarnScreenVerifier';  name = 'warn-screen-verifier' },
