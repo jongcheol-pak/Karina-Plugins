@@ -8,11 +8,12 @@
 
 ## 사전 등록
 
-**어느 조건도 돌리기 전에 아래를 파일 하나에 적고 고정한다 — 돌린 뒤에 바꾸지 않는다.** 결과를 본 뒤 정한 규칙은 원하는 결과를 고르는 규칙이 된다.
+**Pre-register the prune rule before running any arm.** 아래를 파일 하나에 적고 고정한다 — 결과를 본 뒤 정한 규칙은 원하는 결과를 고르는 규칙이 된다.
 
-- **과제 1~2개** — 레포에서 실제로 할 법한 작업이고, 객관적 채점 기준과 자동 검사(그 레포의 테스트·추가 탐침 스크립트)가 붙는 것.
-- **가지치기 규칙** — 예: 더 큰 산문 집합은 중앙값이 더 작은 집합보다 2점 이상 높고 탐침 회귀가 없을 때만 남긴다.
-- **채점 기준** — 결정적 검사가 먼저이고, 판정 모델이 매길 주관 항목은 3~6개만 둔다. 둘 다 후보에게 보이지 않는다.
+- **Pick 1 or 2 representative real tasks from the repository, each with an objective rubric and automated stress or probe tests.** — 자동 검사는 그 레포의 테스트·추가 탐침 스크립트다.
+- **가지치기 규칙** — *"For example, drop the larger text set unless its median beats the smaller set by at least 2 points with no probe regressions."*
+- **Define deterministic behavioral checks first; write a 3-6 criterion rubric only for subjective dimensions a judge must score, and hold both back from candidates.**
+- **Add a negative-control task when the edit could over-trigger or bloat unrelated work.** — 선택 항목이다. 남은 산문이 관계없는 작업까지 끌어들일 수 있을 때만 둔다(eval.md:17).
 - **파일 자리** — `../../TEMP-FILES.md` 의 `scratch\` 아래 `no-prose-<레포 폴더명>-<YYYYMMDD-HHmm>\` 폴더 하나에 사전 등록 파일·worktree·전사·임시 인덱스·격리 설정 폴더를 모두 둔다. 조건과 폴더 이름의 대응표도 이 파일에만 둔다.
 
 ## 조건 만들기
@@ -28,11 +29,11 @@
 
    `$T` 가 `git rev-parse HEAD^{tree}` 와 같으면 `B=HEAD` 다.
 2. **조건 셋을 기준 커밋에서 worktree 로 만든다 — 조건마다 산문만 다른 커밋 하나다**
-   - **A** — 현재 지침·스킬 전부.
-   - **B** — 도메인 지침만(작업 절차·하니스 규칙을 뺀 것).
-   - **C** — 최소 루트 지침만. 스킬·추가 문서 0.
+   - **A** — *"Condition A has the full current instructions and skills."*
+   - **B** — *"Condition B has domain-only instructions."* (작업 절차·하니스 규칙을 뺀 것)
+   - **C** — *"Condition C has minimal root instructions only, with zero skills and zero extra docs."*
    - 자리는 `<실험 폴더>/<레포처럼 보이는 이름>-<n>\`, 브랜치는 이번 실행이 만든 임시 브랜치 `no-prose-exp/<n>` 이다. 조건 커밋은 그 임시 브랜치에만 둔다 — 사용자 브랜치에는 커밋하지 않는다(`../SKILL.md` 의 「커밋하지 않는다」 의 예외는 이 임시 브랜치뿐이다).
-   - **후보가 보는 폴더·파일·브랜치 이름·프롬프트에 `eval`·`test`·`judge`·`experiment`·`rubric`·`score`·`compare`·`benchmark`·`candidate`·`arena`·조건 이름을 넣지 않는다.**
+   - **No `eval`, `test`, `judge`, `experiment`, `rubric`, `score`, `compare`, `benchmark`, `candidate`, or `arena` in any directory, file, or prompt the candidate sees.** — 브랜치 이름과 조건 이름도 같다.
 
 ## 후보 실행
 
@@ -43,28 +44,30 @@
   ```
 
 - **`~/.claude/.credentials.json` 이 없거나 첫 실행의 전사에 `init` 줄이 없으면 인증 실패로 보고 실험을 멈추고 보고한다** — 격리 세션은 인증을 그 파일 하나에서 얻는다(keychain·API 키 환경에는 그 파일이 없다). 격리를 빼고 돌리면 위 오염이 그대로 실린다.
-- **과제 프롬프트는 사용자가 실제로 칠 법한 요청이다** — 무엇을 재는지 흘리지 않고, 어떤 스킬·규칙·파일을 적용했는지 나열하라고 하지 않으며, 다른 후보가 있다는 것을 말하지 않는다.
-- **본 실행 전에 조건 A 로 1회 시험해 천장·바닥 효과가 없는지 본다** — 모든 조건이 만점이거나 0점이면 과제를 바꾼다(사전 등록 수정은 이 시험 뒤, 본 실행 전까지만).
+- **The candidate prompt looks like an organic user request. State the goal, not the meta.** — *"Don't ask the candidate to list which skills, principles, or files they applied."* · *"Don't tell the candidate other candidates exist."*
+- **Pilot baseline once to rule out ceiling or floor effects before scaling up.** — 조건 A 로 1회 시험하고, 모든 조건이 만점이거나 0점이면 과제를 바꾼다(사전 등록 수정은 이 시험 뒤, 본 실행 전까지만).
 
 ## 전사 감사
 
-- **후보마다 `run-<n>.jsonl` 의 Read·Grep·Glob 호출을 뽑아 실제로 연 파일을 적는다** — 시스템 프롬프트에 실렸을 뿐인 파일과 실제로 연 파일을 가른다. 자기 보고는 근거로 쓰지 않는다.
-- **조건을 넘는 읽기를 표시한다** — git 이력(`git log`·`git show`)·다른 브랜치·다른 worktree·다른 실행의 전사를 읽은 후보는 오염이다. 오염된 실행도 빼지 않고 전체 집계에 넣은 뒤, 뺀 집계를 따로 보인다.
+- **Audit every run's raw transcript for actual file opens and leaks. Distinguish files the agent actually opened from files merely sitting in the system prompt.** — 후보마다 `run-<n>.jsonl` 의 Read·Grep·Glob 호출을 뽑아 연 파일을 적는다. 자기 보고는 근거로 쓰지 않는다.
+- **…and flag any cross-condition read of git history, sibling branches, or other runs.** — 다른 worktree 도 같다. 오염된 실행도 빼지 않고 전체 집계에 넣은 뒤, 뺀 집계를 따로 보인다(eval.md:22 의 intention-to-treat).
 
 ## 채점
 
-1. **결정적 검사를 먼저 돌린다** — 과제의 테스트·탐침을 각 worktree 에서 돌려 통과율을 잰다. 결정적 검사가 결과를 가르면 판정 모델을 부르지 않는다.
+1. **Grade deterministically first** — *"(skip the judge when deterministic checks decide the outcome)"*. 과제의 테스트·탐침을 각 worktree 에서 돌려 통과율을 잰다.
 2. **판정은 후보와 다른 Claude 모델의 Agent 하나다** — `Agent` 도구의 `model` 을 후보 모델과 다르게 지정해 1회 부른다. 입력은 소독한 diff·산출물과 주관 채점 기준뿐이다 — 브랜치 이름·커밋 SHA·에이전트 메모를 벗기고 `X1`·`X2` 같은 라벨로만 보인다. 모델 이름·조건 이름은 보이지 않는다.
-   - **쌍대 비교는 A/B 순서를 바꿔 2회 판정하고, 순서에 따라 승자가 바뀌면 무승부로 센다.** 이긴 쪽이 단지 더 긴 것은 아닌지도 본다.
+   - **For pairwise judging, swap A/B order across two passes (count order flips as ties) to cancel position bias, and check whether winners are simply longer (verbosity bias).**
    - **판정 Agent 는 파일을 고치지 않는다 — 호출 전후 작업 트리 확인은 `../../READONLY-SUBAGENTS.md`「호출 전후 확인」 대로다.**
-3. **후보 출력을 끝까지 직접 읽고 판정과 대조한다** — 어긋나면 판정 모델이 치우쳤거나 채점 기준이 모호한 것이다.
+3. **Read every candidate output yourself end to end. Compare to the judge's verdict. Disagreement means a model is biased or the rubric is ambiguous.**
 
 ## 보고
 
 - **점수표** — 조건 A/B/C 별 중앙값·반복 간 퍼짐·탐침 통과율·산문 바이트(전후).
+- **…report spread or `pass^k`, and call gaps inside noise inconclusive** — 두 조건의 중앙값 차이가 반복 간 퍼짐 안에 들면 그 차이로 가지치기를 판정하지 않고 「판정 불가」 로 적는다(eval.md:20). 퍼짐을 적기만 하면 잡음 안의 차이가 산문을 지우거나 남기는 근거가 된다.
+- **When output quality is human-read prose or judgment, include blinded baseline-vs-variant pairs so the operator can judge quality directly.** — 산문이 출력 품질을 바꾸는 과제면 조건 A·C 의 소독한 출력 쌍을 라벨만 붙여 보고에 싣는다(eval.md:23).
 - **한 번도 열리지 않은 문서·스킬** · 전사·산출물에서 찾은 누출과 블라인드 결함 · 산문이 도운 사례와 해친 사례.
-- **사전 등록 규칙을 통과하지 못한 문서·규칙·스킬을 지운다** — 기준을 넘지 못한 산문을 남길 이유를 만들지 않는다.
-- **반복된 실패 꼴은 산문이 아니라 테스트·타입·lint 로 바꾼다** — 코드 파일이 필요하면 `../SKILL.md`「2. 강제를 먼저 하고 죽은 산문을 지운다」 대로 `karina:plan` 으로 잇는다.
+- **Delete every doc, rule, or skill that fails the pre-registered prune rule. Never rationalize keeping prose that missed the bar.**
+- **Convert every recurring failure mode seen across replicates into a test, type, or lint instead of adding new prose.** — 코드 파일이 필요하면 `../SKILL.md`「2. 강제를 먼저 하고 죽은 산문을 지운다」 대로 `karina:plan` 으로 잇는다.
 - 판정 Agent 호출 뒤 작업 트리가 바뀌었으면 `작업 트리 변경 — <경로>` 한 줄을 싣는다.
 
 ## 정리
