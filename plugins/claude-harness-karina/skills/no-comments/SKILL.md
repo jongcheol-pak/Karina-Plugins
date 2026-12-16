@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 > 출처는 Cursor pstack 의 no-comments 다 — 고정 위치 `https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/no-comments/SKILL.md`. Copyright (c) 2026 Lauren Tan · MIT(`https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/LICENSE`).
 >
-> **원문과 다르게 한 것** — ① 리뷰어 `comment-reviewer` 는 읽기 전용이고 주석 삭제는 이 세션이 검수 뒤에 한다 ② 원문의 `/architect` 스케치 대신 설계를 보고에 싣고 바로 고친다 — 승인은 원문처럼 제약 인코딩만 받는다 ③ 직접 호출은 커밋하지 않는다 — diff 모드는 사용자의 미커밋 변경 위에서 돌아, 커밋하면 그 변경이 함께 들어간다④ 남길 주석의 기준은 `../implement/references/code-style.md`「주석」 하나다 ⑤ 편집 전 빌드·테스트 기준선을 둔다.
+> **원문과 다르게 한 것** — ① 리뷰어 `comment-reviewer` 는 읽기 전용이고 주석 삭제는 이 세션이 검수 뒤에 한다 ② 원문의 `/architect` 스케치 대신 설계를 보고에 싣고 바로 고친다 — 승인은 원문처럼 제약 인코딩만 받는다 ③ 직접 호출은 커밋하지 않는다 — diff 모드는 사용자의 미커밋 변경 위에서 돌아, 커밋하면 그 변경이 함께 들어간다 ④ 남길 주석의 기준은 `../implement/references/code-style.md`「주석」 하나다 ⑤ 편집 전 빌드·테스트 기준선을 둔다 ⑥ 원문 *"Unattended and eval require caller pre-approval."* 의 사전 승인 경로를 두지 않는다 — 이 스킬은 사용자의 직접 호출로만 돌고(2026-12-15 회차 끝 자동 모드 삭제), 응답할 수 없는 실행에서는 인코딩을 건너뛴다(7번).
 > **들이지 않은 파일** — 없다(원문 폴더는 SKILL.md 하나). 리뷰어는 `../../agents/comment-reviewer.md` 로 번안했다.
 
 사용자가 `/karina:no-comments [경로…]` 로 부를 때만 돈다. implement 가 고치는 hunk 의 주석 정리(`code-style.md`「주석」)를 대신하지 않는다 — 그것은 매 수정마다 돌고, 이 스킬은 사용자가 정한 범위를 따로 정리한다.
@@ -22,23 +22,23 @@ disable-model-invocation: true
    - diff 는 스크래치 파일에 저장해 리뷰어에게 경로로 넘긴다. **범위가 비면 「정리할 범위 없음」을 보고하고 끝낸다.**
 2. **기준선을 남긴다** — 그 레포 `AGENTS.md` 의 빌드·테스트를 편집 전에 한 번 돌려 실패 목록을 적어 둔다. 명령이 없으면 8번이 「미검증」이다. 기준선 없이 편집하면 원래 있던 실패가 이 스킬 탓으로 잡혀 맞는 편집까지 되돌리게 된다.
 3. **`comment-reviewer` 를 이름으로 1회 부른다 — 호출 전후 작업 트리 확인은 `../READONLY-SUBAGENTS.md`「호출 전후 확인」 대로다** — 입력은 범위 종류 · 파일 목록 또는 diff 파일 경로 · 레포 루트 · `code-style.md` 의 절대 경로(이 SKILL.md 폴더 기준 `../implement/references/code-style.md`) · 플러그인 루트(`../READONLY-SUBAGENTS.md`「플러그인 루트」)다.
-4. **판정을 검수한다 — 리뷰어의 새 시각을 따르고, 거부는 아래 증거가 있을 때만 한다** — 원문 *"Defer to Comment Sicko's fresh perspective."* 다. 주석을 쓴 세션이 검수에서 삭제를 뒤집으면 쓰지 않은 쪽에 판정을 맡긴 이유가 사라진다.
-   - **거부한다**: 범위 밖 행(근거가 `hunk 밖 doc 대조` 인 `유지` 행은 hunk 밖이어도 범위 밖이 아니다) · 근거가 사실과 다른 `MUST KILL`·`불일치:` · 의도적으로 남긴 코드를 결함으로 지목한 행 · 예외(`code-style.md`「주석」)에 드는데 `삭제` 로 판정한 행.
-   - **삭제 거부는 정확한 예외 하나와 범위 안 증거가 있을 때만이다** — 증거는 셋 중 하나다: `code-style.md`「주석」 의 예외·보존 대상 항목 이름과 그 주석이 그 조건을 채우는 이유 · 규약 파일 `경로:줄` · 반증 명령 출력. 다른 주석에 기댄 근거는 받지 않는다(`code-style.md`「주석」 의 관례·일관성 줄) — 그 다른 주석의 `유지` 도 같은 기준으로 다시 잰다. 원문 *"Restore deletions only with exact exceptions and scoped proof."* 다.
-   - **삭제가 애매하면 복원하지 않는다** — 원문 *"If a kill is ambiguous, do not restore."* 다. 우리 코드의 놀라운 동작을 짚은 `MUST KILL` 은 근거 문구가 틀려도 고칠 대상으로 남기고 그 주석은 복원하지 않는다(원문 *"Reshape flags on our-code surprises stay actionable. Do not restore those comments."*).
-   - **`유지` 는 근거가 `code-style.md`「주석」 의 범주(예외 다섯·보존 대상·규약 요구 — 「IMPORTANT」류는 바꿀 수 없는 외부 제약이라는 확인)에 맞을 때만 받는다** — 「IMPORTANT」「do not remove」류 유지·삭제 판정이 근거가 얇으면 그 심볼을 직접 읽고 `git log -S` 와 그 커밋의 PR(`../../agents/comment-reviewer.md` 할 일 4번)로 확인한다. 확인 뒤에도 유지 근거가 애매하면 삭제한다. **근거가 `hunk 밖 doc 대조` 인 행도 hunk 밖이어도 같은 범주로 받고, 그 행은 지우지 않는다.**
-   - **리뷰어가 놓친 범위 안 억제 주석**(`eslint-disable`·`@ts-ignore`·`noqa` 등)을 찾아 같은 기준으로 더한다.
-   - **거부가 있으면 거부 행마다 `거부 — <#> — <근거>` 줄을 붙여 리뷰어를 1회 다시 부른다. 두 번째 표에도 위 증거를 갖춘 거부가 남는 행은 고치지 않고 열린 항목으로 두며, 보고에 「주석 정리 실패」 로 적는다** — 원문 *"Reject a second, report it open, and fail /no-comments."* 다. 실패로 적지 않으면 세션이 판정을 뒤집은 사실이 보고에서 보이지 않는다.
+4. **Defer to Comment Sicko's fresh perspective.** — 리뷰어 `comment-reviewer` 의 판정을 따르고, 거부는 아래 증거가 있을 때만 한다. 주석을 쓴 세션이 검수에서 삭제를 뒤집으면 쓰지 않은 쪽에 판정을 맡긴 이유가 사라진다.
+   - **Reject application-code edits, scope escapes, exception-protected deletions, misstated `MUST KILL` reasons, and flags that treat kept intentional code as guilty.** — 근거가 `hunk 밖 doc 대조` 인 `유지` 행은 hunk 밖이어도 범위 밖이 아니다. 예외의 기준은 `code-style.md`「주석」 이고, 근거가 사실과 다른 `불일치:` 도 거부한다.
+   - **Restore deletions only with exact exceptions and scoped proof.** — 증거는 셋 중 하나다: `code-style.md`「주석」 의 예외·보존 대상 항목 이름과 그 주석이 그 조건을 채우는 이유 · 규약 파일 `경로:줄` · 반증 명령 출력. 다른 주석에 기댄 근거는 받지 않는다(`code-style.md`「주석」 의 관례·일관성 줄) — 그 다른 주석의 `유지` 도 같은 기준으로 다시 잰다.
+   - **If a kill is ambiguous, do not restore.** *"Reshape flags on our-code surprises stay actionable. Do not restore those comments."* — 우리 코드의 놀라운 동작을 짚은 `MUST KILL` 은 근거 문구가 틀려도 고칠 대상으로 남긴다.
+   - **A keep survives only with proof it is about something we cannot change.** — 범주는 `code-style.md`「주석」 의 예외 다섯·보존 대상·규약 요구다. **Before accepting thin `IMPORTANT` or `do not remove` kills or keeps, trace their symbol or run `/why` on it.** — `/why` 대신 `git log -S` 와 그 커밋의 PR(`../../agents/comment-reviewer.md` 할 일 4번)로 확인한다. **If a keep is refuted or still ambiguous, delete it.** 근거가 `hunk 밖 doc 대조` 인 행도 hunk 밖이어도 같은 범주로 받고, 그 행은 지우지 않는다.
+   - **Audit missed scoped lint and TypeScript suppressions. Correctness or safety suppressions stay actionable `MUST KILL`s.** — `noqa` 등 다른 언어의 억제 주석도 같다.
+   - **Revert and rerun one rejected report with the failure named. Reject a second, report it open, and fail `/no-comments`.** — 거부 행마다 `거부 — <#> — <근거>` 줄을 붙여 리뷰어를 1회 다시 부르고, 두 번째 표에도 거부가 남는 행은 보고에 「주석 정리 실패」 로 적는다. 실패로 적지 않으면 세션이 판정을 뒤집은 사실이 보고에서 보이지 않는다.
 5. **주석을 지운다** — 받은 `삭제`·`MUST KILL`·`제약` 행의 주석을 Edit 로 지운다(부분 편집). 파일 전체를 다시 쓰지 않는다. 근거에 `불일치:` 가 붙은 `유지` 행은 지우지 않고 코드에 맞게 고친다.
-6. **사소한 `MUST KILL` 을 바로 고친다** — 셋만 해당한다: 죽은 경로 삭제 · 안 쓰는 파라미터 제거 · 우회 코드를 실제 API 호출로 교체. **수정과 그 호출부가 모두 범위 안 파일일 때만이다** — 하나라도 범위 밖으로 번지면 7번으로 넘긴다.
+6. **Fix trivial accepted flags directly by deleting a dead path, dropping a parameter, or using the real API.** — **수정과 그 호출부가 모두 범위 안 파일일 때만이다** — 하나라도 범위 밖으로 번지면 7번으로 넘긴다.
 7. **남은 `MUST KILL` 은 설계를 보고에 싣고 바로 고친다 — 승인은 `제약` 의 인코딩만 받는다**
    - 고치기 전에 항목마다 무엇을 바꾸는가 · 고칠 파일을 적어 둔다 — 9번 보고에 그대로 싣는다.
-   - 범위 안에서 근본 원인을 고치는 최소 수정이고, 이름 붙은 우회 코드는 모두 지운다. **증상 가드(조건 하나 더 거는 방어 코드)를 더하지 않는다.** 근본 원인이 범위 밖이면 범위 안의 최소 수정만 하고 나머지는 열린 항목으로 남긴다.
-   - `제약` 은 항목마다 가장 싼 인코딩(타입·런타임 검사·테스트·린트)을 한 화면에 보이고, 사용자가 고른 것만 인코딩한다. 고르지 않은 `제약` 주석은 지운 채로 두고 「강제되지 않는 제약」으로 보고한다.
+   - **Implement the smallest root-cause fix in scope. Remove every named workaround. If the root cause is out of scope, land the smallest in-scope fix and report the rest open. Never bolt on symptom guards.** — 증상 가드는 조건 하나 더 거는 방어 코드다.
+   - **Offer the cheapest in-scope type, runtime, test, or CI lint. Wait for interactive approval.** — `제약` 항목마다 후보를 한 화면에 보이고, 사용자가 고른 것만 인코딩한다. **If approved, encode then delete. Otherwise delete, report the constraint open, and sketch out-of-scope work.** — 고르지 않은 `제약` 은 「강제되지 않는 제약」으로 보고하고, 그 제약을 강제하려면 범위 밖에서 무엇을 바꿔야 하는지 한 줄로 적는다.
    - 사용자가 응답할 수 없는 실행(루프·예약)이면 인코딩만 건너뛰고 `제약` 은 전부 「강제되지 않는 제약」이다.
 8. **빌드·테스트를 다시 돌린다** — 2번 기준선에 없던 실패만 이 스킬의 편집 탓으로 본다. 원인 편집을 Edit 로 되돌리고 그 항목을 열린 항목으로 옮긴다. **`git checkout`·`git restore` 는 쓰지 않는다** — diff 모드에서는 사용자의 미커밋 변경까지 지운다. 기준선부터 있던 실패는 그대로 보고한다.
 9. **보고한다**
-   - 범위 · 지운 주석 수 · 고친 `불일치` 주석 수 · 리뷰어 재실행 여부 · 거부한 행과 근거(두 번째 거부가 있으면 「주석 정리 실패」) · 바로 고친 것 · 7번 설계와 고친 것 · 승인받은 인코딩 · 열린 항목(거부 2회 · 범위 밖 원인 · 고르지 않은 항목 · 강제되지 않는 제약) · 2번·8번 검증 출력 중 판정에 쓴 줄.
+   - 범위 · 지운 주석 수 · 고친 `불일치` 주석 수 · 리뷰어 재실행 여부 · 거부한 행과 근거(두 번째 거부가 있으면 「주석 정리 실패」) · 바로 고친 것 · 7번 설계와 고친 것 · 제시한 인코딩(encoding offers) · 승인받은 인코딩 · 열린 항목(거부 2회 · 범위 밖 원인 · 고르지 않은 항목 · 강제되지 않는 제약과 범위 밖 스케치) · 2번·8번 검증 출력 중 판정에 쓴 줄.
    - **지운 주석의 이유** — 리뷰어 `이력` 칸이 `없음` 인 행의 이유를 커밋 본문에 붙여 쓸 수 있는 문단으로 싣는다. 이력에 있는 이유는 옮기지 않는다 — 커밋 이력에서 되찾을 수 있다.
 
 ## 하지 않는 것
