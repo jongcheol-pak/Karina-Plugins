@@ -1,6 +1,6 @@
 # Notes 검증 지도
 
-> 생성할 기능 지도의 형태 예시다 — `../../SKILL.md` 3단계가 가리킨다. 원문은 pstack `create-verification-skill/references/feature-map-example/README.md`(`https://github.com/cursor/plugins/blob/ae5650febf4320793844c12c4adaa937f417f8da/pstack/skills/create-verification-skill/references/feature-map-example/README.md`) · Copyright (c) 2026 Lauren Tan · MIT(`https://github.com/cursor/plugins/blob/ae5650febf4320793844c12c4adaa937f417f8da/pstack/LICENSE`). 한글로 옮겼고, 기능 파일의 절 이름과 명령은 원문 그대로다(이 색인의 절 이름은 옮겼다) — 단 `NOTES_DATA_DIR` 과 증거 경로는 원문 `/tmp/notes-verify-$RUN_ID` 를 하니스 보관 루트 규약(`../../../TEMP-FILES.md`)의 찾는 순서에 맞춰 바꿨고, 「기능」 색인을 링크 목록에서 `닿는 코드` 열이 있는 표로 바꿨다(그 경로는 예시로 지은 것이다).
+> 생성할 기능 지도의 형태 예시다 — `../../SKILL.md` 3단계가 가리킨다. 원문은 pstack `create-verification-skill/references/feature-map-example/README.md`(`https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/create-verification-skill/references/feature-map-example/README.md`) · Copyright (c) 2026 Lauren Tan · MIT(`https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/LICENSE`). 한글로 옮겼고, 기능 파일의 절 이름과 명령은 원문 그대로다(이 색인의 절 이름은 옮겼다) — 단 `NOTES_DATA_DIR` 과 증거 경로는 원문 `/tmp/notes-verify-$RUN_ID` 를 하니스 보관 루트 규약(`../../../TEMP-FILES.md`)의 찾는 순서에 맞춰 바꿨고, 「기능」 색인을 링크 목록에서 `닿는 코드` 열이 있는 표로 바꿨다(그 경로는 예시로 지은 것이다).
 
 이 폴더는 Notes 의 사용자 기능을 검증하는 유지 대상 정본이다. 앱을 조작하기 전에 이 색인을 읽고, 맞는 기능 파일을 조작법으로 쓴다.
 

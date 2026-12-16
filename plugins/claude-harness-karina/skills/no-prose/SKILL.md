@@ -1,6 +1,6 @@
 ---
 name: no-prose
-description: 에이전트가 읽는 산문(CLAUDE.md·AGENTS.md·규칙·스킬 문서)을 주장 단위로 감사해, 코드를 되풀이하는 주장은 지우고 강제할 수 있는 주장은 lint·테스트·타입으로 바꾼 뒤 지우며, 남은 산문은 `실험` 인자를 줬을 때 블라인드 제거 실험으로 거른다. 직접 호출은 커밋하지 않는다. 사용자 호출 전용.
+description: 에이전트가 읽는 산문(CLAUDE.md·AGENTS.md·규칙·스킬 문서)을 주장 단위로 감사해 코드로 옮길 수 있는 것은 옮기고 지운다.
 argument-hint: "[경로…] [실험]"
 disable-model-invocation: true
 ---

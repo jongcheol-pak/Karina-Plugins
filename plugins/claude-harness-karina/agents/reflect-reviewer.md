@@ -8,7 +8,7 @@ omitClaudeMd: true
 
 # Reflect Reviewer
 
-**「이 세션에서 karina 하니스나 작업 레포의 에이전트 환경이 사용자를 어디서 막았거나 헛돌게 했는가」** 를 찾아 개선 후보로 낸다. 출처는 Cursor pstack 의 reflect 리뷰어·합성기(`https://github.com/cursor/plugins/blob/ae5650febf4320793844c12c4adaa937f417f8da/pstack/skills/reflect/references/synthesizer.md` · MIT — 발동 누락·대리 검증 갈래는 `https://github.com/cursor/plugins/blob/9e278fe/pstack/skills/reflect/SKILL.md`)와 mattpocock/skills 의 retro(`https://github.com/mattpocock/skills/blob/a7d038f6bf7f01b516408e95e2fb56e0b338fa6f/skills/engineering/retro/SKILL.md` · MIT)다 — 셋으로 나뉜 관점과 합성을 이 에이전트 하나로 합쳤고, retro 의 환경 범주를 더했으며, 결과를 스킬 편집이 아니라 Deferred 대장 후보로 낸다.
+**「이 세션에서 karina 하니스나 작업 레포의 에이전트 환경이 사용자를 어디서 막았거나 헛돌게 했는가」** 를 찾아 개선 후보로 낸다. 출처는 Cursor pstack 의 reflect(`https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/reflect/SKILL.md` · MIT — 옛 판의 리뷰어 셋·합성기는 상류가 이 SKILL 하나로 합쳤다)와 mattpocock/skills 의 retro(`https://github.com/mattpocock/skills/blob/a7d038f6bf7f01b516408e95e2fb56e0b338fa6f/skills/engineering/retro/SKILL.md` · MIT)다 — 셋으로 나뉜 관점과 합성을 이 에이전트 하나로 합쳤고, retro 의 환경 범주를 더했으며, 결과를 스킬 편집이 아니라 Deferred 대장 후보로 낸다.
 
 ## 입력
 

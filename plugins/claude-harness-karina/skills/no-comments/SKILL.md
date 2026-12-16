@@ -1,12 +1,12 @@
 ---
 name: no-comments
-description: 지정한 파일(없으면 base 브랜치 대비 diff)의 코드 주석을 읽기 전용 리뷰어 comment-reviewer 에게 판정받아 지우고, 주석이 감추던 결함(MUST KILL)은 범위 안에서 바로 고치며 제약 주석을 코드로 옮길 때만 승인받는다. 직접 호출은 커밋하지 않는다. 사용자 호출 전용이다.
+description: 지정한 파일(없으면 base 브랜치 대비 diff)의 코드 주석을 comment-reviewer 판정으로 지우고, 주석이 감추던 결함은 바로 고친다.
 disable-model-invocation: true
 ---
 
 # No comments
 
-> 출처는 Cursor pstack 의 no-comments 다 — 고정 위치 `https://github.com/cursor/plugins/blob/ae5650febf4320793844c12c4adaa937f417f8da/pstack/skills/no-comments/SKILL.md`. Copyright (c) 2026 Lauren Tan · MIT(`https://github.com/cursor/plugins/blob/ae5650febf4320793844c12c4adaa937f417f8da/pstack/LICENSE`).
+> 출처는 Cursor pstack 의 no-comments 다 — 고정 위치 `https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/no-comments/SKILL.md`. Copyright (c) 2026 Lauren Tan · MIT(`https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/LICENSE`).
 >
 > **원문과 다르게 한 것** — ① 리뷰어 `comment-reviewer` 는 읽기 전용이고 주석 삭제는 이 세션이 검수 뒤에 한다 ② 원문의 `/architect` 스케치 대신 설계를 보고에 싣고 바로 고친다 — 승인은 원문처럼 제약 인코딩만 받는다 ③ 직접 호출은 커밋하지 않는다 — diff 모드는 사용자의 미커밋 변경 위에서 돌아, 커밋하면 그 변경이 함께 들어간다④ 남길 주석의 기준은 `../implement/references/code-style.md`「주석」 하나다 ⑤ 편집 전 빌드·테스트 기준선을 둔다.
 > **들이지 않은 파일** — 없다(원문 폴더는 SKILL.md 하나). 리뷰어는 `../../agents/comment-reviewer.md` 로 번안했다.

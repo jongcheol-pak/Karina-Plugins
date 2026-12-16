@@ -1,6 +1,6 @@
 ---
 name: plan-draft
-description: 계획을 plan.md 가 아니라 별도 초안 파일(plans/drafts/)에 저장해 두고, 나중에 골라 진행·수정·삭제한다. 진행하면 karina:plan 으로 다시 검토·승인받아 plan.md 로 올리고 초안은 지운다. 다른 세션이 plan.md 로 작업 중일 때 쓴다. 사용자 호출 전용.
+description: 다른 세션이 plan.md 를 쓰는 동안 계획을 초안 파일(plans/drafts/)에 저장해 두고, 나중에 골라 진행·수정·삭제한다.
 disable-model-invocation: true
 ---
 

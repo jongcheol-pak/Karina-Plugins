@@ -1,6 +1,6 @@
 ---
 name: temp-cleanup
-description: karina 임시 폴더(%TEMP%\karina-plugin)와 보관 폴더(%LOCALAPPDATA%\karina-plugin — 검증 증거·백업)의 항목을 표로 보이고 사용자가 고른 것만 지운다 — 자동으로 지우지 않는 백업도 여기서 지운다. 사용자 호출 전용.
+description: karina 임시 폴더(%TEMP%\karina-plugin)와 보관 폴더(%LOCALAPPDATA%\karina-plugin)의 항목을 표로 보이고 고른 것만 지운다.
 disable-model-invocation: true
 ---
 
