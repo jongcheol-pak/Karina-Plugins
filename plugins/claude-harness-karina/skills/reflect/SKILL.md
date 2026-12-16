@@ -9,8 +9,8 @@ disable-model-invocation: true
 
 > 출처는 Cursor pstack 의 reflect 다 — 고정 위치 `https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/reflect/SKILL.md`. Copyright (c) 2026 Lauren Tan · MIT(`https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/LICENSE`).
 >
-> **원문과 다르게 한 것** — ① 리뷰어 셋(judgment·tooling·divergent)과 합성기를 읽기 전용 에이전트 `reflect-reviewer` 하나로 합쳤다 ② 승인된 후보를 스킬 편집으로 적용하지 않고 Deferred 대장에 올리기만 한다 — 스킬 수정은 별도 `karina:plan` 회차가 맡는다(`docs/decisions-archive.md` 2026-10-20 reflect 기각 사유) ③ Backlog 를 승인 없이 트래커에 올리지 않고, 사용자가 고른 후보만 등재한다 ④ 전사 원본 대신 스크립트 요약을 읽힌다.
-> **들이지 않은 파일** — `references/judgment-reviewer.md` · `references/tooling-reviewer.md` · `references/divergent-reviewer.md` · `references/synthesizer.md`(쓸모 있는 관점은 `../../agents/reflect-reviewer.md` 에 합쳤다).
+> **원문과 다르게 한 것** — ① 전사를 이 세션이 아니라 읽기 전용 에이전트 `reflect-reviewer` 가 읽는다 ② 승인된 후보를 스킬 편집으로 적용하지 않고 Deferred 대장에 올리기만 한다 — 스킬 수정은 별도 `karina:plan` 회차가 맡는다(2026-10-20 reflect 기각 — 결정 아카이브는 지워져 `git log -S "reflect" -- docs/decisions-archive.md` 로 찾는다) ③ Backlog 를 승인 없이 트래커에 올리지 않고, 사용자가 고른 후보만 등재한다 ④ 전사 원본 대신 스크립트 요약을 읽힌다.
+> **들이지 않은 파일** — 없다(원문 폴더는 SKILL.md 하나 — 옛 판의 리뷰어 셋·합성기 references 는 상류가 이 SKILL 하나로 합쳤다).
 >
 > 환경 범주의 출처는 mattpocock/skills 의 retro 다 — 고정 위치 `https://github.com/mattpocock/skills/blob/a7d038f6bf7f01b516408e95e2fb56e0b338fa6f/skills/engineering/retro/SKILL.md` · MIT. **원문과 다르게 한 것** — ① 다른 세션 로그를 찾아 읽지 않는다 — 현재 세션 전사, 이력 모드면 작업 레포 커밋만 읽는다 ② `writing-for-agents` 스킬 대신 대장 줄 문체는 `../WRITING.md` 가 맡는다 ③ 후보를 적용하지 않고 대상의 대장에 올린다(글로벌은 보고만) ④ 범주를 별도 스킬이 아니라 `reflect-reviewer` 에 합쳤다.
 
@@ -36,6 +36,6 @@ disable-model-invocation: true
 ## 하지 않는 것
 
 - **스킬·hook·에이전트 파일과 작업 레포·글로벌 지침 파일을 고치지 않는다** — 대장 등재만 한다. 후보가 가리키는 수정은 사용자가 나중에 `karina:plan` 으로 부른다.
-- **push 하지 않는다** — 로컬 커밋까지다.
+- **Never open a PR or push.** — 로컬 커밋까지다.
 - **다른 세션·다른 프로젝트의 전사를 읽지 않는다** — 그 세션의 개선 후보는 그 세션에서 부른다.
 - **사용자가 고르지 않은 후보를 올리지 않는다.**
