@@ -19,6 +19,7 @@
 - **삭제 먼저** · **무언가를 더하기 전에 바꾸려는 기능이 지나는 영역(그 task 가 고치는 파일과 그 호출 경로)의 죽은 코드·중복 검증·안 쓰이는 참조를 먼저 지운다 — 기본값은 삭제이고, 레포 전체를 훑는 정리는 하지 않는다** — 더한 뒤에 지우면 새 코드가 이미 옛 잔재에 기대 있고, 지우지 않으면 다음 작업자가 죽은 경로를 살아 있는 것으로 읽는다.
 - **옛 API 정리** · **새 내부 API 가 단순화·리팩토링 목적이고 프로젝트가 조율된 파괴 변경을 흡수할 수 있으면, 호환 계층을 남기지 않고 호출부를 같은 회차에 옮긴 뒤 옛 API 를 지운다 — 호출부가 plan Files 밖이어도 옮기고, 외부 소비자가 있는 API(외부에 공개된 API)의 삭제·호환을 깨는 변경만 plan 의 승인 필요 항목으로 넘긴다. 리팩토링 전의 구현 세부만 단언하던 테스트는 지우고(지운 테스트마다 무엇을 단언하던 것인지 커밋 본문에 적는다), 계약을 재는 테스트는 새 계약을 단언하게 갱신한다** — 두 경로가 남으면 다음 작업자(에이전트 포함)는 먼저 찾은 쪽을 복사해 두 경로가 함께 호출부를 늘리고, 호환 계층은 지울 날을 기다리며 영구히 남는다.
 - **도메인 모델 신호** · **새 기능이 기존 if/else 사슬에 분기 하나를 더하거나 첫 boolean 과 동기화해야 하는 두 번째 boolean 을 만들거나, 변형마다 다른 필드를 선택 필드 묶음으로 표현하면, 흩어진 조건 대신 상태를 한 타입(열거·판별 유니온·상태 머신)으로 모을 신호다 — 그 타입이 분기를 줄일 때만 쓰고, 새로 쓰는 코드에 적용하며, 기존 코드는 plan 이 구조만 바꾸는 task 로 정했을 때만 이 신호로 재구성한다(목표 형태는 그 task 의 `**구조**` 줄). 언어가 지원하면 변형을 더했을 때 빠진 분기가 컴파일·린트에서 드러나게 망라 검사를 둔다. 타입을 더 좁게 강화하는 것은 느슨한 타입이 null 강제(`!`·`!!`)·캐스트·「일어날 수 없음」 예외를 강요하는 자리에서만 한다** — 조건이 흩어지면 불가능한 조합이 표현 가능해져 그 조합이 버그가 된다. 망라 검사가 없으면 새 변형은 기본 분기로 조용히 흘러간다. 줄이지 못하는 타입은 글로벌 「이 추상화를 빼면 코드가 더 단순해지는가」에 걸린다.
+- **전달 계층** · **Collapse layers that only forward: wrappers with one caller, adapters with no second implementation, pass-through methods.** — 새로 쓰는 코드에 이 셋을 만들지 않는다. 기존 코드의 래퍼 정리는 plan 이 구조만 바꾸는 task 로 정했을 때만 하고, 그 task 의 앞선 삭제 task 가 맡는다(`../../plan/references/plan-template.md`「작업 단계」 ⓑ). 다 쓴 코드는 *"can a new reader answer "where does X come from?" and "what can change X?" in under 30 seconds?"* 로 시험한다. 답하지 못하면 계층이나 상태를 줄인다(원문 `https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/principle-minimize-reader-load/SKILL.md` :11·15 · MIT) — 계층 하나마다 읽는 쪽이 값의 출처를 찾아 파일을 한 번 더 열어야 하고, 넘기기만 하는 계층은 그 비용을 치르고도 아무것도 가르지 않는다.
 
 ## 파일은 그 프로젝트의 관례로 저장한다
 
@@ -29,15 +30,15 @@
 
 ## 설계 냄새
 
-> 출처는 mattpocock/skills 의 code-review 「smell baseline」(Fowler *Refactoring* 3장)이다 — 고정 위치 `https://github.com/mattpocock/skills/blob/d65391149dbb5fe76478e76fa8d5122b2aa5a70e/skills/engineering/code-review/SKILL.md` · MIT. **원문과 다르게 한 것** — ① 지적마다 hunk 인용과 구체적 비용을 요구한다 ② 글로벌 「수정」 절이나 이 파일 앞 절이 이미 정한 다섯은 그 규칙으로 판정한다 ③ 문서 변경은 보지 않는다.
+> 출처는 mattpocock/skills 의 code-review 「smell baseline」(Fowler *Refactoring* 3장)이다 — 고정 위치 `https://github.com/mattpocock/skills/blob/d65391149dbb5fe76478e76fa8d5122b2aa5a70e/skills/engineering/code-review/SKILL.md` · MIT. **원문과 다르게 한 것** — ① 지적마다 hunk 인용과 구체적 비용을 요구한다 ② 글로벌 「수정」 절이나 이 파일 앞 절이 이미 정한 여섯은 그 규칙으로 판정한다 ③ 문서 변경은 보지 않는다.
 
 - **`completion-reviewer` 가 `git diff BASE..HEAD` 의 코드 파일 hunk 에 아래 열둘을 대 본다 — 문서(`*.md`) 변경은 보지 않는다** — 열둘 모두 코드 구조의 개념이다. 쓰는 쪽도 첫 코드 task 전에 이 절을 함께 읽는다.
 - **지적은 늘 MINOR 이고 `가능한 <냄새 이름>` 으로 적는다** — 냄새는 판단 사항이지 규칙 위반이 아니다(원문 *"Always a judgement call ... never a hard violation"*).
 - **지적마다 hunk 를 인용하고 구체적 비용을 적는다 — 다음 변경이 몇 곳을 고치게 하는가, 호출자가 무엇을 더 알아야 하는가** — 비용 없는 지적은 `final-review.md` 필터 패스 ⓑ 가 출력 없이 버린다.
-- **레포 문서(`AGENTS.md`·`docs/conventions.md`)가 허용한 형태는 지적하지 않고, 판정 근거가 붙은 다섯은 그 규칙의 기준으로만 판정한다** — 원문 *"The repo overrides"*. 그 규칙을 여기 다시 적지 않는다(머리말).
+- **레포 문서(`AGENTS.md`·`docs/conventions.md`)가 허용한 형태는 지적하지 않고, 판정 근거가 붙은 여섯은 그 규칙의 기준으로만 판정한다** — 원문 *"The repo overrides"*. 그 규칙을 여기 다시 적지 않는다(머리말).
 
 - **Mysterious Name** — 이름이 맡은 일이나 담은 값을 드러내지 못한다 → 판정 근거: 글로벌 「이름은 그것이 맡은 일을 좁혀서 부른다」
-- **Duplicated Code** — 같은 논리 모양이 변경 안의 여러 hunk·파일에 있다 → 판정 근거: 글로벌 「실제 중복이 3회 이상일 때만 공통화한다」 — 두 곳이면 지적하지 않는다
+- **Duplicated Code** — 같은 논리 모양이 변경 안의 여러 hunk·파일에 있다 → 판정 근거: 글로벌 「실제 중복이 3회 이상일 때만 공통화한다」 — 두 곳이면 지적하지 않는다. 단 함께 바뀌어야 하는 같은 값·조건·선택의 사본은 두 곳부터 지적한다 — **Consolidate decisions. Do not repeat the same choice in several places.**(`https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/principle-laziness-protocol/SKILL.md` :9 · MIT) — 한쪽만 고치면 둘이 갈린다
 - **Feature Envy** — 함수가 자기 데이터보다 다른 객체의 데이터를 더 많이 읽는다 → 그 데이터가 있는 쪽으로 옮긴다
 - **Data Clumps** — 같은 필드·인자 몇 개가 늘 함께 다닌다 → 한 타입으로 묶어 넘긴다
 - **Primitive Obsession** — 원시값·문자열이 자기 타입을 가져야 할 도메인 개념을 대신한다 → 판정 근거: 위 「도메인 모델 신호」
@@ -46,7 +47,7 @@
 - **Divergent Change** — 한 파일·모듈이 서로 무관한 여러 이유로 고쳐진다 → 바뀌는 이유가 모듈마다 하나가 되게 나눈다
 - **Speculative Generality** — 요구에 없는 필요를 위한 추상화·인자·확장점이 있다 → 판정 근거: 글로벌 「"나중에 필요할 것 같은 코드"는 추가하지 않는다」
 - **Message Chains** — 호출자가 기대면 안 되는 `a.b().c().d()` 탐색이 있다 → 첫 객체의 메서드 하나 뒤로 숨긴다
-- **Middle Man** — 클래스·함수가 거의 위임만 한다 → 판정 근거: 글로벌 「이 추상화를 빼면 코드가 더 단순해지는가」
+- **Middle Man** — 클래스·함수가 거의 위임만 한다 → 판정 근거: 글로벌 「이 추상화를 빼면 코드가 더 단순해지는가」 · 위 「전달 계층」
 - **Refused Bequest** — 하위 타입이 물려받은 것을 대부분 무시하거나 덮어쓴다 → 상속을 끊고 합성으로 바꾼다
 
 ## 테스트 케이스를 쓸 때
