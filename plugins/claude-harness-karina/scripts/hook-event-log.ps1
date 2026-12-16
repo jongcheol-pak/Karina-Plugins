@@ -27,7 +27,7 @@ function Write-HookEvent {
             ts       = (Get-Date).ToString('yyyy-MM-ddTHH:mm:sszzz')
             hook     = $Hook
             decision = $Decision
-            rule     = if ($Rule -and $Rule.Length -gt $(if ($Decision -eq 'slow') { 400 } else { 120 })) { $Rule.Substring(0, $(if ($Decision -eq 'slow') { 400 } else { 120 })) } else { $Rule }
+            rule     = if ($Rule -and $Rule.Length -gt $(if ($Decision -eq 'slow') { 600 } else { 120 })) { $Rule.Substring(0, $(if ($Decision -eq 'slow') { 600 } else { 120 })) } else { $Rule }
         }
         if (-not [string]::IsNullOrWhiteSpace($SessionId)) {
             $sid = $SessionId -replace '[^\w.-]', '_'
@@ -91,6 +91,11 @@ function Get-HookRepeatNotice {
 function Write-HookSlowEvent {
     param([string]$Hook, [string]$CommandText = '', [string]$SessionId = '', [Nullable[datetime]]$EntryAt = $null, [string]$Detail = '')
     try {
+        if ($global:KarinaHookSlowParts -is [System.Collections.Generic.List[string]] -and $Hook -ne 'hook-dispatch') {
+            if ($Detail) { $global:KarinaHookSlowParts.Add($Hook + ':' + $Detail) }
+            if ($CommandText -and -not $global:KarinaHookSlowCmd) { $global:KarinaHookSlowCmd = $CommandText }
+            return
+        }
         $limitMs = [long]5000
         $parsed = [long]0
         if ([long]::TryParse([string]$env:KARINA_HOOK_SLOW_MS, [ref]$parsed) -and $parsed -ge 0) { $limitMs = $parsed }

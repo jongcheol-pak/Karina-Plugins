@@ -54,6 +54,10 @@ function Resolve-HdScriptPaths([string[]]$Names) {
 $hdPaths = @(Resolve-HdScriptPaths $hdNames)
 $hdAdvPaths = @(Resolve-HdScriptPaths $hdAdvNames)
 
+if ($Blocking) {
+    $global:KarinaHookSlowParts = New-Object System.Collections.Generic.List[string]
+    $global:KarinaHookSlowCmd = ''
+}
 $global:KarinaHookStdin = [Console]::In.ReadToEnd()
 $hdEvent = $null
 $hdSid = ''
@@ -187,10 +191,10 @@ try {
 if ($Blocking -and -not $hdTimedOut) {
     try {
         . (Join-Path $PSScriptRoot 'hook-event-log.ps1')
-        Write-HookSlowEvent 'hook-dispatch' -SessionId $hdSid -Detail ('scripts=' + ($hdScriptMs -join ','))
+        Write-HookSlowEvent 'hook-dispatch' ([string]$global:KarinaHookSlowCmd) -SessionId $hdSid -Detail ((@('scripts=' + ($hdScriptMs -join ',')) + @($global:KarinaHookSlowParts)) -join ' ')
     } catch {}
 }
-Remove-Variable -Name KarinaHookT0 -Scope Global -ErrorAction SilentlyContinue
+Remove-Variable -Name KarinaHookT0, KarinaHookSlowParts, KarinaHookSlowCmd -Scope Global -ErrorAction SilentlyContinue
 
 if ($hdContexts.Count -gt 0) {
     if ($hdFirstEvent) { $hdEvent = $hdFirstEvent }

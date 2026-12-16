@@ -181,6 +181,19 @@ Assert-Case -Name "hook-dispatch: 느린 묶음 — 기준 이상이면 startup_
 $hdSlow0 = @(Get-HdBundleSlow).Count
 $r = Invoke-Hook $hdFakeDispatch $hdIn -Arguments @('-Blocking', 'f-ctx.ps1') -Process
 Assert-Case -Name "hook-dispatch: 느린 묶음 (음성) — 기준 밑이면 slow 줄이 없다" -R @{ code = $r.code; out = "n=$(@(Get-HdBundleSlow).Count - $hdSlow0)" } -ExpectExit 0 -ExpectContains 'n=0'
+function Get-HdBashSlow {
+    $dir = Join-Path $env:USERPROFILE '.claude/.state/hook-events'
+    if (-not (Test-Path -LiteralPath $dir)) { return @() }
+    return @(Get-ChildItem -LiteralPath $dir -Filter '*.jsonl' | ForEach-Object { Get-Content -LiteralPath $_.FullName -Encoding UTF8 } | Where-Object { $_ -match '"decision":"slow"' -and $_ -match '"session_id":"hd-bash"' -and $_ -notmatch 'deadline-near' })
+}
+$hdSlow0 = @(Get-HdBashSlow).Count
+$env:KARINA_HOOK_SLOW_MS = '0'
+try { $r = Invoke-Hook 'hook-dispatch.ps1' (New-HdBashJson 'git status') -Arguments $hdBashPair -Process } finally { $env:KARINA_HOOK_SLOW_MS = $hdPrevSlow }
+$hdSlowNew = @(Get-HdBashSlow | Select-Object -Skip $hdSlow0)
+$hdSlowHooks = ($hdSlowNew | ForEach-Object { if ($_ -match '"hook":"([^"]+)"') { $Matches[1] } }) -join ','
+$hdSlowOne = if ($hdSlowNew.Count -eq 1) { $hdSlowNew[0] } else { '' }
+Assert-Case -Name "hook-dispatch: 느린 차단 묶음은 한 호출에 slow 한 줄 — 묶음 안 스크립트는 따로 쓰지 않는다" -R @{ code = $r.code; out = "n=$($hdSlowNew.Count) hooks=$hdSlowHooks" } -ExpectExit 0 -ExpectContains 'n=1 hooks=hook-dispatch'
+Assert-Case -Name "hook-dispatch: 느린 차단 묶음 줄에 guard-bash 세부와 명령이 실린다" -R @{ code = $r.code; out = "detail=$($hdSlowOne -match 'scripts=block-destructive\.ps1:\d+,guard-bash\.ps1:\d+ guard-bash:load_ms=\d+ checks=') cmd=$($hdSlowOne -match '"cmd":"git status"')" } -ExpectExit 0 -ExpectContains 'detail=True cmd=True'
 $r = Invoke-Hook $hdFakeDispatch $hdIn -Arguments @('-Blocking', 'f-prio.ps1') -Process
 Assert-Case -Name "hook-dispatch: 우선순위 — 차단 묶음 프로세스는 AboveNormal 로 돈다" -R $r -ExpectExit 0 -ExpectContains 'prio=AboveNormal'
 
