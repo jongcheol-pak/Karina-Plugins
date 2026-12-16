@@ -381,6 +381,10 @@ dot-source 는 넷 남아 있다 — 커밋 시점 검사인 `guard-commit-secre
 
 **기동·점검·정리만 든 반복은 알리지 않는다(2026-12-02 · reflect 55011fd0 · 골든 SV-repeat-lifecycle·SV-repeat-cleanup·SV-repeat-mixed·SV-repeat-computer·SV-repeat-name·SV-first-cli).** 반복(세션 마커가 있을 때)에서 명령이 맞힌 스킬 스크립트가 전부 확장자를 뺀 이름이 `launch`·`doctor`·`cleanup` 과 정확히 같고(대소문자 무시 · `create-verification-skill` 의 Launch·Doctor·Cleanup 단계) 명령에 `computer`·`shot` 낱말이 없으면 아무것도 내지 않는다. Karina plan 7 implement 루프에서 메인이 앱 CLI(`plugin …`) 실기를 위해 `launch.ps1`·`cleanup.ps1` 만 돌린 호출에 반복 한 줄이 31번 실렸고 전부 무시됐다. 첫 경고는 기동 스크립트에도 그대로 낸다 — 이 경고가 생긴 실해(ac63cf7d)가 메인의 `launch.ps1` 직접 실행이라, 첫 경고까지 끄면 그 회귀를 다시 연다. 전문 셋째 줄이 CLI 실기용 기동·정리를 「그대로 진행」 으로 적는다. 이름 대조라 기동 스크립트 이름이 다른 검증 스킬(`launch-app.ps1` 등)에서는 반복 한 줄이 그대로 남는다(경고 전용 — 정확도보다 회귀 방지 쪽).
 
+**종료 스크립트와 하위 명령 꼴도 같은 면제를 받는다(2026-12-17 · 골든 SV-repeat-stop·SV-repeat-subcmd·SV-repeat-subcmd-op).** 면제 이름에 `stop` 을 더하고, 맞힌 스크립트 바로 뒤 토큰이 `launch`·`doctor`·`cleanup`·`stop` 이면 그 하위 명령을 이름으로 본다 — verify-moa 는 정리를 `stop.ps1` 로 하고, verify-aisubtitle 은 `verify.ps1 launch|cleanup` 처럼 스크립트 하나에 하위 명령을 붙여 이름 대조가 늘 빗나갔다(2026-12 이벤트 로그 58건 중 3건). 하위 명령이 그 밖(`nodes`·`shot`)이면 반복 경고는 그대로다.
+
+**plan Files 가 그 검증 스킬 자체를 고치면 경고하지 않는다(2026-12-17 · 골든 SV-self-edit·SV-self-edit-neg).** cwd 에서 위로 `.git` 경계까지 처음 만난 `plan.md` 의 `- **Files**:` 줄에 그 스킬 폴더(`skills/<이름>/`)가 있으면 침묵한다 — 헬퍼를 고치는 회차는 메인이 그 헬퍼를 직접 돌려 시험할 수밖에 없다(MOA 「verify-moa 조작 수단을 orca computer CLI 로 옮기기」 회차에 6건). Files 줄 밖의 언급은 보지 않는다. plan.md 는 스크립트 경로를 맞힌 뒤에만 읽는다.
+
 ## §26 warn-reference-cat: 스킬 참조 문서·SKILL.md 를 셸로 통째 읽으면 Read 안내
 
 **왜 경고인가.** `plan/SKILL.md` 는 참조 문서를 목차로 보고 필요한 절만 Read 로 읽게 하고, `implement/SKILL.md` 는 루프 진입 문서를 Read 하라고 적는다. 그런데도 Karina-Mobile 세션(ee7ecb4d · 2026-11-23 reflect)이 plan·implement 진입 때 `loop-stop-patterns.md`·`loop-pacing.md` 등을 `cat` 으로 통째 읽어 출력 49KB 가 파일로 빠지고 24KB 를 Read 로 다시 읽었다 — 앞선 실측(43KB 출력 뒤 23KB 재독)에 이은 재발이다. 문면은 무엇을 읽을지를 정하지만 어긴 것은 수단이라, 수단이 쓰이는 자리에서 알린다. 짧은 문서를 `cat` 하는 것은 해가 없어 막지 않는다.

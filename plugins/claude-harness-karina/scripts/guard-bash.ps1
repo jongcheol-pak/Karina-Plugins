@@ -426,6 +426,24 @@ function Invoke-WarnReferenceCat {
     return New-HookResult -Block $false -Stderr @($msg) -Context $msg
 }
 
+function Test-PlanEditsSkill([string]$Dir, [string]$Key) {
+    $cur = $Dir
+    while ($cur -and (Test-Path -LiteralPath $cur -PathType Container)) {
+        $plan = Join-Path $cur 'plan.md'
+        if (Test-Path -LiteralPath $plan -PathType Leaf) {
+            foreach ($l in @(Get-Content -LiteralPath $plan -Encoding UTF8 -ErrorAction SilentlyContinue)) {
+                if ($l -match '^\s*-\s*\*\*Files\*\*:' -and ($l -replace '\\', '/').ToLower().Contains($Key)) { return $true }
+            }
+            return $false
+        }
+        if (Test-Path -LiteralPath (Join-Path $cur '.git')) { break }
+        $parent = [System.IO.Path]::GetDirectoryName($cur.TrimEnd('\', '/'))
+        if (-not $parent -or $parent -eq $cur) { break }
+        $cur = $parent
+    }
+    return $false
+}
+
 # warn-screen-verifier: implement 루프 중 메인의 Verify 스킬 직접 실행 경고 — 근거는 `rules/bash-guard-rationale.md` §25
 function Invoke-WarnScreenVerifier {
     param($data)
@@ -451,17 +469,22 @@ function Invoke-WarnScreenVerifier {
         while ($i -lt $toks.Count -and $toks[$i] -match '^([A-Za-z_]\w*)=(.*)$') { $vars[$Matches[1]] = $Matches[2].Trim('"', "'"); $i++ }
         if ($i -ge $toks.Count) { continue }
         $toks = @($toks | ForEach-Object { $_.Trim('"', "'") })
-        $cands = if ($toks[$i] -match '^(?i)(pwsh|powershell|bash|sh|python3?|py|node|cmd)(\.exe)?$') { @($toks[($i + 1)..($toks.Count - 1)]) } else { @($toks[$i]) }
-        foreach ($c in $cands) {
-            $c = [regex]::Replace($c, '\$\{?([A-Za-z_]\w*)\}?', { param($m) if ($vars.ContainsKey($m.Groups[1].Value)) { $vars[$m.Groups[1].Value] } else { $m.Value } })
+        $first = if ($toks[$i] -match '^(?i)(pwsh|powershell|bash|sh|python3?|py|node|cmd)(\.exe)?$') { $i + 1 } else { $i }
+        $last = if ($first -gt $i) { $toks.Count - 1 } else { $i }
+        for ($k = $first; $k -le $last; $k++) {
+            $c = [regex]::Replace($toks[$k], '\$\{?([A-Za-z_]\w*)\}?', { param($m) if ($vars.ContainsKey($m.Groups[1].Value)) { $vars[$m.Groups[1].Value] } else { $m.Value } })
             $n = ($c -replace '\\', '/').ToLower()
-            if ($n.Contains($key) -and $n -match '\.(ps1|sh|py|cmd|bat|js)$') { $hits.Add([System.IO.Path]::GetFileNameWithoutExtension($n)) }
+            if (-not ($n.Contains($key) -and $n -match '\.(ps1|sh|py|cmd|bat|js)$')) { continue }
+            $name = [System.IO.Path]::GetFileNameWithoutExtension($n)
+            if ($k + 1 -lt $toks.Count -and $toks[$k + 1] -match '^(?i)(launch|doctor|cleanup|stop)$') { $name = $toks[$k + 1].ToLower() }
+            $hits.Add($name)
         }
     }
     if (-not $hits.Count) { return New-HookResult }
+    if (Test-PlanEditsSkill $cwd $key) { return New-HookResult }
     $seen = Join-Path $userHome ('.claude/.state/screen-verifier-warn/' + ($sid -replace '[^A-Za-z0-9._-]', '_'))
     if (Test-Path -LiteralPath $seen) {
-        $lifecycleOnly = -not @($hits | Where-Object { $_ -notin @('launch', 'doctor', 'cleanup') }).Count
+        $lifecycleOnly = -not @($hits | Where-Object { $_ -notin @('launch', 'doctor', 'cleanup', 'stop') }).Count
         if ($lifecycleOnly -and $cmd -notmatch '(?i)\b(computer|shot)\b') { return New-HookResult }
         $msg = '[SCREEN VERIFIER WARNING] (이 세션 반복 — 전문은 첫 경고) 검증 스킬 스크립트 직접 실행 — karina:screen-verifier 에 맡깁니다'
         return New-HookResult -Block $false -Stderr @($msg) -Context $msg

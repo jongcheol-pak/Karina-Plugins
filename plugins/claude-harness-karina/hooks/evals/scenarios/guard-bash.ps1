@@ -754,6 +754,20 @@ $r = Invoke-SvCase $bwRepo ($svLaunch + '; orca computer click --app x') $svSidB
 Assert-Case -Name "screen-verifier: 반복이라도 같은 명령에 computer 조작이 있으면 한 줄 경고 (SV-repeat-computer)" -R $r -ExpectExit 0 -ExpectContains '이 세션 반복'
 $r = Invoke-SvCase $bwRepo 'pwsh -NoProfile -File .claude/skills/verify-app/helpers/launch-app.ps1' $svSidB
 Assert-Case -Name "screen-verifier: 이름이 기동·점검·정리와 정확히 같지 않으면 반복 경고 (SV-repeat-name)" -R $r -ExpectExit 0 -ExpectContains '이 세션 반복'
+$r = Invoke-SvCase $bwRepo 'pwsh -NoProfile -File .claude/skills/verify-app/helpers/stop.ps1 -RunDir x' $svSidB
+Assert-Case -Name "screen-verifier: 같은 세션 반복이 종료 스크립트뿐이면 경고하지 않는다 (SV-repeat-stop)" -R $r -ExpectExit 0 -ExpectNotContains $svMark
+$r = Invoke-SvCase $bwRepo 'H=.claude/skills/verify-app/helpers/verify.ps1; pwsh -NoProfile -File $H cleanup -RunId x' $svSidB
+Assert-Case -Name "screen-verifier: 같은 세션 반복이 한 스크립트의 정리 하위 명령뿐이면 경고하지 않는다 (SV-repeat-subcmd)" -R $r -ExpectExit 0 -ExpectNotContains $svMark
+$r = Invoke-SvCase $bwRepo 'H=.claude/skills/verify-app/helpers/verify.ps1; pwsh -NoProfile -File $H nodes' $svSidB
+Assert-Case -Name "screen-verifier: 한 스크립트의 조작 하위 명령은 반복 경고 (SV-repeat-subcmd-op)" -R $r -ExpectExit 0 -ExpectContains '이 세션 반복'
+$svSelf = New-BwRepo 'sv-self' '- **Verify (앱 조작)**: `.claude/skills/verify-app/`'
+('# plan' + [Environment]::NewLine + '- **Files**: `.claude/skills/verify-app/helpers/shot.ps1` · `README.md`') | Set-Content (Join-Path $svSelf 'plan.md')
+$r = Invoke-SvCase $svSelf 'pwsh -NoProfile -File .claude/skills/verify-app/helpers/shot.ps1 -Name a'
+Assert-Case -Name "screen-verifier (음성): plan Files 가 검증 스킬 자체를 고치면 경고하지 않는다 (SV-self-edit)" -R $r -ExpectExit 0 -ExpectNotContains $svMark
+$svOther = New-BwRepo 'sv-other-plan' '- **Verify (앱 조작)**: `.claude/skills/verify-app/`'
+('# plan' + [Environment]::NewLine + '- **Files**: `src/app.rs`' + [Environment]::NewLine + '본문에 .claude/skills/verify-app/ 언급') | Set-Content (Join-Path $svOther 'plan.md')
+$r = Invoke-SvCase $svOther 'pwsh -NoProfile -File .claude/skills/verify-app/helpers/shot.ps1 -Name a'
+Assert-Case -Name "screen-verifier: plan Files 밖에서만 검증 스킬을 언급하면 경고 (SV-self-edit-neg)" -R $r -ExpectExit 0 -ExpectContains $svMark
 $rcMark = '[REFERENCE CAT WARNING]'
 $rcRef = 'C:/Users/u/.claude/plugins/cache/karina-plugins/karina/3.56.0/skills/implement/references/loop-pacing.md'
 function Invoke-RcCase([string]$Command, [string]$Tool = 'Bash') {
