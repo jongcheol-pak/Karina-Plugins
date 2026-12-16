@@ -1,11 +1,18 @@
 ---
 name: worktree-cleanup
-description: 병합이 끝난 git worktree 를 정리한다 — worktree 마다 병합 여부·미커밋 수정·PR·최근 세션을 감사 표로 보이고, 승인한 것만 미추적 파일을 백업한 뒤 지운다(브랜치는 남긴다). 한국어(worktree 정리/머지된 worktree 지워줘/worktree 가 디스크를 차지해)와 영어(clean up worktrees/prune merged worktrees)에 발동한다. worktree 만들기·브랜치 삭제에는 발동하지 않고, 병합 감사 없이 worktree 하나를 지정해 지우는 것은 Orca 의 orca-cli 다.
+description: 병합이 끝난 git worktree 를 감사 표로 보이고, 승인한 것만 미추적 파일을 백업한 뒤 지운다(브랜치는 남긴다). 「worktree 정리」「머지된 worktree 지워줘」「worktree 가 디스크를 차지해」「clean up worktrees」「prune merged worktrees」에 쓴다.
 ---
 
 # Worktree 정리
 
 병합된 worktree 폴더를 **백업한 뒤** 지운다. 판정과 삭제는 `scripts/worktree_cleanup.py` 가 하고, 이 문서는 사용자 게이트를 맡는다. 출력 열·버킷·종료 코드·주입 인자의 정본은 그 스크립트의 모듈 docstring 이다.
+
+## 발동 경계
+
+`description` 은 「무엇 + 언제」 두 문장이고, 세부 경계는 이 절이 정본이다(`../AUTHORING.md`「description 작성」).
+
+- **발동하지 않는 것** — worktree 만들기 · 브랜치 삭제.
+- **다른 스킬이 먼저다** — 병합 감사 없이 worktree 하나를 지정해 지우는 것은 Orca 의 orca-cli 다.
 
 ## 절차
 

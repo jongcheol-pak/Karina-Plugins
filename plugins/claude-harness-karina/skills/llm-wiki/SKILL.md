@@ -1,6 +1,6 @@
 ---
 name: llm-wiki
-description: LLM WIKI(Obsidian vault) 운영 스킬 — 프로젝트 등록·갱신(ingest)·삭제·상태 변경, 기능/가이드/레시피 추가, 점검(lint), 조회(위키에 적힌 구현 방법 찾기), 백업 복구, vault 경로 설정. "{프로젝트} 위키에 등록", "위키 업데이트", "{프로젝트} 변경분 위키에 반영", "위키 점검/lint", "위키 되돌려줘", "위키에서 {무엇} 찾아줘", "위키 vault 경로 바꿔줘", "add this project to the wiki", "search the wiki" 등에 발동하고, 코드 폴더에서도 호출된다. 위키를 말하지 않는 「변경분 반영」, 위키와 무관한 일반 지식 질문에는 발동하지 않는다(사용자가 위키를 명시해 찾으면 조회라 발동한다).
+description: LLM WIKI(Obsidian vault)를 운영한다 — 프로젝트 등록·갱신·삭제, 기능/가이드/레시피 추가, 점검, 조회, 백업 복구, vault 경로 설정. "{프로젝트} 위키에 등록", "위키 업데이트", "변경분 위키에 반영", "위키 점검", "위키 되돌려줘", "위키에서 {무엇} 찾아줘", "add this project to the wiki", "search the wiki" 에 쓴다.
 ---
 
 # LLM WIKI 운영 스킬
@@ -9,6 +9,13 @@ description: LLM WIKI(Obsidian vault) 운영 스킬 — 프로젝트 등록·갱
 규칙·타입·예산의 진실원천은 **이 스킬 번들**의 schema 네 파일 — `<skill>/references/wiki-schema.md`(코어·목차)와 그 목차가 가리키는 `schema-types.md`(§2)·`schema-budget.md`(§4·§7-2·§8)·`schema-lint.md`(§7) — 다. vault에는 SCHEMA.md 사본을 두지 않는다(번들만 사용).
 
 > **`<skill>` 경로**: 이 SKILL.md가 위치한 폴더(`${CLAUDE_PLUGIN_ROOT}/skills/llm-wiki`). 본문의 `<skill>/...` 참조는 모두 이 폴더 기준이며, 실제로는 이 SKILL.md와 같은 디렉터리의 `references/`·`scripts/`를 가리킨다.
+
+## 발동 경계
+
+`description` 은 「무엇 + 언제」 두 문장이고, 세부 경계는 이 절이 정본이다(`../AUTHORING.md`「description 작성」).
+
+- **발동한다** — 「위키 vault 경로 바꿔줘」 · 상태 변경 · 「위키 lint」 · 코드 폴더에서의 호출 · 사용자가 위키를 명시해 찾는 조회.
+- **발동하지 않는 것** — 위키를 말하지 않는 「변경분 반영」 · 위키와 무관한 일반 지식 질문.
 
 ## 절차 목차
 

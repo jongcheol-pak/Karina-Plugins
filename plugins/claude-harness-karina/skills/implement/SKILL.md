@@ -1,11 +1,19 @@
 ---
 name: implement
-description: 승인된 plan.md(`## Goal` 아래 `> 승인:` 줄에 날짜가 있는 것)의 task 를 T1부터 마지막까지 묻지 않고 실행하고, 끝난 뒤 한 번 보고한다. 승인된 plan 이 있거나 방금 제시된 plan 을 승인할 때 한국어(구현/이대로 진행/진행해/계속/T3부터 계속)와 영어(implement/proceed/go/continue)에 발동한다. 「plan 2부터」처럼 계획 번호로 체인을 잇는 요청은 karina:chain-plan 이다. 계획 없이 끝나는 한 줄 편집·오타·설정값 변경에는 발동하지 않는다.
+description: 승인된 plan.md(`> 승인:` 줄에 날짜가 있는 것)의 task 를 T1부터 마지막까지 묻지 않고 실행하고, 끝난 뒤 한 번 보고한다. 승인된 plan 이 있거나 방금 제시된 plan 을 승인할 때 「구현」「이대로 진행」「진행해」「계속」「T3부터 계속」「implement」「proceed」「continue」에 쓴다.
 ---
 
 # Implement
 
 승인된 `plan.md`를 끝까지 실행한다. **완료는 모든 task가 끝났을 때뿐이다.**
+
+## 발동 경계
+
+`description` 은 「무엇 + 언제」 두 문장이고, 세부 경계는 이 절이 정본이다(`../AUTHORING.md`「description 작성」).
+
+- **승인된 plan** — `## Goal` 아래 `> 승인:` 줄에 날짜가 있는 것이다.
+- **발동하지 않는 것** — 계획 없이 끝나는 한 줄 편집·오타·설정값 변경.
+- **다른 스킬이 먼저다** — 「plan 2부터」 처럼 계획 번호로 체인을 잇는 요청은 `karina:chain-plan`.
 
 ## 진행 중 사용자와의 소통
 

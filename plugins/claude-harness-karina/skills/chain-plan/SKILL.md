@@ -1,6 +1,6 @@
 ---
 name: chain-plan
-description: 사용자가 나눠 준 계획 목록(plan 1, plan 2, …)을 순서대로 끝내는 코디네이터다 — 계획마다 인터뷰를 먼저 끝내고 Orca 워커(새 세션)에서 karina:plan → karina:implement 를 돌린다. 한국어(계획 체인/plan 1·plan 2 순서대로/계획마다 새 세션에서)와 영어(chain plans/run these plans in order)에 발동하고, 멈춘 체인을 계획 번호로 잇는 재개(「plan 3부터 다시」/resume the chain from plan 2)도 이 스킬이다. Orca 터미널 안의 세션이 전제다. 계획 없이 워커·메시지만 다루는 조작은 Orca 의 orchestration 스킬이다.
+description: 사용자가 나눠 준 계획 목록(plan 1, plan 2, …)을 계획마다 Orca 워커에서 karina:plan → karina:implement 로 순서대로 끝낸다. 「계획 체인」「plan 1·plan 2 순서대로」「계획마다 새 세션에서」「chain plans」「run these plans in order」와 「plan 3부터 다시」 같은 체인 재개에 쓴다.
 ---
 
 # Chain Plan
@@ -8,6 +8,13 @@ description: 사용자가 나눠 준 계획 목록(plan 1, plan 2, …)을 순�
 사용자가 준 계획 목록을 **계획마다 새 세션(Orca 워커)에서** 계획 → 구현까지 순서대로 끝낸다.
 
 - **`references/` 문서는 Read 로 연다 — `grep -n '^## '` 줄 번호로 필요한 절만 offset·limit** — 셸 통째 출력은 파일로 빠져 다시 읽는다.
+
+## 발동 경계
+
+`description` 은 「무엇 + 언제」 두 문장이고, 세부 경계는 이 절이 정본이다(`../AUTHORING.md`「description 작성」).
+
+- **전제** — Orca 터미널 안의 세션이다(아래 「전제조건」).
+- **다른 스킬이 먼저다** — 계획 없이 워커·메시지만 다루는 조작은 Orca 의 orchestration 스킬이다.
 
 ## 전제조건
 

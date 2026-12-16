@@ -71,6 +71,7 @@ python trigger_eval.py --model opus       # 측정 모델 (기본 opus)
 - 판정식의 정본은 `trigger_eval.py` 의 순수 함수 `judge_case` 이고 `test_exit_code.py` 가 갈래마다 잰다
 - `status`: `pass` / `fail` / `timeout`(상한 초과) / `error`(1회 재시도 후에도 실패) / **`inconclusive`**(목표가 있는 케이스 — trigger · `route_to` 있는 no-trigger — 가 스킬 호출 전에 턴 소진. 위 「턴 상한」 참조. **`route_to` 없는 `no-trigger`에는 붙지 않는다**)
 - 발동률·오발동률은 **판정된 케이스만**(`pass`/`fail`) 분모로 삼는다 — timeout·error·inconclusive를 실패로 섞으면 환경 장애나 관측 실패가 트리거 품질 저하로 둔갑한다
+- **Run `k >= 2` independent trials per cell when stochastic variance could flip the verdict (report spread or `pass^k`, and call gaps inside noise inconclusive).** — 여기서는 description 을 바꾼 뒤 기준선과 판정이 뒤집힌 케이스만 `--filter <id>` 로 3회 더 돌려 다수결로 판정하고, 이 재판정에서는 timeout·inconclusive 를 FAIL 로 센다. 케이스당 1회 판정이 한 번 흔들리면 그것이 회귀·개선으로 읽힌다(위 기준선의 「재실행 3/3 PASS 의 변동」). 결과가 둘뿐인 판정은 3회면 갈리지 않아 다수결로 닫고, 판정 불가를 분모에서 빼면 뒤집힌 케이스가 실패를 숨기는 통로가 된다. 출처 pstack eval.md:20(`https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/poteto-mode/playbooks/eval.md`).
 
 ### 케이스 추가
 

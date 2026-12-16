@@ -1,6 +1,6 @@
 ---
 name: record-project-fact
-description: Records a CONFIRMED project fact (build/run/test command, DB access, artifact location, untested layers) into AGENTS.md — on request ("AGENTS.md에 기록", "빌드 명령 기록해줘", "AGENTS.md에서 이 항목 빼줘", and "기억해둬" for a confirmed command or a work pitfall/convention → docs/conventions.md, and a request to log a feature/scope hold·rejection decision → docs/decisions.md). Also on injection-limit signals ("AGENTS.md가 너무 커졌어", "주입 상한 임박"), RETROFIT ("AGENTS.md 정리해줘", "새 경계로 맞춰줘"), and creating a missing AGENTS.md when that alone is asked.
+description: Records a confirmed project fact into AGENTS.md, a work pitfall into docs/conventions.md, or a hold/rejection decision into docs/decisions.md. Use for "AGENTS.md에 기록", "빌드 명령 기록해줘", "AGENTS.md에서 이 항목 빼줘", "기억해둬", "이 결정 기록해", "AGENTS.md 정리해줘", "AGENTS.md가 너무 커졌어", or creating a missing AGENTS.md.
 argument-hint: "(사용자 요청)"
 ---
 
@@ -9,6 +9,13 @@ argument-hint: "(사용자 요청)"
 작업 중 **확인된 프로젝트 사실**(빌드·실행 명령, DB 접근 방법, 산출물 위치, 검증 명령, 의도적 테스트 비대상 계층)을 **`AGENTS.md`에 추가·갱신·제거**한다(파일이 없으면 규칙 8). 작업 함정은 레포 `docs/conventions.md`, 기능·범위 보류·기각 결정은 레포 `docs/decisions.md` 에 쓴다(아래 매핑 표). 다음 작업이 같은 정보를 재발견하지 않게 하고, 틀려진 정보가 남아 오도하지 않게 하는 것이 목적이다.
 
 `AGENTS.md`는 세션마다 컨텍스트에 실리므로(CLAUDE.md 가 없으면 Claude Code 가 불러오고, 있으면 SessionStart hook `session-context` 가 전문을 싣는다) **한 번 기록하면 다음 세션부터 재확인이 사라진다.** 이 스킬은 「기록 측」만 담당한다.
+
+## 발동 경계
+
+`description` 은 「무엇 + 언제」 두 문장이고, 세부 경계는 이 절이 정본이다(`../AUTHORING.md`「description 작성」).
+
+- **기록 대상** — 확인된 빌드·실행·테스트 명령 · DB 접근 · 산출물 위치 · 의도적 테스트 비대상 → AGENTS.md / 「기억해둬」 는 확인된 명령이나 작업 함정·관례일 때만 → `docs/conventions.md` / 기능·범위의 보류·기각 결정 기록 요청 → `docs/decisions.md`.
+- **함께 발동하는 신호** — 주입 상한 신호(「AGENTS.md가 너무 커졌어」「주입 상한 임박」) · RETROFIT(「AGENTS.md 정리해줘」「새 경계로 맞춰줘」) · 그것만 요청된 AGENTS.md 신설.
 
 ## 절대 규칙
 

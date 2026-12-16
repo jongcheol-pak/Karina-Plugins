@@ -1,10 +1,19 @@
 ---
 name: karina-systematic-debugging
-description: Use whenever the user reports a bug, test/build failure, runtime error, exception, crash, unexpected behavior, performance regression, memory leak, race condition, deadlock, or CI/CD issue. Triggers on Korean (버그/에러/오류/예외/크래시/안 됨/동작 안 함/이상해/왜 이래/이상한 현상/재현/테스트 실패/빌드 실패/디버깅) and English, only when the word reports a defect. Root cause before any patch. Not for non-bug "fix" requests (reformatting/renaming). Skip only when the user asks to apply a fix they already diagnosed. Prefer over generic systematic-debugging in karina projects.
+description: Finds the root cause of a reported defect before any patch. Use when the user reports a bug, test/build failure, error, exception, crash, unexpected behavior, performance regression, leak, race, or CI failure (버그/에러/오류/예외/크래시/안 됨/이상해/왜 이래/테스트 실패/빌드 실패/디버깅).
 argument-hint: "<버그 또는 에러 설명>"
 ---
 
 # Systematic Debugging
+
+## 발동 경계
+
+`description` 은 「무엇 + 언제」 두 문장이고, 세부 경계는 이 절이 정본이다(`../AUTHORING.md`「description 작성」).
+
+- **결함을 보고할 때만 발동한다** — 「동작 안 함」「이상한 현상」「재현」 같은 말도 그 낱말이 결함을 알릴 때만이다.
+- **발동하지 않는 것** — 결함이 아닌 「fix」 요청(서식 정리·이름 바꾸기).
+- **건너뛰는 것** — 사용자가 이미 진단한 수정을 적용만 하라고 할 때.
+- **karina 프로젝트에서는 일반 systematic-debugging 보다 이 스킬이 먼저다.**
 
 ## Iron Law (절대 원칙)
 
