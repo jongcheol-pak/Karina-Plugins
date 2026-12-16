@@ -122,6 +122,7 @@
 - **동작에 대한 주장은 코드와 실행 출력으로 받치고, 주석이 말하는 내용은 Log 근거가 아니다** — 주석은 코드가 바뀔 때 따라가지 못하는 일이 많아, 주석을 읽고 쓴 주장은 코드를 재지 않은 주장이다.
 - **`(추정)` 라벨을 붙인 행은 그것을 확정할 task를 함께 지목한다** — 지목이 없으면 라벨이 면죄부가 된다.
 - **가드·재시도·특수 분기·매직 상수를 지우거나 완화하는 task 는 그것을 들여온 커밋을 `git log -S'<리터럴>' -n 20 -- <파일>` 로 찾아 본문을 Log 행으로 받친다 — 남은 이유가 있으면 그 task 의 `**함정**` 줄로 보내고, 못 찾으면 `(모름 — 검색한 것)` 으로 적는다** — 방어 코드는 막던 사고가 코드에 남지 않아, 이유를 모른 채 지우면 그 사고가 돌아온다.
+- **Find the one fact it's safe because of. … Prove the one fact.** — 기존 심볼의 동작·시그니처를 바꾸거나 지우는 task 는 그 변경이 다른 사용처에서 안전한 근거 사실 하나를 `안전 근거` 행으로 적고, 그 사실을 어디까지 확인했는지 단계로 적는다(단계 다섯은 `../../karina-systematic-debugging/SKILL.md`「4-D. 검증」 의 같은 원문 불릿). 실행 단계에 못 미치면 그 사실을 실행으로 재는 케이스·스크립트를 그 task 의 Files 에 넣는다. *"Keep the risks you confirmed. List the ones you checked and cleared separately."* — 확인한 위험과 확인해 지운 것을 같은 행에 따로 적는다. 새 코드만 더하는 task 는 대상이 아니다(원문 `https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/blast-radius/SKILL.md` :34·36·37 · MIT) — 위 Step 3 의 소비자 목록은 어디가 깨질 수 있는지만 말한다. 깨지지 않는 이유를 재지 않으면 그 목록이 길수록 안전해 보인다.
 
 ### 작업 단계
 
