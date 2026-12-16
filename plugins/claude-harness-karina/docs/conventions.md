@@ -32,9 +32,6 @@
 - [2026-11-21] **`hooks/evals/hook-cases.json` 에 `guard-bash.ps1` 케이스 1개를 더하면 골든 기준선은 2 오른다(디스패처 경로로 한 번 더 돈다) — 기준선 세 곳은 무인자 실행의 `결과: N/N` 으로 맞춘다** (실측)
 
 - [2026-11-16] **전체 골든은 그룹 합 ÷ `-MaxParallel` 하한에 닿아 있어 샤드 재분배로 줄지 않고 상한을 올리면 오히려 느려진다 — 줄일 수 있는 것은 `-Filter` 부분 실행의 최대 샤드다** — 샤드 안 블록별 소요는 `run-scenario.ps1 -Names <샤드> -OutJson <파일>` 을 돌리며 OutJson 줄이 도착하는 시각으로 잰다. (실측)
-
-- [2026-11-15] **골든의 느린 git 래퍼(`git.cmd` + `findstr`)에는 `/c:show`·`/c:grep` 처럼 낱말만 쓴다** — `Invoke-TimedGit` 가 인자마다 따옴표를 붙여 넘겨 공백으로 둘러싼 낱말(`/c:" show "`)은 걸리지 않는다. `/c:show` 는 `rev-parse --show-toplevel` 에도 걸리니 상한(`KARINA_COMMIT_GIT_TIMEOUT_MS`)을 넉넉히 둔다. (실측)
-
 ## PowerShell·python 스크립트를 쓸 때
 
 - [2026-11-17] **PowerShell 에서 `Add-Type` C# 메서드의 `string` 인자에 `$null` 을 넘기면 `""` 이 간다 — C# 쪽은 `string.IsNullOrEmpty` 로 가르고, 메서드 호출을 `try`/`catch` 로 감싸 오류 종료 코드로 바꾼다** (실측)
