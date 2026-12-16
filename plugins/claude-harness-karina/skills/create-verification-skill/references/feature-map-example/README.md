@@ -1,51 +1,51 @@
-# Notes 검증 지도
+# Notes verification map
 
-> 생성할 기능 지도의 형태 예시다 — `../../SKILL.md` 3단계가 가리킨다. 원문은 pstack `create-verification-skill/references/feature-map-example/README.md`(`https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/create-verification-skill/references/feature-map-example/README.md`) · Copyright (c) 2026 Lauren Tan · MIT(`https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/LICENSE`). 한글로 옮겼고, 기능 파일의 절 이름과 명령은 원문 그대로다(이 색인의 절 이름은 옮겼다) — 단 `NOTES_DATA_DIR` 과 증거 경로는 원문 `/tmp/notes-verify-$RUN_ID` 를 하니스 보관 루트 규약(`../../../TEMP-FILES.md`)의 찾는 순서에 맞춰 바꿨고, 「기능」 색인을 링크 목록에서 `닿는 코드` 열이 있는 표로 바꿨다(그 경로는 예시로 지은 것이다).
+> 생성할 기능 지도의 형태 예시다 — `../../SKILL.md` 3단계가 가리킨다. 원문은 pstack `create-verification-skill/references/feature-map-example/README.md`(`https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/create-verification-skill/references/feature-map-example/README.md`) · Copyright (c) 2026 Lauren Tan · MIT(`https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/LICENSE`). 원문 영문을 그대로 두었다 — 단 `NOTES_DATA_DIR` 과 증거 경로는 원문 `/tmp/notes-verify-$RUN_ID` 를 하니스 보관 루트 규약(`../../../TEMP-FILES.md`)의 찾는 순서에 맞춰 바꿨고, 「Features」 색인을 링크 목록에서 `닿는 코드` 열이 있는 표로 바꿨다(그 경로는 예시로 지은 것이다).
 
-이 폴더는 Notes 의 사용자 기능을 검증하는 유지 대상 정본이다. 앱을 조작하기 전에 이 색인을 읽고, 맞는 기능 파일을 조작법으로 쓴다.
+This directory is the maintained source for verifying the user-facing behavior of Notes. Read the index before driving the app, then use the matching feature file as the recipe.
 
-## 기본 전제
+## Baseline preconditions
 
-- Notes 를 일회용 데이터 폴더로 `http://127.0.0.1:4173` 에 띄운다.
-- 동시 실행이 상태를 나눠 쓰지 않게 `NOTES_DATA_DIR="${LOCALAPPDATA:-$HOME/.local/share}/karina-plugin/verify/notes/$RUN_ID/data"` 를 둔다.
-- `Quarterly plan`·`Grocery list` 제목의 노트를 시드한다.
-- `control-notes` 와 `notes` CLI 를 `PATH` 에 둔다.
-- `control-notes doctor` 를 돌려 기대 URL·데이터 폴더·빌드 리비전을 확인한다.
-- 이번 검증 실행이 띄우지 않은 인스턴스는 조작하지 않는다.
+- Launch Notes at `http://127.0.0.1:4173` with a disposable data directory.
+- Set `NOTES_DATA_DIR="${LOCALAPPDATA:-$HOME/.local/share}/karina-plugin/verify/notes/$RUN_ID/data"` so concurrent runs do not share state.
+- Seed notes titled `Quarterly plan` and `Grocery list`.
+- Put `control-notes` and the `notes` CLI on `PATH`.
+- Run `control-notes doctor` and require the expected URL, data directory, and build revision.
+- Never drive an instance that was not started by this verification run.
 
-## 조작 규칙
+## Driving conventions
 
-- 조작법은 전제가 따로 말하지 않으면 기본 상태에서 시작한다.
-- CSS 셀렉터·DOM 위치보다 ARIA 역할과 접근 가능한 이름을 쓴다.
-- 명령은 글자 그대로 쓴다. 따옴표 안 이름과 플래그를 바꾸지 않는다.
-- 브라우저 조작은 `control-notes browser` 로 한다.
-- 터미널 조작은 `control-notes cli -- <command>` 로 한다.
-- 값을 바꾼 뒤에는 시드 데이터를 되돌린다. 정리할 때 증거 파일은 지우지 않는다.
+- Start every recipe from the baseline state unless its preconditions say otherwise.
+- Prefer ARIA roles and accessible names over CSS selectors or DOM position.
+- Treat every command as literal. Keep quoted names and flags unchanged.
+- Run browser actions through `control-notes browser`.
+- Run terminal actions through `control-notes cli -- <command>`.
+- Restore seeded data after a mutation. Do not remove proof artifacts during cleanup.
 
-## 증명과 건너뜀 보고
+## Proof and skip reporting
 
-- 마지막 화면만이 아니라 사용자 조작과 그 결과 상태를 남긴다.
-- UI 증명은 ARIA 스냅샷과, 앱 이름이 보이는 스크린샷이다.
-- CLI 증명은 명령·표준 출력·표준 오류·종료 코드다.
-- 값을 바꾼 증명에는 저장된 값을 다른 화면에서 읽기 전용으로 다시 본 결과가 있다.
-- 증거마다 기능 ID 와 쓴 진입 경로를 적는다.
-- 닿지 못한 경로는 시도한 명령과 채우지 못한 전제와 함께 보고한다.
-- 건너뛴 진입 경로를 다른 경로로 검증했다고 보고하지 않는다.
+- Capture the user action and the resulting state, not only the final screen.
+- UI proof includes an ARIA snapshot and a screenshot with the app identity visible.
+- CLI proof includes the command, stdout, stderr, and exit code.
+- Mutation proof includes a read-only second view of the stored value.
+- Record the feature ID and entry point used with every artifact.
+- Report an unreachable path with the attempted command and the unmet precondition.
+- Do not report a skipped entry point as verified through a different path.
 
-## 기능 파일 규칙
+## Feature entry contract
 
-기능 파일은 H1 제목과, 사용자에게 보이는 동작을 적은 한 문단으로 시작한다. 그 뒤에 H2 넷을 이 순서로 정확히 쓴다.
+Each feature file starts with an H1 title and one paragraph describing the user-visible behavior. It then uses exactly four H2 sections in this order.
 
-1. `Sub-features` — 짧은 ID 와 동작 한 줄씩
-2. `How to get to it (user POV)` — 사용자의 모든 진입 경로
-3. `Driving it with <harness>` — `Preconditions:` 로 시작하고, 사용자 조작마다 정확한 명령과 관측 가능한 결과를 짝지은 라벨 불릿
-4. `Gotchas` — 검증 실행을 허비하거나 무효로 만들 함정
+1. `Sub-features` lists short IDs with one line for each behavior.
+2. `How to get to it (user POV)` lists every user entry point.
+3. `Driving it with <harness>` starts with `Preconditions:` and uses labeled bullets that pair each user action with an exact command and observable result.
+4. `Gotchas` lists traps that can waste or invalidate a verification run.
 
-구현 세부는 지도에 넣지 않는다. 사용자 경로·안정된 손잡이·필요한 상태·명령·관측 가능한 증명만 적는다. 소스 경로는 아래 색인의 `닿는 코드` 열에만 둔다 — 변경 검증이 바뀐 파일로 돌 기능을 고르는 근거다.
+Keep implementation details out of the map. Name only user paths, stable handles, required state, commands, and observable proof. 소스 경로는 아래 색인의 `닿는 코드` 열에만 둔다 — 변경 검증이 바뀐 파일로 돌 기능을 고르는 근거다.
 
-## 기능
+## Features
 
 | 기능 | 무엇을 | 닿는 코드(바뀌면 이 기능을 돈다) |
 |---|---|---|
-| [노트 만들기](./create-note.md) | 브라우저·CLI 생성, 취소, 저장 유지, 정리 | `src/editor/*` · `src/notes/store.*` · `cli/create.*` |
-| [노트 검색](./search.md) | 툴바·키보드·CLI 검색과 매치·빈 상태·지우기 상태 | `src/search/*` · `src/toolbar/*` · `cli/search.*` |
+| [Create a note](./create-note.md) | browser and CLI creation, cancellation, persistence, and cleanup | `src/editor/*` · `src/notes/store.*` · `cli/create.*` |
+| [Search notes](./search.md) | toolbar, keyboard, and CLI search with matching, empty, and clear states | `src/search/*` · `src/toolbar/*` · `cli/search.*` |

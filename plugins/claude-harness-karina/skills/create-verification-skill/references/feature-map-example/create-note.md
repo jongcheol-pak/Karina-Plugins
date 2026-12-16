@@ -1,41 +1,41 @@
-# 노트 만들기
+# Create a note
 
-> 기능 파일 예시다. 원문은 pstack `create-verification-skill/references/feature-map-example/create-note.md`(`https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/create-verification-skill/references/feature-map-example/create-note.md`) · Copyright (c) 2026 Lauren Tan · MIT(`https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/LICENSE`). 한글로 옮겼고, 절 이름·명령·UI 문자열은 원문 그대로다. 증거 경로는 `../../SKILL.md` 의 Evidence 규칙(레포 밖)에 맞춰 바꿨다.
+> 기능 파일 예시다. 원문은 pstack `create-verification-skill/references/feature-map-example/create-note.md`(`https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/create-verification-skill/references/feature-map-example/create-note.md`) · Copyright (c) 2026 Lauren Tan · MIT(`https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/LICENSE`). 원문 영문을 그대로 두었다 — 증거 경로만 `../../SKILL.md` 의 Evidence 규칙(레포 밖 보관 루트)에 맞춰 바꿨다.
 
-사용자는 브라우저나 CLI 에서 제목 있는 노트를 저장하고, 끝내지 않은 초안을 취소하고, 저장된 노트를 사용자에게 보이는 다른 화면에서 확인할 수 있다.
+Create note lets a user save a titled note from the browser or CLI, cancel an unfinished draft, and confirm the saved note from a second user-facing view.
 
 ## Sub-features
 
-- `create-open` — 브라우저의 진입 경로마다 빈 편집기를 연다.
-- `create-save` — 제목과 본문을 저장한다.
-- `create-cancel` — 끝내지 않은 브라우저 초안을 버린다.
-- `create-cli` — 터미널에서 같은 모양의 노트를 만든다.
+- `create-open` opens a blank editor from each browser entry point.
+- `create-save` persists a title and body.
+- `create-cancel` discards an unfinished browser draft.
+- `create-cli` creates the same note shape from the terminal.
 
 ## How to get to it (user POV)
 
-- 브라우저 툴바의 `New note` 버튼을 고른다.
-- 편집 가능한 칸 밖에 포커스가 있을 때 브라우저에서 `n` 을 누른다.
-- 터미널에서 `notes create --title <title> --body <body>` 를 실행한다.
+- Choose the `New note` button in the browser toolbar.
+- Press `n` in the browser while focus is outside an editable field.
+- Run `notes create --title <title> --body <body>` in a terminal.
 
 ## Driving it with control-notes
 
 Preconditions:
 
-- Notes 가 `http://127.0.0.1:4173` 에서 정상이다.
-- `Release checklist` 제목의 노트가 없다.
-- `control-notes doctor` 가 기대 URL 과 일회용 데이터 폴더를 보고한다.
+- Notes is healthy at `http://127.0.0.1:4173`.
+- No note is titled `Release checklist`.
+- `control-notes doctor` reports the expected URL and disposable data directory.
 
-- **편집기 열기.** `New note` 를 고른다. `control-notes browser click --role button --name "New note"` 를 실행한다. `Note editor` 이름의 폼이 나타나고 포커스가 `Title` 텍스트 칸에 있다.
-- **내용 입력.** 제목과 본문을 쓴다. `control-notes browser fill --role textbox --name "Title" --value "Release checklist"` 와 `control-notes browser fill --role textbox --name "Body" --value "Tag and publish"` 를 실행한다. `Save note` 버튼이 활성화된다.
-- **저장.** `Save note` 를 고른다. `control-notes browser click --role button --name "Save note"` 를 실행한다. `Note saved` 이름의 상태가 나타나고 제목이 `Release checklist` 로 보인다.
-- **저장 유지 확인.** 노트 목록으로 돌아가 노트를 다시 연다. `control-notes browser click --role link --name "All notes"` 와 `control-notes browser click --role link --name "Release checklist"` 를 실행한다. 편집기에 저장한 두 값이 보인다.
-- **초안 취소.** 새 노트를 열고 `Discard me` 를 쓴 뒤 `Cancel` 을 고른다. `control-notes browser click --role button --name "New note"`, `control-notes browser fill --role textbox --name "Title" --value "Discard me"`, `control-notes browser click --role button --name "Cancel"` 을 실행한다. 노트 목록으로 돌아오고 `Discard me` 링크가 없다.
-- **CLI 진입.** 두 번째 노트를 만든다. `control-notes cli -- notes create --title "CLI note" --body "Created from terminal" --format json` 을 실행한다. 종료 코드 `0` 이고 표준 출력에 새 노트 ID 와 제목이 있다.
-- **증명.** `All notes` 에서 저장한 두 노트를 다시 연다. `control-notes browser snapshot --aria --path "${LOCALAPPDATA:-$HOME/.local/share}/karina-plugin/verify/notes/<실행 id>/create-note/list.aria.txt"` 와 `control-notes browser screenshot --path "${LOCALAPPDATA:-$HOME/.local/share}/karina-plugin/verify/notes/<실행 id>/create-note/list.png"` 를 실행한다. 두 증거에 `Release checklist` 와 `CLI note` 가 보인다.
+- **Open editor.** Choose `New note`. Run `control-notes browser click --role button --name "New note"`. A form named `Note editor` appears with focus in the `Title` textbox.
+- **Enter content.** Type the title and body. Run `control-notes browser fill --role textbox --name "Title" --value "Release checklist"` and `control-notes browser fill --role textbox --name "Body" --value "Tag and publish"`. The `Save note` button becomes enabled.
+- **Save note.** Choose `Save note`. Run `control-notes browser click --role button --name "Save note"`. A status named `Note saved` appears and the heading reads `Release checklist`.
+- **Confirm persistence.** Return to the note list and reopen the note. Run `control-notes browser click --role link --name "All notes"` and `control-notes browser click --role link --name "Release checklist"`. The editor shows both saved values.
+- **Cancel draft.** Open a new note, enter `Discard me`, and choose `Cancel`. Run `control-notes browser click --role button --name "New note"`, `control-notes browser fill --role textbox --name "Title" --value "Discard me"`, and `control-notes browser click --role button --name "Cancel"`. The note list returns and has no `Discard me` link.
+- **CLI entry.** Create a second note. Run `control-notes cli -- notes create --title "CLI note" --body "Created from terminal" --format json`. Exit code `0` and stdout contain the new note ID and title.
+- **Proof.** Reopen both saved notes from `All notes`. Run `control-notes browser snapshot --aria --path "${LOCALAPPDATA:-$HOME/.local/share}/karina-plugin/verify/notes/<실행 id>/create-note/list.aria.txt"` and `control-notes browser screenshot --path "${LOCALAPPDATA:-$HOME/.local/share}/karina-plugin/verify/notes/<실행 id>/create-note/list.png"`. The artifacts show `Release checklist` and `CLI note`.
 
 ## Gotchas
 
-- 텍스트 칸에 포커스가 있을 때 `n` 을 누르면 새 편집기가 열리지 않고 글자가 입력된다.
-- 제목은 저장할 때 앞뒤 공백이 잘린다. 초안 입력값이 아니라 화면에 그려진 제목으로 판정한다.
-- 저장 상태 표시만으로는 증명이 부족하다. 목록에서 노트를 다시 연다.
-- fixture 정리 때 `Release checklist` 와 `CLI note` 는 지우되 그 증거는 남긴다.
+- Pressing `n` while a textbox has focus types the character instead of opening a new editor.
+- Titles are trimmed on save. Assert the rendered title, not the draft input value.
+- A save status alone is insufficient proof. Reopen the note from the list.
+- Remove `Release checklist` and `CLI note` during fixture cleanup, but retain their proof artifacts.
