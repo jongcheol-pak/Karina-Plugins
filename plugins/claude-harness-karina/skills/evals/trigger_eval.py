@@ -31,6 +31,7 @@ import argparse
 import glob
 import json
 import os
+import queue
 import re
 import shutil
 import signal
@@ -39,6 +40,7 @@ import sys
 import tempfile
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 # Windows 콘솔(cp949)에서 한글·이모지 출력이 죽지 않도록 강제 (llm-wiki lint.py와 동일 관례)
 try:
@@ -57,6 +59,7 @@ CASES_JSON = os.path.join(EVALS_DIR, "trigger-cases.json")
 # 호출에서 끊으므로(run_claude) 상한을 올려도 비용이 늘지 않는다 — 늘어나는 것은 미발동 케이스뿐.
 MAX_TURNS = 8
 CASE_TIMEOUT_SEC = 180
+DEFAULT_JOBS = 4
 MAX_DIAG_TOOLS = 20
 MAX_DIAG_TEXT = 300
 
@@ -555,21 +558,32 @@ def exit_code(summaries):
     return 1 if sum(s["failed"] for s in summaries) else 0
 
 
-def run_suite(cases, isolation, model):
-    config_dir = prepare_isolated_config() if isolation == "isolated" else None
+def run_suite(cases, isolation, model, jobs):
+    config_dirs = ([prepare_isolated_config() for _ in range(jobs)] if isolation == "isolated"
+                   else [None] * jobs)
     tmp_root = tempfile.mkdtemp(prefix="karina-eval-ws-")
-    workspaces = {}
-    for kind in sorted({c["workspace"] for c in cases}):
-        path = os.path.join(tmp_root, kind)
-        build_workspace(kind, path)
-        workspaces[kind] = path
+    free_slots = queue.Queue()
+    for n, cfg in enumerate(config_dirs):
+        workspaces = {}
+        for kind in sorted({c["workspace"] for c in cases}):
+            path = os.path.join(tmp_root, f"{n}", kind)
+            build_workspace(kind, path)
+            workspaces[kind] = path
+        free_slots.put((cfg, workspaces))
 
-    print(f"\n== 트리거 eval ({isolation}) — {len(cases)}건 ==")
+    def run_one(case):
+        slot = free_slots.get()
+        try:
+            return run_case(case, slot[0], model, slot[1])
+        finally:
+            free_slots.put(slot)
+
+    print(f"\n== 트리거 eval ({isolation}) — {len(cases)}건 · 동시 {jobs} ==")
     results = []
     load_info = None
+    pool = ThreadPoolExecutor(max_workers=jobs)
     try:
-        for idx, case in enumerate(cases, 1):
-            result, init_ev = run_case(case, config_dir, model, workspaces)
+        for idx, (result, init_ev) in enumerate(pool.map(run_one, cases), 1):
             if load_info is None and init_ev is not None:
                 load_info = assert_plugin_loaded(init_ev, isolation)
                 print(f"  모델: {init_ev.get('model') or '(init 이벤트에 없음)'}")
@@ -586,9 +600,11 @@ def run_suite(cases, isolation, model):
             print(f"[중단] init 이벤트를 한 번도 받지 못해 karina 로드를 확인하지 못했습니다 (mode={isolation}).")
             sys.exit(2)
     finally:
+        pool.shutdown(wait=True, cancel_futures=True)
         shutil.rmtree(tmp_root, ignore_errors=True)
-        if config_dir:
-            shutil.rmtree(config_dir, ignore_errors=True)
+        for cfg in config_dirs:
+            if cfg:
+                shutil.rmtree(cfg, ignore_errors=True)
 
     summary = summarize(results)
     print(f"\n  판정 {summary['passed']}/{summary['total']} PASS "
@@ -628,7 +644,12 @@ def main():
                     help="isolated=빈 CLAUDE_CONFIG_DIR(기본) / native=실설치 환경 / both=둘 다 + 대조")
     ap.add_argument("--model", default="opus", help="측정 모델 (기본 opus — 별칭이라 릴리스마다 바뀐다. 실행 머리의 「모델:」 줄로 기준선과 같은 모델인지 대조한다)")
     ap.add_argument("--filter", default="", help="케이스 id 접두 필터")
+    ap.add_argument("--jobs", type=int, default=DEFAULT_JOBS,
+                    help=f"동시에 돌리는 케이스 수 (기본 {DEFAULT_JOBS} · 워커마다 격리 설정 폴더를 따로 둔다 · 1 이면 순차)")
     args = ap.parse_args()
+    if args.jobs < 1:
+        print("[중단] --jobs 는 1 이상이어야 합니다.")
+        sys.exit(2)
 
     if shutil.which("claude") is None:
         print("[중단] claude CLI를 찾을 수 없습니다. PATH를 확인하세요.")
@@ -649,7 +670,7 @@ def main():
     modes = ["isolated", "native"] if args.isolation == "both" else [args.isolation]
     runs = {}
     for mode in modes:
-        runs[mode] = run_suite(cases, mode, args.model)
+        runs[mode] = run_suite(cases, mode, args.model, args.jobs)
     if len(modes) == 2:
         print_isolation_diff(runs["isolated"], runs["native"])
 

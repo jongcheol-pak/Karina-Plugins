@@ -39,8 +39,6 @@
 
 ### eval · 측정
 
-- [2026-12-16] **트리거 eval 케이스 병렬 실행** — `skills/evals/trigger_eval.py` 는 85 케이스를 한 번에 하나씩 새 `claude -p` 세션으로 돌려 전량 1회가 13~14분이다. description 을 바꾸면 전량을 두 번(축약 뒤 · 어휘 복원 뒤) 돌아야 해 그것만 27분이 들었다 — 케이스는 서로 독립이라 격리 설정 폴더를 케이스마다 두고 N 개씩 동시에 돌리면 줄어든다(API 동시 한도·판정 순서 출력 유지가 설계 갈림) — 넘김 사유 ②(새 기능) (출처: 2026-12-16 pstack 대조 회차 도구 점검) (실해: 2026-12-16 전량 855초·776초 · 뒤집힌 케이스 3회 재실행 497초)
-
 - [2026-11-14] **「완료 순서」 문면 대조 검사 축** — `implement/references/final-review.md`「완료 순서」 와 `push-flow.md`·`report-format.md` 가 서술하는 회차 끝 순서(리뷰·4번·plan 커밋·push 전 확인·push)를 `check-harness-consistency.py` 축으로 대조한다 — 넘김 사유 ②(새 검사 축) (출처: 체인 run_dc17831b plan 2 후보 라운드 — 사용자 「보류」) (실해: 2026-11-14 사용자 보류 결정(deferred-rules 사용자 결정 예외) — 게이트 NOTES 를 local-gate.md:48 은 Deferred 로, :77 은 「남은 이슈」로 보내 순서 서술이 갈렸다 — plan 2 T4 가 문면만 고침)
 - [2026-11-13] **참조 깊이 검사 축** — 스킬 문서가 참조 문서를 거쳐 다시 참조 문서를 가리키는 깊이(`skills/BUDGET.md`「나눈 뒤에 지킬 것」)를 `check-harness-consistency.py` 축으로 잰다 — 지금은 문면 규칙뿐이다 — 넘김 사유 ②(새 검사 축) (체인 run_7c21af27 plan 2 보류 — 사용자 지시) (실해: 2026-11-13 plan/SKILL → rare-paths「승인 답 갈래」 → interview「승인 제시」 깊이 2 를 하니스 검토가 사람 눈으로 찾음 — plan 2 T8 이 고침)
 - [2026-11-13] **rationale 차단 경로 수 대조 검사** — `scripts/rules/bash-guard-rationale.md` §2 의 「`Block = $true` 경로는 N」·검사 수 서술을 `hooks/evals/check-block-coverage.py` 출력과 대조하는 검사 — 넘김 사유 ②(새 검사) (체인 run_7c21af27 plan 2 보류 — 사용자 지시) (실해: 2026-11-13 그 문단이 「다섯·10검사 중 4종」 으로 낡아 실제 8경로·12검사와 어긋남 — plan 2 T2 가 고침)

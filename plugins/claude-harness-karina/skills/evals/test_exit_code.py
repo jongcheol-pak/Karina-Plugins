@@ -185,6 +185,50 @@ def _run_claude_drains_stderr():
 
 STDERR_PROBES = [_run_claude_drains_stderr]
 
+_PARALLEL_JOBS = 3
+_PARALLEL_CASES = 7
+
+
+def _run_suite_parallel(mod=_TE):
+    cases = [{"id": f"par-{i}", "skill": "karina:plan", "expect": "trigger",
+              "workspace": "plain", "query": "q"} for i in range(_PARALLEL_CASES)]
+    lock = mod.threading.Lock()
+    state = {"now": 0, "peak": 0, "clash": False}
+    in_use = set()
+
+    def fake_run_case(case, cfg, model, workspaces):
+        held = {("cfg", cfg), ("ws", workspaces["plain"])}
+        with lock:
+            state["now"] += 1
+            state["peak"] = max(state["peak"], state["now"])
+            if held & in_use:
+                state["clash"] = True
+            in_use.update(held)
+        mod.time.sleep(0.3 if case["id"] == "par-0" else 0.05)
+        with lock:
+            state["now"] -= 1
+            in_use.difference_update(held)
+        result = {"id": case["id"], "skill": case["skill"], "expect": "trigger", "status": "pass",
+                  "fired": True, "triggered": ["karina:plan"], "duration_sec": 0.0}
+        return result, {"model": "m"}
+
+    saved = (mod.run_case, mod.build_workspace, mod.assert_plugin_loaded)
+    mod.run_case = fake_run_case
+    mod.build_workspace = lambda kind, dest: os.makedirs(dest, exist_ok=True)
+    mod.assert_plugin_loaded = lambda init_ev, isolation: {"ok": True}
+    try:
+        out = mod.run_suite(cases, "isolated", None, _PARALLEL_JOBS)
+    except Exception as e:
+        return False, f"<{type(e).__name__}: {e}>"
+    finally:
+        mod.run_case, mod.build_workspace, mod.assert_plugin_loaded = saved
+    order = [c["id"] for c in out["cases"]] == [c["id"] for c in cases]
+    ok = order and state["peak"] == _PARALLEL_JOBS and not state["clash"]
+    return ok, f"순서 유지={order} · 동시 최대 {state['peak']}(기대 {_PARALLEL_JOBS}) · 설정·워크스페이스 겹침={state['clash']}"
+
+
+PARALLEL_PROBES = [_run_suite_parallel]
+
 
 def _workspace_is_committed_repo(kind):
     with tempfile.TemporaryDirectory() as root:
@@ -211,6 +255,10 @@ def main():
         ok, detail = probe()
         failed += 0 if ok else 1
         print(f"[{'PASS' if ok else 'FAIL'}] ⓡ stderr {_STDERR_FILL}자를 먼저 써도 첫 Skill 줄에서 끝난다: {detail}")
+    for probe in PARALLEL_PROBES:
+        ok, detail = probe()
+        failed += 0 if ok else 1
+        print(f"[{'PASS' if ok else 'FAIL'}] ⓙ 동시 {_PARALLEL_JOBS} 로 돌려도 케이스 순서대로 내고 워커마다 설정 폴더·워크스페이스가 따로다: {detail}")
     for kind in WORKSPACE_KINDS:
         ok, detail = _workspace_is_committed_repo(kind)
         failed += 0 if ok else 1
@@ -275,7 +323,7 @@ def main():
               f" · 오발동률 {got_rate} (기대 {want_rate})")
     total = (len(CASES) + len(SUMMARIZE_CASES) + len(JUDGE_CASES)
              + len(STOP_CASES) + len(DIAG_CASES) + len(DIAG_PRINT_CASES) + len(LOAD_CASES)
-             + len(MANUAL_CASES) + len(STDERR_PROBES) + len(WORKSPACE_KINDS))
+             + len(MANUAL_CASES) + len(STDERR_PROBES) + len(PARALLEL_PROBES) + len(WORKSPACE_KINDS))
     print(f"\n결과: {total - failed}/{total} PASS")
     sys.exit(1 if failed else 0)
 

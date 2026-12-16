@@ -33,7 +33,7 @@ disable-model-invocation: true
 6. **Fix trivial accepted flags directly by deleting a dead path, dropping a parameter, or using the real API.** — **수정과 그 호출부가 모두 범위 안 파일일 때만이다** — 하나라도 범위 밖으로 번지면 7번으로 넘긴다.
 7. **남은 `MUST KILL` 은 설계를 보고에 싣고 바로 고친다 — 승인은 `제약` 의 인코딩만 받는다**
    - 고치기 전에 항목마다 무엇을 바꾸는가 · 고칠 파일을 적어 둔다 — 9번 보고에 그대로 싣는다.
-   - **Implement the smallest root-cause fix in scope. Remove every named workaround. If the root cause is out of scope, land the smallest in-scope fix and report the rest open. Never bolt on symptom guards.** — 증상 가드는 조건 하나 더 거는 방어 코드다.
+   - **Implement the smallest root-cause fix in scope. Remove every named workaround. If the root cause is out of scope, land the smallest in-scope fix and report the rest open. … Never bolt on symptom guards.** — 증상 가드는 조건 하나 더 거는 방어 코드다.
    - **Offer the cheapest in-scope type, runtime, test, or CI lint. Wait for interactive approval.** — `제약` 항목마다 후보를 한 화면에 보이고, 사용자가 고른 것만 인코딩한다. **If approved, encode then delete. Otherwise delete, report the constraint open, and sketch out-of-scope work.** — 고르지 않은 `제약` 은 「강제되지 않는 제약」으로 보고하고, 그 제약을 강제하려면 범위 밖에서 무엇을 바꿔야 하는지 한 줄로 적는다.
    - 사용자가 응답할 수 없는 실행(루프·예약)이면 인코딩만 건너뛰고 `제약` 은 전부 「강제되지 않는 제약」이다.
 8. **빌드·테스트를 다시 돌린다** — 2번 기준선에 없던 실패만 이 스킬의 편집 탓으로 본다. 원인 편집을 Edit 로 되돌리고 그 항목을 열린 항목으로 옮긴다. **`git checkout`·`git restore` 는 쓰지 않는다** — diff 모드에서는 사용자의 미커밋 변경까지 지운다. 기준선부터 있던 실패는 그대로 보고한다.
