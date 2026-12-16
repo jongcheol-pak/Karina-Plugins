@@ -76,7 +76,7 @@
 
 - **수정 전 — 1-B 재현의 깨진 최종 상태를 `AGENTS.md` `Verify (앱 조작)` 검증 스킬의 Evidence 로 `base-<이름>.png` 에 남긴다. `<이름>` 은 증상을 가리키는 영문 kebab-case 다** — 수정한 뒤에는 깨진 화면을 다시 얻을 수 없다.
 - **수정 후 — 4-D 재실행에서 같은 시나리오의 끝 상태를 `<이름>.png` 에 남긴다. 판정은 수정 전 거짓·수정 후 참일 때만 통과다** — 수정 전에도 참인 화면은 이 수정을 재지 않는다.
-- **수정 뒤에도 같은 경로를 상태를 리셋해 독립으로 2회 재현하고, 기준선에서 본 것과 같은 실제 상태값을 읽기 전용 조회로 다시 대조한다 — 빌드·단위 테스트·그럴듯한 diff 는 수정 뒤 증거가 아니다** — 한 번의 통과는 이전 시도가 남긴 상태가 만든 것일 수 있고, 다른 값을 보면 같은 증상이 사라졌는지 갈리지 않는다(원문 reproduce-and-fix-issues 13절 *"Repeat it twice."* · *"Cross-check the same real state value used for the baseline."*).
+- **Repeat it twice. … Cross-check the same real state value used for the baseline. … A compile, unit test, code review, or plausible diff is not after evidence.** — 수정 뒤 같은 경로를 상태를 리셋해 독립으로 2회 재현하고, 상태값은 읽기 전용 조회로 대조한다. 한 번의 통과는 이전 시도가 남긴 상태가 만든 것일 수 있고, 다른 값을 보면 같은 증상이 사라졌는지 갈리지 않는다(원문 reproduce-and-fix-issues 13절).
 - **짝 중 하나라도 없으면 4-D 를 통과로 적지 않고 `미검증 — 스크린샷 짝 없음(<사유>)` 으로 적는다. 검증 스킬이 없어 수동으로 재현했으면 `미촬영(HUMAN-VERIFY)` 으로 적고 시나리오·이름·통과 조건을 남긴다. 검증 스킬 공백(그 경로가 검증 스킬에 없음)은 짝이 없는 사유가 아니다 — 1-B 와 같이 범용 도구로 찍고 보강한다** — 판정 줄만으로는 사용자가 화면이 실제로 고쳐졌는지 볼 수 없고, 시나리오가 남아야 사용자가 같은 것을 돌린다.
 - **두 경로를 최종 보고 「확인할 것」 표의 한 행(수정 전 `base-<이름>` · 수정 후 `<이름>` — `../../implement/references/screen-scenarios.md`「확인할 것 — 화면 행」)으로 싣고, 커밋에 싣는 자리는 `commit-push.md`「커밋」 이다** — 사용자가 열어 볼 자리가 보고이고, push 는 그 확인을 기다리지 않는다.
 
@@ -84,12 +84,12 @@
 
 크래시 덤프·프로파일·힙 스냅샷·트레이스처럼 이미 캡처된 아티팩트가 증거일 때 읽는 법이다. Cursor pstack 의 trace-forensics 를 들였다(`https://github.com/cursor/plugins/blob/ae5650febf4320793844c12c4adaa937f417f8da/pstack/skills/poteto-mode/playbooks/trace-forensics.md`).
 
-- **큰 캡처는 읽기 전용 `Explore` 서브에이전트가 파싱해 줄인 결과만 메인으로 가져온다 — 호출 전후는 `../../READONLY-SUBAGENTS.md`「호출 전후 확인」 을 거친다** — 원본을 메인 세션에서 열면 판독 한 번에 컨텍스트가 차 이후 가설·검증 단계를 버티지 못한다.
-- **캡처는 고정된 데이터다 — 다시 돌리지 않고 읽는다** — 같은 조건이 다시 나온다는 보장이 없고, 다시 돌린 결과는 다른 캡처다.
-- **큰 캡처는 쿼리할 수 있는 형태(표·sqlite·도구의 요약 출력)로 바꾼 뒤 읽는다** — 원본을 훑으면 시간이 가장 많이 든 프레임이나 객체를 붙잡는 유지 경로를 순서 없이 본다.
-- **쿼리 형태가 된 뒤에는 원인 쪽으로 좁힌다 — 시간은 가장 오래 든 프레임에서 hot path 로, 누수는 GC root 까지의 retainer chain 으로, 멈춤은 막힌 스레드와 그 대기 사유로** — 상위 항목을 나열만 하면 어느 것이 원인인지 가르지 못한다.
-- **소스 매핑(심볼·파일·줄)이 없는 프레임은 아직 진단이 아니다 — 심볼을 해결하거나, 캡처에 심볼이 없다고 밝힌다** — 주소나 모듈 이름만으로 원인을 적으면 그 위치를 코드에서 확인할 수 없다.
-- **같은 조건의 전후 짝 캡처가 있으면 diff 로 확인하고, 없으면 결론을 「캡처가 지지하는 가장 강한 가설」로 적는다** — 단일 캡처는 그 시점의 상태를 보일 뿐, 그것이 원인인지는 Phase 3 의 검증이 정한다.
+- **Parse large artifacts in a subagent … and keep the reduced finding in the main thread.** — 서브에이전트는 읽기 전용 `Explore` 이고, 호출 전후는 `../../READONLY-SUBAGENTS.md`「호출 전후 확인」 을 거친다. 원본을 메인 세션에서 열면 판독 한 번에 컨텍스트가 차 이후 가설·검증 단계를 버티지 못한다.
+- **The artifact is a fixed dataset, read it, don't re-run it.** — 같은 조건이 다시 나온다는 보장이 없고, 다시 돌린 결과는 다른 캡처다.
+- **Transform the raw artifact into a form you can query. … Reach the queryable shape before you read.** — 표·sqlite·도구의 요약 출력이다. 원본을 훑으면 시간이 가장 많이 든 프레임이나 객체를 붙잡는 유지 경로를 순서 없이 본다.
+- **Narrow to the cause. Query for the frames that hold the most time and walk the call tree to the hot path. For a leak, follow the retainer chain from the leaked object to a GC root. For a spindump, find the thread stuck on-CPU or blocked and its wait reason.** — 상위 항목을 나열만 하면 어느 것이 원인인지 가르지 못한다.
+- **A frame with no source mapping is not yet a diagnosis. Resolve the symbols, or say plainly the artifact does not carry them.** — 주소나 모듈 이름만으로 원인을 적으면 그 위치를 코드에서 확인할 수 없다.
+- **If you have a paired capture, diff the before and after artifacts to confirm. Otherwise, mark the finding as the strongest hypothesis the artifact supports, not a confirmed cause.** — 단일 캡처가 원인인지는 Phase 3 의 검증이 정한다.
 
 ## 가설 작성 예
 
