@@ -10,13 +10,15 @@ try { [Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false) } catch
 try { . (Join-Path $PSScriptRoot 'session-end-cleanup-lib.ps1'); $null = Invoke-OrphanProcessCleanup -Hook 'session-context' } catch {}
 
 # [상태 마커 정리] 30일 지난 디듑 마커를 세션 시작에 한 번 걷는다 — 근거는 `rules/session-context-rationale.md` §38
-$staleMarkerDirs = @('post-write-warn', 'loop-continue', 'trivial-tally', 'work-start', 'reply-language', 'screen-verifier-warn')
+$staleMarkerKeep = @('orphan-pending', 'orphan-unkillable')
 $staleMarkerHome = if ([string]::IsNullOrEmpty($env:USERPROFILE)) { $HOME } else { $env:USERPROFILE }
+$staleMarkerDirs = @(try { Get-ChildItem -LiteralPath (Join-Path $staleMarkerHome '.claude/.state') -Directory -ErrorAction Stop | Where-Object { $staleMarkerKeep -notcontains $_.Name } } catch {})
 foreach ($d in $staleMarkerDirs) {
     try {
-        Get-ChildItem -LiteralPath (Join-Path $staleMarkerHome ('.claude/.state/' + $d)) -File -ErrorAction Stop |
+        Get-ChildItem -LiteralPath $d.FullName -File -ErrorAction Stop |
             Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) } |
             Remove-Item -Force -ErrorAction SilentlyContinue
+        if (-not (Get-ChildItem -LiteralPath $d.FullName -Force -ErrorAction Stop | Select-Object -First 1)) { Remove-Item -LiteralPath $d.FullName -Force -ErrorAction Stop }
     } catch {}
 }
 

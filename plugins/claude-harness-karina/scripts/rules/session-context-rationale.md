@@ -197,13 +197,13 @@
 
 ## §38 [상태 마커 정리] 30일 지난 디듑 마커를 세션 시작에 한 번 걷는다
 
-**대상은 `post-write-warn`·`loop-continue`·`trivial-tally`·`work-start`·`reply-language`·`screen-verifier-warn` 폴더다**(목록 정본은 `session-context.ps1` 의 `$staleMarkerDirs`). `trivial-tally` 는 `guard-write` 의 요청 단위 누적 기록이다(2026-10-09 — 차단 hook 쪽에 정리 코드를 새로 넣지 않으려고 여기 모았다 · 근거 `trivial-gate-rationale.md` 「§3 요청 단위 누적 판정」). 마커는 세션×파일(또는 프로젝트·카테고리)×경고 종류당 1개라 걷지 않으면 무한히 쌓인다. 파일명에 세션 ID 가 들어가 세션이 끝나면 다시 매치되지 않으므로 지워도 잃는 것이 없다.
+**대상은 `~/.claude/.state` 의 하위 폴더 전부이고, `orphan-pending`·`orphan-unkillable` 만 뺀다**(제외 목록 정본은 `session-context.ps1` 의 `$staleMarkerKeep`). 30일 지난 파일을 지운 뒤 빈 폴더는 폴더째 지운다 — 쓰는 쪽은 모두 쓰기 전에 폴더를 만든다. 두 `orphan-*` 은 `session-end-cleanup-lib.ps1` 이 PID·부팅 시각으로 직접 관리해 나이로 걷지 않는다. 이름 목록을 두지 않는 이유(2026-12-16): hook 을 지울 때 목록에서 그 폴더도 함께 빠져, 남은 파일이 영영 걷히지 않았다 — 실측 2026-12-15 에 지운 셸 권고 hook 의 폴더 56개·`comment-gate` 39개·쓰는 곳이 없어진 `version-drift` 1개. 지운 이름은 삭제 자산 참조 검사(`evals/check-stale-refs.py`)가 코드에 다시 적지 못하게 해, 폐기 폴더를 이름으로 걷는 처방은 닫혀 있다. 새 상태 폴더가 30일보다 오래 남아야 하면 `$staleMarkerKeep` 에 올린다. `trivial-tally` 는 `guard-write` 의 요청 단위 누적 기록이다(2026-10-09 — 차단 hook 쪽에 정리 코드를 새로 넣지 않으려고 여기 모았다 · 근거 `trivial-gate-rationale.md` 「§3 요청 단위 누적 판정」). 마커는 세션×파일(또는 프로젝트·카테고리)×경고 종류당 1개라 걷지 않으면 무한히 쌓인다. 파일명에 세션 ID 가 들어가 세션이 끝나면 다시 매치되지 않으므로 지워도 잃는 것이 없다.
 
 **왜 세션 시작인가.** 2026-10-08 전에는 그 마커를 쓰는 hook 이 **호출마다** 폴더를 열거했다 — 파일 쓰기·Bash·Skill 호출마다 한 번씩이다. 30일 기준은 하루 단위로만 의미가 있어 세션당 한 번이면 충분하다. 2026-08-19 결정이 정리를 공통 모듈로 빼지 않은 근거(「호출마다 뜨는 hook 에 상시 로드 의존이 생긴다」)는 세션 시작 한 곳으로 옮기면 사라진다.
 
 **새 파일을 만들지 않고 여기 둔다.** 새 `.ps1` 은 `rules/harness-hooks.json` 보호 목록에 올라야 해 차단 hook(`guard-harness`)의 범위가 바뀐다.
 
-**`guard-write` 의 `require-plan-warn` 은 대상이 아니다.** 차단 hook 은 동작을 보존하는 정리만 한다(2026-10-08 감사 intent). 그 폴더는 여전히 `guard-write.ps1` 이 호출마다 걷는다.
+**`guard-write` 의 `require-plan-warn`·`hook-event-log` 의 `hook-events` 도 걸린다.** 둘 다 자기 쓰기 경로에서 같은 30일 기준으로 걷고 있어 겹쳐 걷어도 결과가 같다. 차단 hook 은 동작을 보존하는 정리만 해서(2026-10-08 감사 intent) `guard-write.ps1` 의 정리는 그대로 둔다.
 
 **폴더마다 `try` 와 `-ErrorAction Stop` 이다.** 이 파일은 머리에서 `$ErrorActionPreference = 'SilentlyContinue'` 를 세워, 지역 `Stop` 이 없으면 폴더 부재가 `catch` 로 가지 않는다. 한 폴더가 없어도 나머지는 걷는다. 골든은 폴더마다 1건(31일 마커는 지워지고 3일 마커는 남는다)이다.
 

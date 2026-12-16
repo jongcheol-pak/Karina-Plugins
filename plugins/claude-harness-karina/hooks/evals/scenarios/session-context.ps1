@@ -721,6 +721,19 @@ if (Test-HookSelected @('session-context')) {
         Assert-Case -Name "session-context: 세션 시작 30일 마커 정리 — $d (회차 3 T5)" -R @{ code = ([int](-not ($oldGone -and $newKept))); out = "31일 소실=$oldGone / 3일 잔존=$newKept" } -ExpectExit 0
         Remove-Item -Force (Join-Path $md 'sc-ttl-new') -ErrorAction SilentlyContinue
     }
+    $scGone = Join-Path $iso '.claude/.state/sc-retired-hook'
+    $scKeep = Join-Path $iso '.claude/.state/orphan-pending'
+    foreach ($md in @($scGone, $scKeep)) {
+        New-Item -ItemType Directory $md -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $md 'sc-ttl-old') -Value ''
+        (Get-Item (Join-Path $md 'sc-ttl-old')).LastWriteTime = (Get-Date).AddDays(-31)
+    }
+    $null = Invoke-Hook 'session-context.ps1' (@{ hook_event_name = 'SessionStart'; source = 'startup'; cwd = $scMkProj } | ConvertTo-Json -Compress)
+    $scGoneOk = -not (Test-Path -LiteralPath $scGone)
+    $scKeepOk = Test-Path -LiteralPath (Join-Path $scKeep 'sc-ttl-old')
+    Assert-Case -Name "session-context: 세션 시작 30일 마커 정리 — 목록에 없는 폐기 폴더도 걷고 비면 폴더째 지운다" -R @{ code = ([int](-not $scGoneOk)); out = "폴더 소실=$scGoneOk" } -ExpectExit 0
+    Assert-Case -Name "session-context: 세션 시작 30일 마커 정리 (음성) — orphan-pending 은 나이로 걷지 않는다" -R @{ code = ([int](-not $scKeepOk)); out = "31일 잔존=$scKeepOk" } -ExpectExit 0
+    Remove-Item -Force (Join-Path $scKeep 'sc-ttl-old') -ErrorAction SilentlyContinue
     Remove-Item -Recurse -Force $scMkProj -ErrorAction SilentlyContinue
 
     # ---- 세션 시작 karina-plugin 임시 폴더 기한 정리 ----
