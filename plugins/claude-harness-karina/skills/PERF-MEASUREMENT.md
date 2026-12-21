@@ -5,15 +5,10 @@
 ## 성능 수치의 판정
 
 - **Check the load average with `uptime` and the core count with `nproc`. If the machine is busy, find out what is running. If you cannot stop it, interleave the sides so both see the same noise, and say so in the report.** — Windows 는 `Get-CimInstance Win32_Processor` 의 `LoadPercentage` 와 상위 CPU 프로세스로 본다. 다른 세션·골든·체인 워커가 같은 머신에서 돌면 같은 BASE 도 범위가 두 배 가까이 벌어지는데(`docs/decisions.md` 2026-11-22 커밋 검사 시한 회차 — 같은 BASE 가 부하로 23.8~43.0초), 보고에 부하가 없으면 그 폭이 결론 불가인지 잡음인지 나중에 가를 수 없다. 회차 안 병렬 그룹에서 성능 task 를 빼는 규칙(`plan/references/parallel-groups.md`)은 이 회차가 띄운 워커만 막는다(pstack benchmark-checklist:17 — `https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/benchmark-checklist/SKILL.md`).
-- **바꾸기 전에 같은 조건으로 기준선을 먼저 잰다** — 기준선 없이 잰 수정 후 수치는 비교할 상대가 없어, 좋아졌는지 원래 그랬는지 갈리지 않는다.
 - **…select a case that reproduces the user's complaint. If no case reproduces it, fix the repro instead of hillclimbing.** — 개선을 주장하는 task(빨라진다·준다)는 착수 기준값이 실패 수치를 넘어야 한다(이미 실패 수치 안쪽이면 아무것도 고치지 않아도 통과한다). 넘지 않으면 측정 입력을 증상이 나는 크기·상태로 바꾸고, 그래도 안 되면 재현부터 고친다. 「회귀가 없다」 task 는 착수값이 안쪽인 것이 정상이라 대상이 아니다(pstack hillclimb:7-8 — `https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/poteto-mode/playbooks/hillclimb.md`).
 - **각 쪽을 교대로(A·B·A·B) 5회 이상 돌려 중앙값과 범위를 적고, 실행 간 편차보다 작은 차이는 차이로 보지 않는다 — 교대 없이 잰 수치는 판정에 쓰지 않고 다시 잰다** — 한쪽을 몰아 돌리면 예열·지연 초기화·캐시·드리프트가 그쪽에만 유리하게 쌓이고, 1회 차이는 잡음과 갈리지 않는다.
 - **수치마다 그것을 막는 병목(CPU·I/O 대기·락·할당·네트워크)을 지목한다 — 지목하지 못하면 판정은 「결론 불가」다** — 병목을 모르는 개선 수치는 무엇이 빨라졌는지 설명하지 못해, 다른 조건에서 재현될지도 말할 수 없다. 프로파일러는 측정을 느리게 하므로 보고하지 않는 별도 실행에서 쓴다. 프로파일 캡처로 병목을 지목할 때는 `karina-systematic-debugging/references/investigation-log.md`「덤프·프로파일·트레이스 판독 (1-A)」 대로 읽는다.
-- **양쪽을 운영과 같은 조건(릴리즈 빌드·설정·데이터 크기·캐시 상태·버전)으로 돌린다** — 한쪽만 디버그 빌드거나 데이터가 작으면 그 차이는 수정이 아니라 조건이 만든 것이다.
-- **물리 한계 산술을 한다 — 초당 바이트를 디스크·네트워크 대역폭과, 초당 연산×연산 비용을 코어 수와, 절약한 시간을 바뀐 조각이 쓰던 시간과 대조한다** — 10% 조각을 통째로 없애도 전체는 약 11% 빨라질 뿐이고, 한계를 넘는 수치는 캐시·no-op 처럼 작업이 아닌 것을 잰 것이다.
-- **측정한 작업이 실제로 일어났는지 확인한다 — 오류·빈 결과·캐시 적중·실행되지 않은 지연 코드를 센다** — 거절·조기 반환은 빠르게 끝나서, 실패한 실행이 「빨라진 실행」으로 보인다.
 - **한 변경에 한 측정만 하고, 이기지 못한 변경은 되돌린다** — 여러 변경을 쌓은 뒤 재면 어느 것이 효과였는지 갈리지 않고, 효과 없는 변경이 복잡도만 남긴다.
-- **부분 개선은 전체 실행에서 차지하는 비중으로 상한을 잰다** — 마이크로 수치만 보고하면 사용자가 기다리는 전체 경로에서의 효과를 부풀린다.
 
 **병목을 지목하지 못했거나 · 한쪽만 튜닝됐거나(운영 조건 불일치) · 오류·실행 확인을 못 했으면 판정은 「결론 불가」로 적고 무엇이 비었는지를 함께 적는다** — 확인함으로 적으면 그 수치가 다음 결정의 근거로 쓰인다.
 
