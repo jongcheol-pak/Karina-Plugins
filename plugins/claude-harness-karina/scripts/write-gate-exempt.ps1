@@ -1,14 +1,32 @@
 ﻿# write-gate-exempt.ps1 — PLAN-EXEMPT 면제 판정 — 근거는 `rules/plan-exempt-rationale.md` §23
 
+function Get-PlanExemptMarkerLine {
+    param([string]$Text)
+    $path = '[^\s·,;"''()`*<>「」]+'
+    return ([regex]::Matches($Text, "(?m)^\[PLAN-EXEMPT\] $path(?: · $path)*[ \t]*\r?$") | ForEach-Object { $_.Value }) -join "`n"
+}
+
 function Get-PlanExemptApproval {
     param([string]$TranscriptPath)
     if ([string]::IsNullOrWhiteSpace($TranscriptPath) -or -not (Test-Path -LiteralPath $TranscriptPath)) { return }
+    $askIds = @{}
     foreach ($hit in (Select-String -LiteralPath $TranscriptPath -Pattern '[PLAN-EXEMPT]' -SimpleMatch -Encoding UTF8)) {
         try { $entry = $hit.Line | ConvertFrom-Json -ErrorAction Stop } catch { continue }
         if ($entry.isSidechain) { continue }
         if ($entry.type -eq 'assistant') {
             foreach ($block in @($entry.message.content)) {
                 if ($block.type -eq 'text') { [pscustomobject]@{ Source = '모델 표식'; Text = [string]$block.text } }
+                elseif ($block.type -eq 'tool_use' -and $block.name -ceq 'AskUserQuestion') { $askIds[[string]$block.id] = $true }
+            }
+        } elseif ($entry.type -eq 'user') {
+            $toolResult = @($entry.message.content)[0]
+            if ($toolResult.type -eq 'tool_result' -and $entry.toolUseResult.answers -and $askIds[[string]$toolResult.tool_use_id]) {
+                foreach ($question in @($entry.toolUseResult.questions)) {
+                    $answer = $entry.toolUseResult.answers.PSObject.Properties[[string]$question.question].Value
+                    if ($question.multiSelect -or @($question.options.label) -cnotcontains $answer) { continue }
+                    if ($answer -cnotmatch '\A(?:A\)\s*)?바로 수정(?:\s*\(권장\))?\z') { continue }
+                    [pscustomobject]@{ Source = '질문 창'; Text = Get-PlanExemptMarkerLine $question.question }
+                }
             }
         }
     }
