@@ -17,6 +17,7 @@ python trigger_eval.py                    # 격리 모드 전 케이스
 python trigger_eval.py --isolation both   # 격리·비격리 각 1회 + 대조표
 python trigger_eval.py --filter impl-     # id 접두 필터 (스모크용)
 python trigger_eval.py --model opus       # 측정 모델 (기본 opus)
+python trigger_eval.py --effort high      # 측정 effort (기본 medium — 늘 명시해 넘기고 실행 머리에 찍는다)
 python trigger_eval.py --jobs 1           # 동시 케이스 수 (기본 4 · 1 이면 순차)
 ```
 

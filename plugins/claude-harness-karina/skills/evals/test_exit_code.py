@@ -6,12 +6,15 @@
 변이 실증(2026-10-04): `judge_case` 의 trigger 판정을 종전의 `skill in triggered` 로 되돌리면
 ⓑ(다른 스킬이 먼저 뜬 오라우팅)·ⓒ 2건이 red 가 된다.
 """
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
+from unittest import mock
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _SPEC = importlib.util.spec_from_file_location(
@@ -173,7 +176,7 @@ def _run_claude_drains_stderr():
     _TE.subprocess.Popen, _TE.CASE_TIMEOUT_SEC = fake_popen, 8
     try:
         with tempfile.TemporaryDirectory() as ws:
-            lines, stderr, timed_out = _TE.run_claude("q", ws, None, None)
+            lines, stderr, timed_out = _TE.run_claude("q", ws, None, None, None)
     except Exception as e:  # 판정 대상의 결함을 FAIL 로 보이기 위한 것이라 넓게 받는다
         return False, f"<{type(e).__name__}: {e}>"
     finally:
@@ -196,7 +199,7 @@ def _run_suite_parallel(mod=_TE):
     state = {"now": 0, "peak": 0, "clash": False}
     in_use = set()
 
-    def fake_run_case(case, cfg, model, workspaces):
+    def fake_run_case(case, cfg, model, effort, workspaces):
         held = {("cfg", cfg), ("ws", workspaces["plain"])}
         with lock:
             state["now"] += 1
@@ -217,7 +220,7 @@ def _run_suite_parallel(mod=_TE):
     mod.build_workspace = lambda kind, dest: os.makedirs(dest, exist_ok=True)
     mod.assert_plugin_loaded = lambda init_ev, isolation: {"ok": True}
     try:
-        out = mod.run_suite(cases, "isolated", None, _PARALLEL_JOBS)
+        out = mod.run_suite(cases, "isolated", None, "medium", _PARALLEL_JOBS)
     except Exception as e:
         return False, f"<{type(e).__name__}: {e}>"
     finally:
@@ -228,6 +231,55 @@ def _run_suite_parallel(mod=_TE):
 
 
 PARALLEL_PROBES = [_run_suite_parallel]
+
+
+def _effort_run(argv):
+    real_popen = _TE.subprocess.Popen
+    init = json.dumps({"type": "system", "subtype": "init", "model": "m"})
+    skill = _line({"type": "tool_use", "name": "Skill", "input": {"skill": "karina:worktree-cleanup"}})
+    fake = "print(%r, flush=True)\nprint(%r, flush=True)\n" % (init, skill)
+    seen = []
+
+    def fake_popen(cmd, *a, **kw):
+        if isinstance(cmd, list) and cmd[:1] == ["claude"]:
+            seen.append(cmd)
+            cmd = [sys.executable, "-c", fake]
+        return real_popen(cmd, *a, **kw)
+
+    out = io.StringIO()
+    with mock.patch.object(_TE.subprocess, "Popen", fake_popen), \
+            mock.patch.object(_TE.shutil, "which", lambda name: name), \
+            mock.patch.object(_TE, "prepare_isolated_config", tempfile.mkdtemp), \
+            mock.patch.object(_TE, "build_workspace", lambda kind, dest: os.makedirs(dest, exist_ok=True)), \
+            mock.patch.object(_TE, "assert_plugin_loaded", lambda init_ev, isolation: {"ok": True}), \
+            mock.patch.object(sys, "argv", ["trigger_eval.py", "--filter", "wt-pos-1", *argv]), \
+            contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+        try:
+            _TE.main()
+        except SystemExit:
+            pass
+    cmd = seen[0] if seen else []
+    options = cmd[:cmd.index("--")] if "--" in cmd else []
+    passed = options[options.index("--effort") + 1] if "--effort" in options else None
+    return passed, out.getvalue()
+
+
+def _effort_passed(argv, want):
+    passed, _ = _effort_run(argv)
+    return passed == want, f"claude 가 받은 effort={passed} (기대 {want})"
+
+
+def _effort_in_header(want):
+    _, out = _effort_run(["--effort", want])
+    shown = [l.strip() for l in out.splitlines() if l.strip().startswith("effort:")]
+    return shown == [f"effort: {want}"], f"머리의 effort 줄={shown}"
+
+
+EFFORT_PROBES = [
+    ("인자가 없으면 medium 을 명시해 넘긴다", lambda: _effort_passed([], "medium")),
+    ("--effort 로 준 값을 질의 앞 옵션으로 넘긴다", lambda: _effort_passed(["--effort", "high"], "high")),
+    ("실행 머리에 effort 를 찍는다", lambda: _effort_in_header("low")),
+]
 
 
 def _workspace_is_committed_repo(kind):
@@ -259,6 +311,10 @@ def main():
         ok, detail = probe()
         failed += 0 if ok else 1
         print(f"[{'PASS' if ok else 'FAIL'}] ⓙ 동시 {_PARALLEL_JOBS} 로 돌려도 케이스 순서대로 내고 워커마다 설정 폴더·워크스페이스가 따로다: {detail}")
+    for name, probe in EFFORT_PROBES:
+        ok, detail = probe()
+        failed += 0 if ok else 1
+        print(f"[{'PASS' if ok else 'FAIL'}] ⓧ {name}: {detail}")
     for kind in WORKSPACE_KINDS:
         ok, detail = _workspace_is_committed_repo(kind)
         failed += 0 if ok else 1
@@ -323,7 +379,8 @@ def main():
               f" · 오발동률 {got_rate} (기대 {want_rate})")
     total = (len(CASES) + len(SUMMARIZE_CASES) + len(JUDGE_CASES)
              + len(STOP_CASES) + len(DIAG_CASES) + len(DIAG_PRINT_CASES) + len(LOAD_CASES)
-             + len(MANUAL_CASES) + len(STDERR_PROBES) + len(PARALLEL_PROBES) + len(WORKSPACE_KINDS))
+             + len(MANUAL_CASES) + len(STDERR_PROBES) + len(PARALLEL_PROBES)
+             + len(EFFORT_PROBES) + len(WORKSPACE_KINDS))
     print(f"\n결과: {total - failed}/{total} PASS")
     sys.exit(1 if failed else 0)
 

@@ -289,7 +289,7 @@ def is_skill_call(line):
     return False
 
 
-def run_claude(query, workspace, config_dir, model):
+def run_claude(query, workspace, config_dir, model, effort):
     """claude를 한 번 실행하고 (stdout 줄 목록, stderr, timed_out)을 반환한다.
 
     첫 Skill 호출을 관측하는 즉시 종료한다 — 판정은 첫 발동으로 하므로 그 정보를 이미
@@ -309,6 +309,8 @@ def run_claude(query, workspace, config_dir, model):
     ]
     if model:
         cmd += ["--model", model]
+    if effort:
+        cmd += ["--effort", effort]
     cmd += ["-p", "--", query]
 
     env = os.environ.copy()
@@ -414,7 +416,7 @@ def diagnostic_lines(result):
             f"       final_text: {result.get('final_text') or '(없음)'}"]
 
 
-def run_case(case, config_dir, model, workspaces):
+def run_case(case, config_dir, model, effort, workspaces):
     ws = workspaces[case["workspace"]]
     started = time.time()
     attempts = 0
@@ -427,7 +429,7 @@ def run_case(case, config_dir, model, workspaces):
     # 비용으로만 쌓이고, 늘리지 않으면 일시 장애가 기준선을 오염시킨다.
     while attempts < 2:
         attempts += 1
-        lines, stderr, timed_out = run_claude(case["query"], ws, config_dir, model)
+        lines, stderr, timed_out = run_claude(case["query"], ws, config_dir, model, effort)
         init_ev, triggered, result_ev, tool_calls, final_text = parse_events(lines)
         if timed_out:
             break
@@ -558,7 +560,7 @@ def exit_code(summaries):
     return 1 if sum(s["failed"] for s in summaries) else 0
 
 
-def run_suite(cases, isolation, model, jobs):
+def run_suite(cases, isolation, model, effort, jobs):
     config_dirs = ([prepare_isolated_config() for _ in range(jobs)] if isolation == "isolated"
                    else [None] * jobs)
     tmp_root = tempfile.mkdtemp(prefix="karina-eval-ws-")
@@ -574,7 +576,7 @@ def run_suite(cases, isolation, model, jobs):
     def run_one(case):
         slot = free_slots.get()
         try:
-            return run_case(case, slot[0], model, slot[1])
+            return run_case(case, slot[0], model, effort, slot[1])
         finally:
             free_slots.put(slot)
 
@@ -587,6 +589,7 @@ def run_suite(cases, isolation, model, jobs):
             if load_info is None and init_ev is not None:
                 load_info = assert_plugin_loaded(init_ev, isolation)
                 print(f"  모델: {init_ev.get('model') or '(init 이벤트에 없음)'}")
+                print(f"  effort: {effort}")
             mark = {"pass": "PASS", "fail": "FAIL", "timeout": "TIME",
                     "error": "ERR ", "inconclusive": "INCO"}[result["status"]]
             fired = ", ".join(result["triggered"]) or "(발동 없음)"
@@ -643,6 +646,8 @@ def main():
     ap.add_argument("--isolation", choices=["isolated", "native", "both"], default="isolated",
                     help="isolated=빈 CLAUDE_CONFIG_DIR(기본) / native=실설치 환경 / both=둘 다 + 대조")
     ap.add_argument("--model", default="opus", help="측정 모델 (기본 opus — 별칭이라 릴리스마다 바뀐다. 실행 머리의 「모델:」 줄로 기준선과 같은 모델인지 대조한다)")
+    ap.add_argument("--effort", choices=["low", "medium", "high", "xhigh", "max"], default="medium",
+                    help="측정 effort (기본 medium — 모델 기본값은 릴리스마다 바뀔 수 있어 늘 명시해 넘긴다)")
     ap.add_argument("--filter", default="", help="케이스 id 접두 필터")
     ap.add_argument("--jobs", type=int, default=DEFAULT_JOBS,
                     help=f"동시에 돌리는 케이스 수 (기본 {DEFAULT_JOBS} · 워커마다 격리 설정 폴더를 따로 둔다 · 1 이면 순차)")
@@ -670,7 +675,7 @@ def main():
     modes = ["isolated", "native"] if args.isolation == "both" else [args.isolation]
     runs = {}
     for mode in modes:
-        runs[mode] = run_suite(cases, mode, args.model, args.jobs)
+        runs[mode] = run_suite(cases, mode, args.model, args.effort, args.jobs)
     if len(modes) == 2:
         print_isolation_diff(runs["isolated"], runs["native"])
 
