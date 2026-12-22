@@ -1,61 +1,53 @@
 ﻿# write-gate-exempt.ps1 — PLAN-EXEMPT 면제 판정 — 근거는 `rules/plan-exempt-rationale.md` §23
 
+function Get-PlanExemptApproval {
+    param([string]$TranscriptPath)
+    if ([string]::IsNullOrWhiteSpace($TranscriptPath) -or -not (Test-Path -LiteralPath $TranscriptPath)) { return }
+    foreach ($hit in (Select-String -LiteralPath $TranscriptPath -Pattern '[PLAN-EXEMPT]' -SimpleMatch -Encoding UTF8)) {
+        try { $entry = $hit.Line | ConvertFrom-Json -ErrorAction Stop } catch { continue }
+        if ($entry.isSidechain) { continue }
+        if ($entry.type -eq 'assistant') {
+            foreach ($block in @($entry.message.content)) {
+                if ($block.type -eq 'text') { [pscustomobject]@{ Source = '모델 표식'; Text = [string]$block.text } }
+            }
+        }
+    }
+}
+
+function Test-PlanExemptPath {
+    param([string]$Text, [string]$TargetPath, [string]$ProjectRoot)
+    $ignoreCase = [System.StringComparison]::OrdinalIgnoreCase
+    $targetFile = [System.IO.Path]::GetFileName($TargetPath)
+    $targetDir = [System.IO.Path]::GetDirectoryName($TargetPath)
+    $targetParent = [System.IO.Path]::GetFileName($targetDir)
+    $isRootFile = $targetDir -and $ProjectRoot -and ($targetDir.TrimEnd('\', '/') -ieq $ProjectRoot.TrimEnd('\', '/'))
+    foreach ($m in [regex]::Matches($Text, '(?im)^[ \t]*(?:[-*>+|`]+[ \t]*|\d+[.)][ \t]*)?\[PLAN-EXEMPT\](.*)$')) {
+        foreach ($token in ($m.Groups[1].Value -split '[\s·,;"''()`*<>「」]+')) {
+            try {
+                $file = [System.IO.Path]::GetFileName($token)
+                $parent = [System.IO.Path]::GetFileName([System.IO.Path]::GetDirectoryName($token))
+            } catch { continue }
+            if ([string]::IsNullOrEmpty($file) -or -not $file.Equals($targetFile, $ignoreCase)) { continue }
+            if ([string]::IsNullOrEmpty($parent)) {
+                if ($isRootFile) { return $true }
+            } elseif ($parent.Equals($targetParent, $ignoreCase)) {
+                return $true
+            }
+        }
+    }
+    return $false
+}
+
 function Invoke-PlanExemptGate {
     param($data, [string]$targetPath, [string]$projectRoot, [scriptblock]$OnAllow)
-    $exFile = [System.IO.Path]::GetFileName($targetPath)
-    $exParent = ''
-    $exIsRootFile = $false
+    $approval = $null
     try {
-        $exDir = [System.IO.Path]::GetDirectoryName($targetPath)
-        $exParent = [System.IO.Path]::GetFileName($exDir)
-        if ($exDir -and $projectRoot) {
-            $exIsRootFile = ($exDir.TrimEnd('\', '/') -ieq ([string]$projectRoot).TrimEnd('\', '/'))
-        }
-    } catch {}
-    $exemptHit = $false
-    $tppX = [string]$data.transcript_path
-    if ((-not [string]::IsNullOrWhiteSpace($tppX)) -and (Test-Path -LiteralPath $tppX)) {
-        try {
-            $cmpIC = [System.StringComparison]::OrdinalIgnoreCase
-            $exMarker = '[PLAN-EXEMPT]'
-            $exTextRx = [regex]::new('"type"\s*:\s*"text"\s*,\s*"text"\s*:\s*"((?:[^"\\]|\\.)*)"', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-            $exStartRx = [regex]::new('(?:^|\\n)(?:[ ]|\\t)*(?:[-*>+|`]+(?:[ ]|\\t)*|\d+[.)](?:[ ]|\\t)*)?\[PLAN-EXEMPT\]', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-            foreach ($ln in (Select-String -LiteralPath $tppX -Pattern $exMarker -SimpleMatch)) {
-                $t = [string]$ln.Line
-                if (-not [regex]::IsMatch($t, '(?<!\\)"type"\s*:\s*"assistant"')) { continue }
-                if ([regex]::IsMatch($t, '"isSidechain"\s*:\s*true')) { continue }
-                foreach ($fm in $exTextRx.Matches($t)) {
-                $body = $fm.Groups[1].Value
-                foreach ($m in $exStartRx.Matches($body)) {
-                $rest = $body.Substring($m.Index + $m.Length)
-                $exNl = $rest.IndexOf('\n')
-                if ($exNl -ge 0) { $rest = $rest.Substring(0, $exNl) }
-                foreach ($tok in ($rest -split '[\s·,;"''()`*<>「」]+')) {
-                    if ([string]::IsNullOrWhiteSpace($tok)) { continue }
-                    $tf = ''
-                    $tp = ''
-                    try {
-                        $tf = [System.IO.Path]::GetFileName($tok)
-                        $tp = [System.IO.Path]::GetFileName([System.IO.Path]::GetDirectoryName($tok))
-                    } catch { continue }
-                    if ([string]::IsNullOrEmpty($tf) -or (-not $tf.Equals($exFile, $cmpIC))) { continue }
-                    if ([string]::IsNullOrEmpty($tp)) {
-                        if ($exIsRootFile) { $exemptHit = $true; break }
-                    } elseif ($tp.Equals($exParent, $cmpIC)) {
-                        $exemptHit = $true
-                        break
-                    }
-                }
-                if ($exemptHit) { break }
-                }
-                if ($exemptHit) { break }
-                }
-                if ($exemptHit) { break }
-            }
-        } catch { $exemptHit = $false }
-    }
-    if ($exemptHit) {
-        [Console]::Error.WriteLine("[HARNESS] PLAN-EXEMPT: 사용자 승인 면제($exFile). plan 검사 우회.")
+        $approval = Get-PlanExemptApproval ([string]$data.transcript_path) |
+            Where-Object { Test-PlanExemptPath $_.Text $targetPath $projectRoot } |
+            Select-Object -First 1
+    } catch { $approval = $null }
+    if ($approval) {
+        [Console]::Error.WriteLine("[HARNESS] PLAN-EXEMPT: 사용자 승인 면제($([System.IO.Path]::GetFileName($targetPath)) · $($approval.Source)). plan 검사 우회.")
         if ($OnAllow) { & $OnAllow }
         exit 0
     }
