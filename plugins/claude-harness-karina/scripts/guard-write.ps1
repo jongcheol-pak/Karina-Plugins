@@ -359,7 +359,7 @@ if ($script:TrivialTallyReason) {
     # 3줄 이하 편집이 왜 막혔는지 — 근거는 `rules/trivial-gate-rationale.md` §3
     [Console]::Error.WriteLine("")
     [Console]::Error.WriteLine("※ trivial 누적: 이 편집은 작은 변경이지만 $($script:TrivialTallyReason)라 plan 검사 대상이 됐습니다")
-    [Console]::Error.WriteLine("   (서로 다른 파일 3개째 또는 4회째부터). 아래 4)의 A/B 절차로 면제 표식을 받으세요.")
+    [Console]::Error.WriteLine("   (서로 다른 파일 3개째 또는 4회째부터). 아래 4)의 절차로 승인을 받으세요.")
 }
 
 # 진단 분기(v1.210.0): 과거 회차 plan이 쌓인 디렉터리를 보고 "plan이 있는데 왜 막지"라고 여길 수
@@ -387,7 +387,7 @@ if (Test-Path -LiteralPath $legacyPlansDir -PathType Container) {
 [Console]::Error.WriteLine("  4) 계획을 만들 가치가 없는 작은 변경이면 — karina:plan 을 호출해 「계획 불필요」 판정을 받으세요.")
 [Console]::Error.WriteLine("     그 스킬이 질문 창(AskUserQuestion)의 질문에 대상 파일을 적은 표식 줄을 싣고, 사용자가")
 [Console]::Error.WriteLine("     「바로 수정」 을 고르면 이 hook 이 적힌 파일만 통과시킵니다(적지 않은 파일은 계속 차단).")
-[Console]::Error.WriteLine("     답할 사람이 없는 무인 실행이면 사용자가 claude -p 프롬프트에 그 줄을 적어 다시 띄웁니다.")
+[Console]::Error.WriteLine("     답할 사람이 없는 무인 실행이면 사용자가 claude -p 프롬프트의 첫 줄에 그 줄을 적어 다시 띄웁니다.")
 [Console]::Error.WriteLine("       [PLAN-EXEMPT] <폴더/파일> · <폴더/파일>")
 [Console]::Error.WriteLine("     ※ 한 줄에 표식과 경로만 적습니다 — 폴더를 포함하고(루트 파일은 파일명만) 장식이나 설명을 붙이지 않습니다.")
 
