@@ -115,7 +115,7 @@ jobs:
           node-version: '22'
 
       - name: Claude Code CLI 설치
-        run: npm install -g @anthropic-ai/claude-code@2.1.312
+        run: npm install -g @anthropic-ai/claude-code@2.1.354
 
       - name: plugin validate --strict
         shell: pwsh
