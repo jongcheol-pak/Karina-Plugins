@@ -659,6 +659,34 @@ $pxQuoted = (New-AskEntries @(New-AskQuestion $pxAsk $pxLabels) @{ $pxAsk = '바
 Assert-ExemptTranscript '면제(질문): 읽은 파일 안의 같은 JSON 은 차단 (델타 음성)' @(
     [ordered]@{ type = 'user'; message = [ordered]@{ content = @([ordered]@{ type = 'tool_result'; tool_use_id = 'toolu_px'; content = $pxQuoted }) }
         toolUseResult = [ordered]@{ type = 'text'; file = [ordered]@{ content = $pxQuoted } } })
+
+function New-PromptEntry($Content, [hashtable]$Fields) {
+    return @{ type = 'user'; isSidechain = $false; message = @{ role = 'user'; content = $Content } } + $Fields
+}
+
+$pxCli = @{ promptSource = 'sdk'; turnOrigin = 'sdk'; entrypoint = 'sdk-cli' }
+$pxCliCommand = @{ turnOrigin = 'sdk'; entrypoint = 'sdk-cli' }
+$pxTyped = @{ promptSource = 'typed'; origin = @{ kind = 'human' }; entrypoint = 'cli' }
+$pxPrompt = "두 파일을 고쳐 주세요.`n$pxMark`n끝나면 요약하세요."
+Assert-ExemptTranscript '면제(프롬프트): 무인 프롬프트에 적힌 파일은 통과' @(New-PromptEntry $pxPrompt $pxCli) '프롬프트'
+Assert-ExemptTranscript '면제(프롬프트): 무인 슬래시 명령의 인자에 적힌 파일은 통과' @(New-PromptEntry "<command-message>px:run</command-message>`n<command-name>/px:run</command-name>`n<command-args>$pxMark`n고쳐 주세요</command-args>" $pxCliCommand) '프롬프트'
+Assert-ExemptTranscript '면제(프롬프트): 표식 줄에 적힌 둘째 파일도 통과' @(New-PromptEntry "[PLAN-EXEMPT] pxscripts/px-one.cs · pxscripts/px-guard.cs" $pxCli) '프롬프트'
+Assert-ExemptTranscript '면제(프롬프트): 적지 않은 파일은 차단 (델타 음성)' @(New-PromptEntry $pxPrompt $pxCli) -File 'px-other.cs'
+Assert-ExemptTranscript '면제(프롬프트): 대화형 입력은 차단 (델타 음성)' @(New-PromptEntry $pxPrompt $pxTyped)
+Assert-ExemptTranscript '면제(프롬프트): 터미널에 넣은 오케스트레이션 문장은 차단 (델타 음성)' @(New-PromptEntry "You have 1 orchestration message.`n$pxMark" $pxTyped)
+Assert-ExemptTranscript '면제(프롬프트): 인용한 표식 줄은 차단 (델타 음성)' @(New-PromptEntry "로그입니다.`n> $pxMark" $pxCli)
+Assert-ExemptTranscript '면제(프롬프트): 표식 줄 뒤에 문장이 붙으면 차단 (델타 음성)' @(New-PromptEntry "$pxMark 는 열지 마" $pxCli)
+Assert-ExemptTranscript '면제(프롬프트): 줄 중간의 표식은 차단 (델타 음성)' @(New-PromptEntry "표식은 $pxMark" $pxCli)
+Assert-ExemptTranscript '면제(프롬프트): Orca 지시문은 차단 (델타 음성)' @(New-PromptEntry @(@{ type = 'text'; text = $pxPrompt }, @{ type = 'text'; text = $pxMark }) @{ promptSource = 'sdk'; turnOrigin = 'sdk'; entrypoint = 'orca' })
+Assert-ExemptTranscript '면제(프롬프트): 문자열로 저장된 Orca 지시문도 차단 (델타 음성)' @(New-PromptEntry $pxPrompt @{ promptSource = 'sdk'; turnOrigin = 'sdk'; entrypoint = 'orca' })
+Assert-ExemptTranscript '면제(프롬프트): 스킬 본문은 차단 (델타 음성)' @(New-PromptEntry $pxPrompt ($pxCli + @{ isMeta = $true }))
+Assert-ExemptTranscript '면제(프롬프트): 출처가 따로 적힌 작업 알림은 차단 (델타 음성)' @(New-PromptEntry $pxPrompt ($pxCli + @{ origin = @{ kind = 'task-notification' } }))
+Assert-ExemptTranscript '면제(프롬프트): 시스템이 넣은 글은 차단 (델타 음성)' @(New-PromptEntry $pxPrompt @{ promptSource = 'system'; turnOrigin = 'sdk'; entrypoint = 'sdk-cli' })
+Assert-ExemptTranscript '면제(프롬프트): 붙여 넣은 글 안의 표식은 차단 (델타 음성)' @(New-PromptEntry "아래 글을 요약하세요.`n<pasted_content id=`"px`">`n$pxMark`n</pasted_content id=`"px`">" $pxCli)
+Assert-ExemptTranscript '면제(프롬프트): 명령 인자 밖의 표식은 차단 (델타 음성)' @(New-PromptEntry "<command-message>px:run</command-message>`n<command-args>고쳐 주세요</command-args>`n$pxMark" $pxCliCommand)
+Assert-ExemptTranscript '면제(프롬프트): 명령도 프롬프트도 아닌 무인 user 줄은 차단 (델타 음성)' @(New-PromptEntry $pxPrompt $pxCliCommand)
+$r = Invoke-Hook 'guard-write.ps1' (New-WriteJson $pxDir (Join-Path $pxScripts 'px-guard.cs'))
+Assert-Case -Name '면제(프롬프트): 막힘 안내가 질문 창과 claude -p 통로를 알린다' -R $r -ExpectExit 2 -ExpectContains 'claude -p'
 }   # ---- §2c 게이트 끝 ----
 
 # ---- [회차 44 T7] CLAUDE_HARNESS_QUICK 우회 두 분기 — 골든 공백 메움 ----

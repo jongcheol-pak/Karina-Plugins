@@ -385,10 +385,11 @@ if (Test-Path -LiteralPath $legacyPlansDir -PathType Container) {
 [Console]::Error.WriteLine("     모노레포라면 작업 디렉터리 위쪽에 plan.md 가 있어야 합니다.")
 [Console]::Error.WriteLine("")
 [Console]::Error.WriteLine("  4) 계획을 만들 가치가 없는 작은 변경이면 — karina:plan 을 호출해 「계획 불필요」 판정을 받으세요.")
-[Console]::Error.WriteLine("     사용자가 A(바로 수정)를 고르면 그 스킬이 대상 파일을 적은 면제 표식을 남기고,")
-[Console]::Error.WriteLine("     이 hook 이 그 표식에 적힌 파일에 한해 통과시킵니다(표식에 없는 파일은 계속 차단).")
-[Console]::Error.WriteLine("     ※ 표식에는 경로를 장식 없이 적습니다 — 디렉터리를 포함하고(루트 파일은 파일명만),")
-[Console]::Error.WriteLine("       마커 뒤에 둡니다. 마커 앞의 경로(grep·파일 읽기 결과)는 표식으로 보지 않습니다.")
+[Console]::Error.WriteLine("     그 스킬이 질문 창(AskUserQuestion)의 질문에 대상 파일을 적은 표식 줄을 싣고, 사용자가")
+[Console]::Error.WriteLine("     「바로 수정」 을 고르면 이 hook 이 적힌 파일만 통과시킵니다(적지 않은 파일은 계속 차단).")
+[Console]::Error.WriteLine("     답할 사람이 없는 무인 실행이면 사용자가 claude -p 프롬프트에 그 줄을 적어 다시 띄웁니다.")
+[Console]::Error.WriteLine("       [PLAN-EXEMPT] <폴더/파일> · <폴더/파일>")
+[Console]::Error.WriteLine("     ※ 한 줄에 표식과 경로만 적습니다 — 폴더를 포함하고(루트 파일은 파일명만) 장식이나 설명을 붙이지 않습니다.")
 
 Write-RpEvent 'block' 'plan 없음 차단'
 exit 2

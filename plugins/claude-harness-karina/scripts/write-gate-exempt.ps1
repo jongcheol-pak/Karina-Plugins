@@ -6,6 +6,18 @@ function Get-PlanExemptMarkerLine {
     return ([regex]::Matches($Text, "(?m)^\[PLAN-EXEMPT\] $path(?: · $path)*[ \t]*\r?$") | ForEach-Object { $_.Value }) -join "`n"
 }
 
+function Get-PlanExemptCliPrompt {
+    param($Entry)
+    $content = $Entry.message.content
+    if ($Entry.entrypoint -cne 'sdk-cli' -or $Entry.isMeta -or $Entry.origin -or $content -isnot [string]) { return }
+    if ($Entry.promptSource -ceq 'sdk') {
+        $prompt = $content
+    } elseif (-not $Entry.promptSource -and $Entry.turnOrigin -ceq 'sdk' -and $content -cmatch '(?s)\A<command-message>.*?<command-args>(.*)</command-args>') {
+        $prompt = $Matches[1]
+    } else { return }
+    return $prompt -replace '(?s)<pasted_content\b.*', ''
+}
+
 function Get-PlanExemptApproval {
     param([string]$TranscriptPath)
     if ([string]::IsNullOrWhiteSpace($TranscriptPath) -or -not (Test-Path -LiteralPath $TranscriptPath)) { return }
@@ -28,6 +40,8 @@ function Get-PlanExemptApproval {
                     [pscustomobject]@{ Source = '질문 창'; Text = Get-PlanExemptMarkerLine $question.question }
                 }
             }
+            $prompt = Get-PlanExemptCliPrompt $entry
+            if ($prompt) { [pscustomobject]@{ Source = '프롬프트'; Text = Get-PlanExemptMarkerLine $prompt } }
         }
     }
 }
