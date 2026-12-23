@@ -193,7 +193,7 @@ karina는 코드 작업을 **계획 → 구현 → 검증 → 완료**의 흐름
 | reflect-reviewer | Opus (effort high) | 사용자가 `/karina:reflect` 를 부를 때 1회 | 세션 전사(이력 모드는 수정 커밋 요약)를 읽고 karina 스킬·hook 과 작업 레포 환경·글로벌 지침의 개선 후보 표(후보마다 강제 단계)를 냅니다 — 마찰에 더해 낭비·규칙 결함·불필요 산출물·발동 누락·대리 검증도 봅니다(파일은 고치지 않음) |
 | comment-reviewer | Sonnet | 사용자가 `/karina:no-comments` 를 부를 때 1회(판정을 거부하면 1회 더) | 지정 범위의 코드 주석을 지울 것·남길 것·코드로 고칠 대상·제약 주석으로 판정하고, 남길 주석이 코드와 어긋나면 불일치로 표시한 표를 냅니다(파일은 고치지 않음) |
 
-**검토자는 정해진 자리에서만 부릅니다** — task마다 부르지 않습니다. Claude Opus 5.5는 지시 없이도 자기 작업을 검증하므로, 그 위에 검토 단계를 얹으면 비용과 시간만 늘고 품질은 오르지 않습니다([Anthropic 프롬프팅 가이드](https://platform.claude.com/docs/ko/build-with-claude/prompt-engineering/prompting-claude-opus-5)의 권고).
+**검토자는 정해진 자리에서만 부릅니다** — task마다 부르지 않습니다. Claude는 지시 없이도 자기 작업을 검증하므로, 그 위에 검토 단계를 얹으면 비용과 시간만 늘고 품질은 오르지 않습니다([Anthropic 프롬프팅 가이드](https://platform.claude.com/docs/ko/build-with-claude/prompt-engineering/prompting-claude-opus-5)의 권고).
 
 검토 흐름의 규칙:
 

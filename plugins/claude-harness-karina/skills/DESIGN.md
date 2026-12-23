@@ -81,6 +81,7 @@ RIGHT: (판정 기준은 wiki-sync.md에 있다)
 
 출처: `platform.claude.com/docs/ko/build-with-claude/prompt-engineering/prompting-claude-opus-5`
 · 5.5 대조: `platform.claude.com/docs/ko/build-with-claude/prompt-engineering/prompting-claude-opus-5-5` — 가이드가 Opus 5 패턴을 「여전히 합리적인 출발점」이라 밝혀 아래 3-1·3-2 는 유지하고, 5.5 가 더한 조기 정지 단락은 `implement/SKILL.md` 「진행 중 사용자와의 소통」에 원문으로 둔다.
+· 5.6 대조: `platform.claude.com/docs/ko/build-with-claude/prompt-engineering/prompting-claude-opus-5-6` — 가이드가 5.5 프롬프트를 그대로 두고 문제가 관측될 때만 고치라고 해 위 판정을 유지한다. 들이지 않은 문구는 넷이다: 확인 요청 줄이기(가이드가 시스템 프롬프트·도구 지침을 덜 따르게 된다고 밝혀 정지 조건·hook 차단 규칙이 약해진다) · 리서치 줄이기(코딩에는 권장하지 않는다) · 시각 품질 높이기(`prototype` 은 품질보다 속도를 택한다) · 글자 수를 상한의 70%로 잡기(엄격한 상한인 대장 항목 600자는 `append_deferred.py` 가 검사한다).
 
 ### 3-1. 검증 단계를 추가하지 않는다
 
