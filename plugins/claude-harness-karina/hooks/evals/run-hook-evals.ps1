@@ -127,16 +127,16 @@ $scenarioGroups = @(
     @('hook-dispatch')
 )
 
-$statelessCostSec = 21
+$statelessCostSec = 27
 $groupCostSec = @{
-    'warn-commit-secrets-1' = 113; 'warn-commit-secrets-2' = 52; 'warn-commit-secrets-3' = 75; 'warn-commit-secrets-4' = 84
-    'check-plan-1' = 65; 'check-plan-2' = 200; 'check-plan-3' = 68; 'check-plan-4' = 202
-    'guard-bash-1' = 140; 'guard-bash-2' = 77; 'guard-bash-3' = 62; 'guard-bash-4' = 67
-    'session-context' = 40; 'post-write-checks' = 106; 'guard-harness' = 52; 'guard-write' = 44
-    'guard-stale-docs' = 52; 'guard-task-audit' = 110; 'warn-version-drift' = 15; 'work-clock' = 19; 'image-diff' = 34; 'loop-continue' = 21
-    'guard-harness-content' = 5; 'guard-harness-installed+hook-event-log' = 8
-    'session-end-cleanup' = 12; 'record-work-start' = 4; 'inject-reply-language' = 9; 'warn-screen-busy' = 8;'guard-comment' = 79
-    'hook-dispatch' = 65
+    'warn-commit-secrets-1' = 178; 'warn-commit-secrets-2' = 60; 'warn-commit-secrets-3' = 89; 'warn-commit-secrets-4' = 141
+    'check-plan-1' = 60; 'check-plan-2' = 303; 'check-plan-3' = 152; 'check-plan-4' = 493
+    'guard-bash-1' = 10; 'guard-bash-2' = 109; 'guard-bash-3' = 82; 'guard-bash-4' = 62
+    'session-context' = 63; 'post-write-checks' = 180; 'guard-harness' = 68; 'guard-write' = 76
+    'guard-stale-docs' = 75; 'guard-task-audit' = 367; 'warn-version-drift' = 16; 'work-clock' = 20; 'image-diff' = 48; 'loop-continue' = 33
+    'guard-harness-content' = 9; 'guard-harness-installed+hook-event-log' = 14
+    'session-end-cleanup' = 8; 'record-work-start' = 7; 'inject-reply-language' = 7; 'warn-screen-busy' = 13;'guard-comment' = 217
+    'hook-dispatch' = 86
 }
 $launchGroups = @(
     for ($i = 0; $i -lt $scenarioGroups.Count; $i++) {
