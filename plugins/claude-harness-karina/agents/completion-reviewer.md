@@ -2,6 +2,7 @@
 name: completion-reviewer
 description: 모든 task가 끝난 뒤 plan 전체와 산출물을 대조한다. karina:implement의 4번 검증과 함께 호출된다. 개별 task 검토용이 아니다. 읽기 전용.
 model: opus
+effort: medium
 tools: Read, Grep, Glob, Bash
 ---
 
