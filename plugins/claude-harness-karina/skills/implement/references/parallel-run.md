@@ -36,7 +36,7 @@
   0. 위치: `git rev-parse --show-toplevel` 이 worktree 최상위다. 그 아래 `<메인 cwd 의 레포 상대 경로 | .>` 로 옮겨 모든 명령을 거기서 돌린다. worktree 는 `origin/HEAD` 에서 갈라졌으므로 `git merge --ff-only <메인 HEAD 전체 sha>` 로 맞추고 `git rev-parse HEAD` 가 그 sha 인지 본다. 다르거나 실패하면 정지로 보고한다.
   1. plan: <메인이 고른 갈래 하나만 싣는다>
      - (추적 파일) plan.md 는 0단계로 이미 같은 내용이다 — 사본을 만들지 않고 체크박스만 Edit 한다. 완료 커밋은 `git add <Files 경로…>` 와 경로 한정 커밋으로 plan.md 를 빼고, 커밋 뒤 `git checkout -- plan.md` 로 되돌린다.
-     - (ignored) 주 plan.md 를 Read 하지 않고, 아래 두 줄과 `## task` 블록만 위 폴더의 plan.md 에 Write 한다 — `> BASE:` 는 worktree 의 커밋 hook(`guard-task-audit`·주석 게이트)이 읽는다.
+     - (ignored) 주 plan.md 를 Read 하지 않고, 아래 두 줄과 `## task` 블록만 위 폴더의 plan.md 에 Write 한다 — `> BASE:` 는 worktree 의 커밋 hook(`guard-task-audit`)과 편집 hook(주석 게이트)이 읽는다.
        > BASE: <주 plan.md 의 값>
        > 승인: <주 plan.md 의 줄 원문>
      셸로 plan.md 를 쓰지 않는다(hook 이 막는다).
