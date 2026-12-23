@@ -788,7 +788,7 @@ if ($cmdText -match '(?i)\bpy(?:thon3?)?\b|\bsed\b[^\r\n]*\s-[A-Za-z]*i|\btee\b|
     }
 }
 
-# block-python-newcode: python·셸 명령(sed·printf·echo·cat·tee)으로 소스 파일에 새 코드·주석을 쓰는 명령 차단 — 근거는 `rules/bash-guard-rationale.md` §22
+# block-python-newcode: python·셸 명령(sed·printf·echo·cat·tee)으로 소스 파일에 새 주석을 쓰는 명령 차단 — 근거는 `rules/bash-guard-rationale.md` §22
 function Invoke-BlockPythonNewCode {
     param($data)
     if (-not (Test-Path function:Test-PythonNewCodeScript)) { return New-HookResult }
@@ -813,9 +813,9 @@ function Invoke-BlockPythonNewCode {
         $v = Test-PythonNewCodeScript $text $baseline
         if (-not $v.Block) { continue }
         return New-HookResult -Block $true -Stderr @(
-            "[HARNESS] BLOCKED: python 스크립트로 소스 파일에 새 코드·주석을 씁니다 — $($v.Target) : $($v.Line)",
-            '  - 새 코드·주석은 Edit·Write 도구로 쓰세요. 쓰는 순간의 주석 게이트는 python 쓰기에 닿지 않습니다.',
-            '  - 기계적 치환은 바꿀 줄과 같은 꼴의 검색 리터럴을 두거나 한 줄 리터럴로 하세요.',
+            "[HARNESS] BLOCKED: python 스크립트로 소스 파일에 새 주석을 씁니다 — $($v.Target) : $($v.Line)",
+            '  - 새 주석 줄만 빼고 같은 스크립트를 다시 내면 통과합니다(새 코드는 막지 않습니다). 꼭 필요한 주석이면 그 줄만 Edit 도구로 쓰세요 — 주석 게이트가 예외를 판정합니다.',
+            '  - 이미 있는 주석을 옮기는 치환이면 그 줄을 검색 리터럴에도 두세요.',
             '  - 임시 폴더 실험이면 스크립트 안 대상 리터럴을 절대 임시 경로(C:/Users/<이름>/AppData/Local/Temp/… · /tmp/…)로 적으세요 — 인자·변수로 이은 경로와 앞 cd 는 판정에 쓰지 않습니다.',
             '  - 같은 명령을 다시 내도 통과하지 않습니다. 이 판정이 틀렸으면 멈추고 사용자에게 보고하세요.')
     }
@@ -829,9 +829,8 @@ function Invoke-BlockPythonNewCode {
         $line = Test-ShellNewCode $w
         if ($null -eq $line) { continue }
         return New-HookResult -Block $true -Stderr @(
-            "[HARNESS] BLOCKED: 셸 명령으로 소스 파일에 새 코드·주석을 씁니다 — $($w.Target) : $line",
-            '  - 새 코드·주석은 Edit·Write 도구로 쓰세요. 쓰는 순간의 주석 게이트는 sed·printf·echo·cat·tee 쓰기에 닿지 않습니다.',
-            '  - 기계적 치환은 한 줄 sed 로, 바꿀 줄과 같은 꼴의 검색 패턴을 두세요.',
+            "[HARNESS] BLOCKED: 셸 명령으로 소스 파일에 새 주석을 씁니다 — $($w.Target) : $line",
+            '  - 새 주석 줄만 빼고 같은 명령을 다시 내면 통과합니다(새 코드는 막지 않습니다). 꼭 필요한 주석이면 그 줄만 Edit 도구로 쓰세요 — 주석 게이트가 예외를 판정합니다.',
             '  - 임시 폴더 실험이면 쓰기 대상을 절대 임시 경로($TEMP/… · /tmp/…)로 적으세요 — 앞 cd 는 판정에 쓰지 않습니다.',
             '  - 같은 명령을 다시 내도 통과하지 않습니다. 이 판정이 틀렸으면 멈추고 사용자에게 보고하세요.')
     }

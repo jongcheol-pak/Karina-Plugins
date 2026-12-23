@@ -1531,192 +1531,108 @@
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "python 새 코드: heredoc 이 .rs 에 새 /// doc 과 fn 을 넣는 치환 차단",
+      "name": "python 새 주석: heredoc 이 .rs 에 새 /// doc 과 fn 을 넣는 치환 차단",
       "command": "python - <<'PY'\nfrom pathlib import Path\np = Path('src/view.rs')\ns = p.read_text(encoding='utf-8')\ns = s.replace('fn a() {}', '''fn a() {}\n\n/// b 설명\nfn b() {}\n''')\np.write_text(s, encoding='utf-8')\nPY",
       "expect_exit": 2,
-      "expect_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
+      "expect_contains": "python 스크립트로 소스 파일에 새 주석을 씁니다"
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "python 새 코드: python -c 가 줄바꿈 이스케이프 리터럴로 pub fn 을 덧붙이면 차단",
-      "command": "python -c \"from pathlib import Path; p = Path('src/a.rs'); p.write_text(p.read_text() + '\\npub fn b() {}\\n')\"",
+      "name": "python 새 주석: python -c 가 줄바꿈 이스케이프 리터럴로 새 /// 를 덧붙이면 차단",
+      "command": "python -c \"from pathlib import Path; p = Path('src/a.rs'); p.write_text(p.read_text() + '\\n/// b 설명\\npub fn b() {}\\n')\"",
       "expect_exit": 2,
-      "expect_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
+      "expect_contains": "python 스크립트로 소스 파일에 새 주석을 씁니다"
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "python 새 코드: .py 대상에 # 주석과 def 를 쓰는 여러 줄 리터럴 차단",
+      "name": "python 새 주석: .py 대상에 # 주석과 def 를 쓰는 여러 줄 리터럴 차단",
       "command": "python - <<'PY'\nopen('tools/gen.py', 'w').write('''import sys\n# 새 설명\ndef main():\n    pass\n''')\nPY",
       "expect_exit": 2,
-      "expect_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
+      "expect_contains": "python 스크립트로 소스 파일에 새 주석을 씁니다"
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (음성): 한 줄 re.sub 이름 치환은 통과",
+      "name": "python 새 주석 (음성): 한 줄 re.sub 이름 치환은 통과",
       "command": "python - <<'PY'\nimport re\nfrom pathlib import Path\np = Path('src/a.rs')\np.write_text(re.sub(r'old_name', 'new_name', p.read_text()))\nPY",
       "expect_exit": 0,
-      "expect_not_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
+      "expect_not_contains": "python 스크립트로 소스 파일에 새 주석을 씁니다"
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (델타 음성): 선언 줄이 검색 리터럴에도 있는 여러 줄 시그니처 치환은 통과",
-      "command": "python - <<'PY'\nfrom pathlib import Path\np = Path('src/a.rs')\ns = p.read_text()\ns = s.replace('''fn a(\n    x: u32,\n) {''', '''fn a(\n    x: u32,\n    y: u32,\n) {''')\np.write_text(s)\nPY",
-      "expect_exit": 0,
-      "expect_not_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (델타 음성): 검색 리터럴에 같은 이름의 선언이 있는 시그니처 줄바꿈 재작성은 통과",
-      "command": "python - <<'PY'\nfrom pathlib import Path\np = Path('src/a.rs')\ns = p.read_text()\ns = s.replace('pub fn remove(&self, a: u32) {', '''pub fn remove(\n    &self,\n    a: u32,\n) {''')\np.write_text(s)\nPY",
-      "expect_exit": 0,
-      "expect_not_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "python 새 코드: 새 fn 이름이 호출부 리터럴에만 있으면 여전히 차단",
+      "name": "python 새 주석 (범위 축소): 주석 없이 새 fn 만 넣는 치환은 통과",
       "command": "python - <<'PY'\nfrom pathlib import Path\np = Path('src/a.rs')\ns = p.read_text()\ns = s.replace('    run();', '    run();\\n    helper();')\ns = s.replace('fn run() {}', '''fn run() {}\n\nfn helper() {}\n''')\np.write_text(s)\nPY",
-      "expect_exit": 2,
-      "expect_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
+      "expect_exit": 0,
+      "expect_not_contains": "python 스크립트로 소스 파일에 새 주석을 씁니다"
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (음성): 대상이 .md 면 여러 줄 리터럴이어도 통과",
+      "name": "python 새 주석 (음성): 대상이 .md 면 여러 줄 리터럴이어도 통과",
       "command": "python - <<'PY'\nopen('docs/notes.md', 'a').write('''\n// 예시\nfn x() {}\n''')\nPY",
       "expect_exit": 0,
-      "expect_not_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
+      "expect_not_contains": "python 스크립트로 소스 파일에 새 주석을 씁니다"
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (델타 음성): 대상이 시스템 임시 폴더 절대 경로의 .rs 면 통과",
+      "name": "python 새 주석 (델타 음성): 대상이 시스템 임시 폴더 절대 경로의 .rs 면 통과",
       "command": "python - <<'PY'\nopen('C:/Users/u/AppData/Local/Temp/probe/a.rs', 'w').write('''/// d\nfn x() {}\n''')\nPY",
       "expect_exit": 0,
-      "expect_not_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
+      "expect_not_contains": "python 스크립트로 소스 파일에 새 주석을 씁니다"
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (음성): 쓰기 연산 없는 읽기 스크립트는 통과",
+      "name": "python 새 주석 (음성): 쓰기 연산 없는 읽기 스크립트는 통과",
       "command": "python - <<'PY'\nprint(open('src/a.rs').read().count('''\n/// '''))\nPY",
       "expect_exit": 0,
-      "expect_not_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
+      "expect_not_contains": "python 스크립트로 소스 파일에 새 주석을 씁니다"
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (음성): 대상 경로를 glob 으로만 만들면 통과 (fail-open 경계)",
+      "name": "python 새 주석 (음성): 대상 경로를 glob 으로만 만들면 통과 (fail-open 경계)",
       "command": "python - <<'PY'\nimport glob\nfor f in glob.glob('src/**/*' + EXT, recursive=True):\n    open(f, 'a').write('''\n/// x\n''')\nPY",
       "expect_exit": 0,
-      "expect_not_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
+      "expect_not_contains": "python 스크립트로 소스 파일에 새 주석을 씁니다"
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (오탐 수정): re.subn 패턴의 클래스 선언 줄을 지우고 이름만 바꾸는 치환은 통과 (2026-11-18 Tiny Swords 원문)",
-      "command": "cd \"D:/Personal Project/Unity/Project/Tiny Swords/Assets/_Project/Tests/EditMode\"; python - <<'EOF'\nimport re\nfor f in [\"ClearRewardTests.cs\",\"LevelProgressTests.cs\",\"StarRecordTests.cs\",\"UpgradeShopTests.cs\"]:\n    b=open(f,'rb').read(); crlf=b'\\r\\n' in b; t=b.decode('utf-8')\n    n0=len(t)\n    t,k=re.subn(r'        private sealed class MemoryStore : IProgressStore\\r?\\n        \\{\\r?\\n(?:.*\\r?\\n)*?        \\}\\r?\\n\\r?\\n','',t,count=1)\n    t=re.sub(r'\\bMemoryStore\\b','MemoryProgressStore',t)\n    open(f,'wb').write(t.encode('utf-8'))\n    print(f,k,crlf)\nEOF\ngrep -rn \"class MemoryStore\\|_values\\b\" ClearRewardTests.cs LevelProgressTests.cs StarRecordTests.cs UpgradeShopTests.cs; git diff --stat -- .; grep -n \"^using\" ClearRewardTests.cs LevelProgressTests.cs StarRecordTests.cs UpgradeShopTests.cs | grep Generic",
+      "name": "python 새 주석 (오탐 수정): re.search 첫 인자의 주석 줄은 판정하지 않는다",
+      "command": "python - <<'PY'\nimport re\np = 'src/A.cs'\nt = open(p, encoding='utf-8').read()\nif re.search(r'// Foo 설명\\n', t):\n    open(p, 'w', encoding='utf-8').write(t.replace('Foo', 'Bar'))\nPY",
       "expect_exit": 0,
-      "expect_not_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
+      "expect_not_contains": "python 스크립트로 소스 파일에 새 주석을 씁니다"
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (오탐 수정): re.search 첫 인자의 선언 줄은 판정하지 않는다",
-      "command": "python - <<'PY'\nimport re\np = 'src/A.cs'\nt = open(p, encoding='utf-8').read()\nif re.search(r'public class Foo\\n', t):\n    open(p, 'w', encoding='utf-8').write(t.replace('Foo', 'Bar'))\nPY",
+      "name": "python 새 주석 (오탐 수정): .replace 의 old 에만 있는 주석 줄은 판정하지 않는다",
+      "command": "python - <<'PY'\nfrom pathlib import Path\np = Path('src/A.cs')\ns = p.read_text(encoding='utf-8')\ns = s.replace('''// 옛 설명\npublic class Old\n{\n}\n''', '')\np.write_text(s, encoding='utf-8')\nPY",
       "expect_exit": 0,
-      "expect_not_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
+      "expect_not_contains": "python 스크립트로 소스 파일에 새 주석을 씁니다"
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (오탐 수정): .replace 의 old 에만 있는 선언 줄은 판정하지 않는다",
-      "command": "python - <<'PY'\nfrom pathlib import Path\np = Path('src/A.cs')\ns = p.read_text(encoding='utf-8')\ns = s.replace('''public class Old\n{\n}\n''', '')\np.write_text(s, encoding='utf-8')\nPY",
-      "expect_exit": 0,
-      "expect_not_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (델타 음성): .replace 의 new 에만 있는 새 선언은 차단 유지",
-      "command": "python - <<'PY'\nfrom pathlib import Path\np = Path('src/A.cs')\ns = p.read_text(encoding='utf-8')\ns = s.replace('// anchor', '''// anchor\npublic class Added {}\n''')\np.write_text(s, encoding='utf-8')\nPY",
+      "name": "python 새 주석 (델타 음성): old 에 있던 주석과 함께 new 에 새 주석을 더하면 차단 유지",
+      "command": "python - <<'PY'\nfrom pathlib import Path\np = Path('src/A.cs')\ns = p.read_text(encoding='utf-8')\ns = s.replace('// anchor', '''// anchor\n// 새 설명\npublic class Added {}\n''')\np.write_text(s, encoding='utf-8')\nPY",
       "expect_exit": 2,
-      "expect_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
+      "expect_contains": "python 스크립트로 소스 파일에 새 주석을 씁니다"
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (미탐 보완): C# 지역 선언 새 줄은 차단",
+      "name": "python 새 주석 (범위 축소): 주석 없이 C# 지역 선언만 넣는 치환은 통과",
       "command": "python - <<'PY'\nfrom pathlib import Path\np = Path('src/A.cs')\ns = p.read_text(encoding='utf-8')\ns = s.replace('        Run();', '''        Run();\n        int total = 0;\n''')\np.write_text(s, encoding='utf-8')\nPY",
-      "expect_exit": 2,
-      "expect_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (미탐 보완): C# attribute 새 줄은 차단",
-      "command": "python - <<'PY'\nfrom pathlib import Path\np = Path('Tests/ATests.cs')\ns = p.read_text(encoding='utf-8')\ns = s.replace('        [TestCase(1, false)]', '''        [TestCase(1, false)]\n        [TestCase(2, true)]\n''')\np.write_text(s, encoding='utf-8')\nPY",
-      "expect_exit": 2,
-      "expect_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (미탐 보완): Rust let 새 줄은 차단",
-      "command": "python - <<'PY'\nfrom pathlib import Path\np = Path('src/a.rs')\ns = p.read_text()\ns = s.replace('    run();', '''    run();\n    let mut total = 0;\n''')\np.write_text(s)\nPY",
-      "expect_exit": 2,
-      "expect_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (미탐 보완): Rust #[test] 새 줄은 차단",
-      "command": "python - <<'PY'\nfrom pathlib import Path\np = Path('src/a.rs')\ns = p.read_text()\ns = s.replace('mod tests {', '''mod tests {\n    #[test]\n''')\np.write_text(s)\nPY",
-      "expect_exit": 2,
-      "expect_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (델타 음성): 멤버 대입 새 줄은 통과",
-      "command": "python - <<'PY'\nfrom pathlib import Path\np = Path('src/A.cs')\ns = p.read_text(encoding='utf-8')\ns = s.replace('        Run();', '''        Run();\n        state.Count = next;\n''')\np.write_text(s, encoding='utf-8')\nPY",
       "expect_exit": 0,
-      "expect_not_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
+      "expect_not_contains": "python 스크립트로 소스 파일에 새 주석을 씁니다"
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (델타 음성): return 비교 새 줄은 통과",
-      "command": "python - <<'PY'\nfrom pathlib import Path\np = Path('src/A.cs')\ns = p.read_text(encoding='utf-8')\ns = s.replace('        Run();', '''        Run();\n        return a == b;\n''')\np.write_text(s, encoding='utf-8')\nPY",
+      "name": "python 새 주석 (오탐 수정): .replace 첫 인자로 쓰인 변수의 지울 주석은 판정하지 않는다",
+      "command": "python - <<'PY'\np = 'src/A.cs'\ns = open(p, encoding='utf-8').read()\nold = '''    // 옛 설명\n    public class Old\n    {\n    }\n'''\nnew = ''\ns = s.replace(old, new)\nopen(p, 'w', encoding='utf-8').write(s)\nPY",
       "expect_exit": 0,
-      "expect_not_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
+      "expect_not_contains": "python 스크립트로 소스 파일에 새 주석을 씁니다"
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (델타 음성): .py 대상의 python 대입 새 줄은 통과",
-      "command": "python - <<'PY'\nfrom pathlib import Path\np = Path('tools/gen.py')\ns = p.read_text(encoding='utf-8')\ns = s.replace('    run()', '''    run()\n    total = count + 1\n''')\np.write_text(s, encoding='utf-8')\nPY",
-      "expect_exit": 0,
-      "expect_not_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (델타 음성): 리스트 리터럴 새 줄은 통과",
-      "command": "python - <<'PY'\nfrom pathlib import Path\np = Path('src/A.cs')\ns = p.read_text(encoding='utf-8')\ns = s.replace('            [1, 2],', '''            [1, 2],\n            [3, 4],\n''')\np.write_text(s, encoding='utf-8')\nPY",
-      "expect_exit": 0,
-      "expect_not_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (오탐 수정): .replace 첫 인자로 쓰인 변수의 지울 클래스는 판정하지 않는다",
-      "command": "python - <<'PY'\np = 'src/A.cs'\ns = open(p, encoding='utf-8').read()\nold = '''    public class Old\n    {\n    }\n'''\nnew = ''\ns = s.replace(old, new)\nopen(p, 'w', encoding='utf-8').write(s)\nPY",
-      "expect_exit": 0,
-      "expect_not_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (델타 음성): 같은 이름 지역 선언을 다른 줄 모양으로 다시 쓰면 통과",
-      "command": "python - <<'PY'\np = 'src/view.rs'\ns = open(p, encoding='utf-8').read()\npairs = [(\"        let rows = picker_rows(&ids, f);\", \"\"\"        let rows = picker_rows(\n            &ids,\n            f,\n        );\"\"\")]\nfor a, b in pairs:\n    s = s.replace(a, b)\nopen(p, 'w', encoding='utf-8').write(s)\nPY",
-      "expect_exit": 0,
-      "expect_not_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (델타 음성): let _ 와 경로 패턴 let 은 지역 선언으로 세지 않는다",
-      "command": "python - <<'PY'\np = 'src/a.rs'\ns = open(p, encoding='utf-8').read()\npairs = [('        cx.update(|cx| {', '''        let _ = cx.update(|cx| {\n            let super::store::Source::Market { id } = item else { return };''')]\nfor a, b in pairs:\n    s = s.replace(a, b)\nopen(p, 'w', encoding='utf-8').write(s)\nPY",
-      "expect_exit": 0,
-      "expect_not_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "python 새 코드 (델타 음성): re.sub 둘째 인자의 새 /// 는 차단 유지",
+      "name": "python 새 주석 (델타 음성): re.sub 둘째 인자의 새 /// 는 차단 유지",
       "command": "python - <<'PY'\nimport re\nfrom pathlib import Path\np = Path('src/a.rs')\ns = p.read_text()\ns = re.sub(r'fn a', '''fn a() {}\n\n/// b 설명\nfn b''', s)\np.write_text(s)\nPY",
       "expect_exit": 2,
-      "expect_contains": "python 스크립트로 소스 파일에 새 코드·주석을 씁니다"
+      "expect_contains": "python 스크립트로 소스 파일에 새 주석을 씁니다"
     },
     {
       "hook": "guard-bash.ps1",

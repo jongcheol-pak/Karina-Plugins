@@ -1,4 +1,4 @@
-﻿# python-newcode.ps1 — python·셸 명령(sed·printf·echo·cat·tee)으로 소스 파일에 새 코드·주석을 쓰는 명령 판정 (dot-source 전용) — 근거는 `rules/bash-guard-rationale.md` §22
+﻿# python-newcode.ps1 — python·셸 명령(sed·printf·echo·cat·tee)으로 소스 파일에 새 주석을 쓰는 명령 판정 (dot-source 전용) — 근거는 `rules/bash-guard-rationale.md` §22
 
 $script:PyTargetExts = @{}
 try {
@@ -12,13 +12,8 @@ try {
 $script:PyInvokeRx = '(?i)(?:^|[\s;&|(''"/\\])(?:python3?|py)(?:\.exe)?(?=\s|$|["''])'
 $script:PyWriteRx = [regex]::new('write_text|write_bytes|\.write\(|\bopen\s*\([^)]*?[''"](?:w|a|r\+|wb|ab|w\+|a\+)[''"]')
 $script:PyLiteralRx = [regex]::new('(?s)(?<![A-Za-z0-9_])[rRbBfFuU]{0,2}(''''''.*?''''''|""".*?"""|''(?:[^''\\\r\n]|\\.)*''|"(?:[^"\\\r\n]|\\.)*")')
-$script:PyDeclRx = [regex]::new('^\s*(?:pub\b|public\b|private\b|internal\b|protected\b|export\b|(?:async\s+|unsafe\s+)?(?:fn|struct|enum|impl|trait|mod|const|static|class|interface|function|def|func)\b)')
-$script:PyDeclNameRx = [regex]::new('(?:\b(?:fn|struct|enum|trait|mod|const|static|class|interface|function|def|func|type)\s+|^\s*(?:pub(?:\([^)]*\))?|public|private|internal|protected)\s+(?=[A-Za-z_]\w*\s*:))(?<n>[A-Za-z_]\w*)')
-$script:PyLocalDeclRx = [regex]::new('^\s*(?:(?:var|let(?:\s+mut)?)\s+(?<n>(?!_\b)[A-Za-z_]\w*)\s*[:=](?!:)|(?!(?:let|var|return|else|await|yield|throw|case|in|is|not|and|or|if|elif|while|for|new|print)\b)[A-Za-z_][\w.]*(?:<[\w<>,\s.?\[\]]*>)?(?:\[\])?\??\s+(?<n>[A-Za-z_]\w*)\s*=(?!=))')
-$script:PyFieldRx = [regex]::new('^\s*(?!(?:default|case|else)\b)(?<n>[a-z_]\w*)\s*:(?!:)\s*\S')
 $script:ShellTokenRx = [regex]::new('''[^'']*''|"(?:[^"\\]|\\.)*"|[^\s''"]+')
 $script:SedAddrRx = '^(?:\d+|\$|/(?:\\.|[^/])*/)?(?:,(?:\d+|\$|/(?:\\.|[^/])*/))?\s*'
-$script:PyAttrRx =[regex]::new('^\s*(?:\[[A-Z]\w*(?:\(.*\))?(?:\s*,\s*[A-Z]\w*(?:\(.*\))?)*\]|#!?\[[A-Za-z_][\w:]*(?:\(.*\))?\])\s*$')
 $script:PyPatternArgRx =[regex]::new('(?:\bre\.(?:sub|subn|compile|search|match|fullmatch|findall|finditer|split)|\.replace)\s*\(\s*$')
 $script:PySlashCommentRx =[regex]::new('^\s*(?://|/\*)')
 $script:PyHashCommentRx = [regex]::new('^\s*#(?![\[!])')
@@ -76,24 +71,8 @@ function Get-PythonLiteralLineSet([string]$Script) {
     return , $set
 }
 
-function Test-NewCodeLine([string]$Line, [bool]$Slash, [bool]$Hash, [bool]$InParens = $false) {
-    return ($script:PyDeclRx.IsMatch($Line) -or $script:PyLocalDeclRx.IsMatch($Line) -or $script:PyAttrRx.IsMatch($Line) -or
-        ($Slash -and ((-not $InParens -and $script:PyFieldRx.IsMatch($Line)) -or $script:PySlashCommentRx.IsMatch($Line))) -or ($Hash -and $script:PyHashCommentRx.IsMatch($Line)))
-}
-
-function Get-ParenDepths([string[]]$Lines) {
-    $depth = 0
-    foreach ($l in $Lines) {
-        $depth
-        $depth += ([regex]::Matches($l, '\(').Count - [regex]::Matches($l, '\)').Count)
-    }
-}
-
-function Get-NewCodeLocalName([string]$Line, [bool]$Slash) {
-    $m = $script:PyLocalDeclRx.Match($Line)
-    if ($m.Success) { return $m.Groups['n'].Value }
-    if ($Slash) { $m = $script:PyFieldRx.Match($Line); if ($m.Success) { return $m.Groups['n'].Value } }
-    return $null
+function Test-CommentLine([string]$Line, [bool]$Slash, [bool]$Hash) {
+    return (($Slash -and $script:PySlashCommentRx.IsMatch($Line)) -or ($Hash -and $script:PyHashCommentRx.IsMatch($Line)))
 }
 
 function Test-PythonNewCodeScript([string]$Script, [string]$Baseline = $null) {
@@ -134,33 +113,13 @@ function Test-PythonNewCodeScript([string]$Script, [string]$Baseline = $null) {
         if ($var.Success -and [regex]::IsMatch($Script, '(?:\bre\.(?:sub|subn|search|match|fullmatch|findall|finditer|split)|\.replace)\s*\(\s*' + $var.Groups[1].Value + '\s*,')) { continue }
         $ls = Get-PythonLiteralLines $lits[$i]
         if ($null -eq $ls) { continue }
-        $depths = @(Get-ParenDepths $ls)
-        for ($li = 0; $li -lt $ls.Count; $li++) {
-            $line = $ls[$li]
+        foreach ($line in $ls) {
             $t = $line.Trim()
             if ($t -eq '' -or $known.Contains($t)) { continue }
-            if (-not (Test-NewCodeLine $line $slash $hash ($depths[$li] -gt 0))) { continue }
+            if (-not (Test-CommentLine $line $slash $hash)) { continue }
             $seen = $false
             for ($j = 0; $j -lt $lineSets.Count; $j++) {
                 if ($j -ne $i -and $lineSets[$j].Contains($t)) { $seen = $true; break }
-            }
-            $localName = Get-NewCodeLocalName $line $slash
-            if (-not $seen -and $localName -and -not $script:PyDeclRx.IsMatch($line)) {
-                for ($j = 0; $j -lt $lineSets.Count -and -not $seen; $j++) {
-                    if ($j -eq $i) { continue }
-                    foreach ($o in $lineSets[$j]) {
-                        if ((Get-NewCodeLocalName $o $slash) -ceq $localName) { $seen = $true; break }
-                    }
-                }
-            }
-            $name = $script:PyDeclNameRx.Match($line)
-            if (-not $seen -and $name.Success) {
-                for ($j = 0; $j -lt $lits.Count -and -not $seen; $j++) {
-                    if ($j -eq $i) { continue }
-                    foreach ($o in $script:PyDeclNameRx.Matches($lits[$j])) {
-                        if ($o.Groups['n'].Value -ceq $name.Groups['n'].Value) { $seen = $true; break }
-                    }
-                }
             }
             if (-not $seen) { return @{ Block = $true; Target = $targets[0]; Line = $t } }
         }
@@ -181,7 +140,7 @@ function Get-ShellNewCodeWrites([string]$Cmd, [string]$HeredocRx) {
             $line = $m.Groups['line'].Value
             if ($line -match $script:PyInvokeRx) { continue }
             $t = [regex]::Match($line, '(?:^|[\s;&|(])(?:cat\b[^>\r\n]*?>>?|tee\s+(?:-a\s+)?)\s*(?<t>"[^"]+"|''[^'']+''|[^\s;&|<>]+)')
-            if ($t.Success) { $found.Add(@{ Target = $t.Groups['t'].Value.Trim('"', "'"); Lines = @($m.Groups['body'].Value -split '\r?\n'); Known = @(); CommentOnly = $false }) }
+            if ($t.Success) { $found.Add(@{ Target = $t.Groups['t'].Value.Trim('"', "'"); Lines = @($m.Groups['body'].Value -split '\r?\n'); Known = @() }) }
         }
         $rest = [regex]::Replace($Cmd, $HeredocRx, { param($m) $m.Groups['line'].Value })
     }
@@ -209,11 +168,11 @@ function Get-ShellNewCodeWrites([string]$Cmd, [string]$HeredocRx) {
                     if ($s.Success) {
                         $repl = ConvertFrom-ShellEscapes ($s.Groups['r'].Value -replace '(?<!\\)\\[0-9]|(?<!\\)&', '')
                         $pat = $s.Groups['p'].Value -replace '^\^|(?<!\\)\$$', '' -replace '\\?\((?:\\s|\[ \\t\])[*+]\\?\)', ''
-                        $found.Add(@{ Target = $f; Lines = @($repl -split '\r?\n'); Known = @((ConvertFrom-ShellEscapes $pat) -split '\r?\n'); CommentOnly = -not $repl.Contains("`n") })
+                        $found.Add(@{ Target = $f; Lines = @($repl -split '\r?\n'); Known = @((ConvertFrom-ShellEscapes $pat) -split '\r?\n') })
                         continue
                     }
                     $am = [regex]::Match($e, $script:SedAddrRx + '[aic](?:\\\s*|\s+)(?<t>[\s\S]+)$')
-                    if ($am.Success) { $found.Add(@{ Target = $f; Lines = @((ConvertFrom-ShellEscapes $am.Groups['t'].Value) -split '\r?\n'); Known = @(); CommentOnly = $false }) }
+                    if ($am.Success) { $found.Add(@{ Target = $f; Lines = @((ConvertFrom-ShellEscapes $am.Groups['t'].Value) -split '\r?\n'); Known = @() }) }
                 }
             }
         } elseif ($name -eq 'printf' -or $name -eq 'echo') {
@@ -225,7 +184,7 @@ function Get-ShellNewCodeWrites([string]$Cmd, [string]$HeredocRx) {
             $content = @($argv[0..($r - 1)] | Where-Object { $r -gt 0 -and -not ($_ -match '^-[A-Za-z]*$|^--$') } | ForEach-Object { $_.Trim('"', "'") })
             if ($name -eq 'printf') { $content = @($content | Select-Object -First 1) }
             $text = ConvertFrom-ShellEscapes ($content -join ' ')
-            $found.Add(@{ Target = $target.Trim('"', "'"); Lines = @($text -split '\r?\n'); Known = @(); CommentOnly = $false })
+            $found.Add(@{ Target = $target.Trim('"', "'"); Lines = @($text -split '\r?\n'); Known = @() })
         }
     }
     return , $found
@@ -239,26 +198,10 @@ function Test-ShellNewCode($Write) {
     $hash = $script:PyTargetExts['Hash'] -contains $ext
     if (-not ($slash -or $hash)) { return $null }
     $known = New-Object System.Collections.Generic.HashSet[string]
-    $knownNames = New-Object System.Collections.Generic.HashSet[string]
-    foreach ($k in @($Write.Known)) {
-        [void]$known.Add(([string]$k).Trim())
-        $ln = Get-NewCodeLocalName $k $slash
-        if ($ln) { [void]$knownNames.Add($ln) }
-        foreach ($d in $script:PyDeclNameRx.Matches([string]$k)) { [void]$knownNames.Add($d.Groups['n'].Value) }
-    }
-    $lines = @($Write.Lines | ForEach-Object { [string]$_ })
-    $depths = @(Get-ParenDepths $lines)
-    for ($li = 0; $li -lt $lines.Count; $li++) {
-        $line = $lines[$li]
-        $t = $line.Trim()
-        if ($t -eq '' -or $known.Contains($t)) { continue }
-        $hit = if ($Write.CommentOnly) { ($slash -and $script:PySlashCommentRx.IsMatch($line)) -or ($hash -and $script:PyHashCommentRx.IsMatch($line)) } else { Test-NewCodeLine $line $slash $hash ($depths[$li] -gt 0) }
-        if (-not $hit) { continue }
-        $ln = Get-NewCodeLocalName $line $slash
-        if ($ln -and -not $script:PyDeclRx.IsMatch($line) -and $knownNames.Contains($ln)) { continue }
-        $dn = $script:PyDeclNameRx.Match($line)
-        if ($dn.Success -and $knownNames.Contains($dn.Groups['n'].Value)) { continue }
-        return $t
+    foreach ($k in @($Write.Known)) { [void]$known.Add(([string]$k).Trim()) }
+    foreach ($line in @($Write.Lines)) {
+        $t = ([string]$line).Trim()
+        if ($t -ne '' -and -not $known.Contains($t) -and (Test-CommentLine $line $slash $hash)) { return $t }
     }
     return $null
 }

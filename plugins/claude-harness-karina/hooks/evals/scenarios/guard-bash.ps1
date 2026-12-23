@@ -493,11 +493,11 @@ $pyDir = Join-Path $work 'py-newcode'; New-Item -ItemType Directory $pyDir -Forc
 "from pathlib import Path`np = Path('src/view.rs')`np.write_text(p.read_text() + '''`n/// 새 설명`nfn added() {}`n''')`n" | Set-Content -LiteralPath (Join-Path $pyDir 'gen.py') -Encoding utf8
 "from pathlib import Path`np = Path('src/view.rs')`np.write_text(p.read_text().replace('old_name', 'new_name'))`n" | Set-Content -LiteralPath (Join-Path $pyDir 'ren.py') -Encoding utf8
 $r = Invoke-Hook 'guard-bash.ps1' (@{ tool_name = 'Bash'; cwd = $pyDir; tool_input = @{ command = 'python -I gen.py' } } | ConvertTo-Json -Compress)
-Assert-Case -Name "python 새 코드: Write 로 만든 .py 를 python 으로 돌려 새 /// 를 쓰면 차단 (PN-file)" -R $r -ExpectExit 2 -ExpectContains 'python 스크립트로 소스 파일에 새 코드·주석을 씁니다'
+Assert-Case -Name "python 새 주석: Write 로 만든 .py 를 python 으로 돌려 새 /// 를 쓰면 차단 (PN-file)" -R $r -ExpectExit 2 -ExpectContains 'python 스크립트로 소스 파일에 새 주석을 씁니다'
 $r = Invoke-Hook 'guard-bash.ps1' (@{ tool_name = 'PowerShell'; cwd = $work; tool_input = @{ command = "python `"$(Join-Path $pyDir 'gen.py')`"" } } | ConvertTo-Json -Compress)
-Assert-Case -Name "python 새 코드: PowerShell 도구의 python <파일.py> 도 같은 판정 (PN-ps)" -R $r -ExpectExit 2 -ExpectContains 'python 스크립트로 소스 파일에 새 코드·주석을 씁니다'
+Assert-Case -Name "python 새 주석: PowerShell 도구의 python <파일.py> 도 같은 판정 (PN-ps)" -R $r -ExpectExit 2 -ExpectContains 'python 스크립트로 소스 파일에 새 주석을 씁니다'
 $r = Invoke-Hook 'guard-bash.ps1' (@{ tool_name = 'Bash'; cwd = $pyDir; tool_input = @{ command = 'python ren.py' } } | ConvertTo-Json -Compress)
-Assert-Case -Name "python 새 코드 (음성): .py 파일의 한 줄 치환은 통과 (PN-file-neg)" -R $r -ExpectExit 0 -ExpectNotContains 'python 스크립트로 소스 파일에 새 코드·주석을 씁니다'
+Assert-Case -Name "python 새 주석 (음성): .py 파일의 한 줄 치환은 통과 (PN-file-neg)" -R $r -ExpectExit 0 -ExpectNotContains 'python 스크립트로 소스 파일에 새 주석을 씁니다'
 
 $pyRepo = Join-Path $work 'py-tracked'; New-Item -ItemType Directory $pyRepo -Force | Out-Null
 git -C $pyRepo init -q 2>&1 | Out-Null
@@ -505,72 +505,79 @@ Copy-Item (Join-Path $pyDir 'gen.py') (Join-Path $pyRepo 'gen.py') -Force
 git -C $pyRepo add gen.py 2>&1 | Out-Null
 git -C $pyRepo -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q -m init 2>&1 | Out-Null
 $r = Invoke-Hook 'guard-bash.ps1' (@{ tool_name = 'Bash'; cwd = $pyRepo; tool_input = @{ command = 'python gen.py' } } | ConvertTo-Json -Compress)
-Assert-Case -Name "python 새 코드 (음성): 커밋돼 바뀌지 않은 .py 실행은 통과 (PN-tracked 오탐 수정)" -R $r -ExpectExit 0 -ExpectNotContains 'python 스크립트로 소스 파일에 새 코드·주석을 씁니다'
+Assert-Case -Name "python 새 주석 (음성): 커밋돼 바뀌지 않은 .py 실행은 통과 (PN-tracked 오탐 수정)" -R $r -ExpectExit 0 -ExpectNotContains 'python 스크립트로 소스 파일에 새 주석을 씁니다'
 Copy-Item (Join-Path $pyDir 'gen.py') (Join-Path $pyRepo 'new.py') -Force
 $r = Invoke-Hook 'guard-bash.ps1' (@{ tool_name = 'Bash'; cwd = $pyRepo; tool_input = @{ command = 'python new.py' } } | ConvertTo-Json -Compress)
-Assert-Case -Name "python 새 코드: 레포 안 미추적 .py 실행은 차단 유지 (PN-untracked)" -R $r -ExpectExit 2 -ExpectContains 'python 스크립트로 소스 파일에 새 코드·주석을 씁니다'
+Assert-Case -Name "python 새 주석: 레포 안 미추적 .py 실행은 차단 유지 (PN-untracked)" -R $r -ExpectExit 2 -ExpectContains 'python 스크립트로 소스 파일에 새 주석을 씁니다'
 Add-Content -LiteralPath (Join-Path $pyRepo 'gen.py') -Value 'x = 1' -Encoding utf8
 $r = Invoke-Hook 'guard-bash.ps1' (@{ tool_name = 'Bash'; cwd = $pyRepo; tool_input = @{ command = 'python gen.py' } } | ConvertTo-Json -Compress)
-Assert-Case -Name "python 새 코드 (음성): 커밋 뒤 코드 문자열 없이 수정한 .py 실행은 통과 — HEAD 에 있던 문자열은 판정하지 않는다 (PN-modified 오탐 수정)" -R $r -ExpectExit 0 -ExpectNotContains 'python 스크립트로 소스 파일에 새 코드·주석을 씁니다'
+Assert-Case -Name "python 새 주석 (음성): 커밋 뒤 코드 문자열 없이 수정한 .py 실행은 통과 — HEAD 에 있던 문자열은 판정하지 않는다 (PN-modified 오탐 수정)" -R $r -ExpectExit 0 -ExpectNotContains 'python 스크립트로 소스 파일에 새 주석을 씁니다'
 Add-Content -LiteralPath (Join-Path $pyRepo 'gen.py') -Value "p.write_text(p.read_text() + '''`n/// 수정으로 더한 설명`nfn later() {}`n''')" -Encoding utf8
 $r = Invoke-Hook 'guard-bash.ps1' (@{ tool_name = 'Bash'; cwd = $pyRepo; tool_input = @{ command = 'python gen.py' } } | ConvertTo-Json -Compress)
-Assert-Case -Name "python 새 코드: 커밋 뒤 수정으로 새 /// 문자열을 더한 .py 실행은 차단 (PN-modified-newcode)" -R $r -ExpectExit 2 -ExpectContains 'python 스크립트로 소스 파일에 새 코드·주석을 씁니다'
+Assert-Case -Name "python 새 주석: 커밋 뒤 수정으로 새 /// 문자열을 더한 .py 실행은 차단 (PN-modified-newcode)" -R $r -ExpectExit 2 -ExpectContains 'python 스크립트로 소스 파일에 새 주석을 씁니다'
 
-$pnMsg = 'python 스크립트로 소스 파일에 새 코드·주석을 씁니다'
-$snMsg = '셸 명령으로 소스 파일에 새 코드·주석을 씁니다'
+$pnMsg = 'python 스크립트로 소스 파일에 새 주석을 씁니다'
+$snMsg = '셸 명령으로 소스 파일에 새 주석을 씁니다'
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "python - <<'EOF'`np='src/fixture.rs'`nt=open(p).read()`nt=t.replace('    projects: P,\n}', '    projects: P,\n    dir: PathBuf,\n}')`nopen(p,'w').write(t)`nEOF")
-Assert-Case -Name "python 새 코드: pub 없는 새 필드 줄 → 차단 (PN-field)" -R $r -ExpectExit 2 -ExpectContains $pnMsg
-Assert-Case -Name "python 새 코드: 차단 메시지가 절대 임시 경로 리터럴로 통과하는 길을 알린다 (SN-py-temp-hint)" -R $r -ExpectExit 2 -ExpectContains '절대 임시 경로'
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "python - <<'EOF'`np='/tmp/probe/fixture.rs'`nt=open(p).read()`nt=t.replace('    projects: P,\n}', '    projects: P,\n    dir: PathBuf,\n}')`nopen(p,'w').write(t)`nEOF")
-Assert-Case -Name "python 새 코드 (음성): 대상 리터럴을 절대 임시 경로로 고친 명령은 통과 (SN-py-abs-temp)" -R $r -ExpectExit 0 -ExpectNotContains $pnMsg
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "cd `"`$TEMP/probe`" && printf 'pub fn added() {}\n' >> src/main.rs")
-Assert-Case -Name "셸 새 코드: 앞 cd 가 임시 폴더여도 상대 대상 쓰기는 차단을 유지하고 통과 길을 알린다 (SN-cd-temp)" -R $r -ExpectExit 2 -ExpectContains '절대 임시 경로'
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "printf 'pub fn added() {}\n' >> `"`$TEMP/probe/src/main.rs`"")
-Assert-Case -Name "셸 새 코드 (음성): 대상을 절대 임시 경로로 고친 명령은 통과 (SN-abs-temp)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "python - <<'EOF'`np='cfg.yaml'`nopen(p,'w').write('name: x\nport: 1\n')`nEOF")
-Assert-Case -Name "python 새 코드 (음성): yaml 키 줄은 필드로 보지 않는다 (PN-field-yaml)" -R $r -ExpectExit 0 -ExpectNotContains $pnMsg
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "sed -i '12s|    projects: P,|    projects: P,\n    dir: PathBuf,|' src/fixture.rs")
-Assert-Case -Name "셸 새 코드: sed 다줄 치환으로 새 필드 → 차단 (SN-sed-multi)" -R $r -ExpectExit 2 -ExpectContains $snMsg
+Assert-Case -Name "python 새 주석 (범위 축소): 주석 없는 새 필드 줄은 통과 (PN-code-only)" -R $r -ExpectExit 0 -ExpectNotContains $pnMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "python - <<'EOF'`np='src/fixture.rs'`nt=open(p).read()`nt=t.replace('    projects: P,\n}', '    projects: P,\n    /// 새 설명\n    dir: PathBuf,\n}')`nopen(p,'w').write(t)`nEOF")
+Assert-Case -Name "python 새 주석: 새 필드 위의 새 /// 줄 → 차단하고 그 줄을 짚는다 (PN-field-doc)" -R $r -ExpectExit 2 -ExpectContains '/// 새 설명'
+Assert-Case -Name "python 새 주석: 차단 메시지가 주석 줄만 빼면 통과한다고 알린다 (PN-drop-hint)" -R $r -ExpectExit 2 -ExpectContains '새 주석 줄만 빼고'
+Assert-Case -Name "python 새 주석: 차단 메시지가 절대 임시 경로 리터럴로 통과하는 길을 알린다 (SN-py-temp-hint)" -R $r -ExpectExit 2 -ExpectContains '절대 임시 경로'
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "python - <<'EOF'`np='/tmp/probe/fixture.rs'`nt=open(p).read()`nt=t.replace('    projects: P,\n}', '    projects: P,\n    /// 새 설명\n    dir: PathBuf,\n}')`nopen(p,'w').write(t)`nEOF")
+Assert-Case -Name "python 새 주석 (음성): 대상 리터럴을 절대 임시 경로로 고친 명령은 통과 (SN-py-abs-temp)" -R $r -ExpectExit 0 -ExpectNotContains $pnMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "cd `"`$TEMP/probe`" && printf '// d\npub fn added() {}\n' >> src/main.rs")
+Assert-Case -Name "셸 새 주석: 앞 cd 가 임시 폴더여도 상대 대상 쓰기는 차단을 유지하고 통과 길을 알린다 (SN-cd-temp)" -R $r -ExpectExit 2 -ExpectContains '절대 임시 경로'
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "printf '// d\npub fn added() {}\n' >> `"`$TEMP/probe/src/main.rs`"")
+Assert-Case -Name "셸 새 주석 (음성): 대상을 절대 임시 경로로 고친 명령은 통과 (SN-abs-temp)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
+$snCodeOnly = @(
+    @{ Id = 'sed-s'; Cmd = "sed -i '12s|    projects: P,|    projects: P,\n    dir: PathBuf,|' src/fixture.rs" },
+    @{ Id = 'sed-a'; Cmd = "sed -i '3a\    pub x: u8,' src/a.rs" },
+    @{ Id = 'printf'; Cmd = "printf '\npub fn probe(line: &str) {\n}\n' >> src/a.rs" },
+    @{ Id = 'cat'; Cmd = "cat >> src/a.rs <<'X'`nfn added() {}`nX" }
+)
+foreach ($c in $snCodeOnly) {
+    $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson $c.Cmd)
+    Assert-Case -Name "셸 새 주석 (범위 축소): 주석 없는 새 코드 쓰기는 통과 (SN-code-only-$($c.Id))" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
+}
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "sed -i '12s|    projects: P,|    projects: P,\n    // 새 설명\n    dir: PathBuf,|' src/fixture.rs")
+Assert-Case -Name "셸 새 주석: sed 다줄 치환으로 새 주석 → 차단 (SN-sed-multi)" -R $r -ExpectExit 2 -ExpectContains $snMsg
+Assert-Case -Name "셸 새 주석: 차단 메시지가 주석 줄만 빼면 통과한다고 알린다 (SN-drop-hint)" -R $r -ExpectExit 2 -ExpectContains '새 주석 줄만 빼고'
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "sed -i '112s|/// 옛 설명이다|/// 새로 쓴 설명이다|' src/refresh.rs")
-Assert-Case -Name "셸 새 코드: sed 한 줄 치환으로 doc 주석 줄 교체 → 차단 (SN-sed-comment)" -R $r -ExpectExit 2 -ExpectContains $snMsg
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "sed -i '3a\    pub x: u8,' src/a.rs")
-Assert-Case -Name "셸 새 코드: sed a 명령으로 새 필드 줄 추가 → 차단 (SN-sed-append)" -R $r -ExpectExit 2 -ExpectContains $snMsg
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "printf '\npub fn probe(line: &str) {\n}\n' >> src/a.rs")
-Assert-Case -Name "셸 새 코드: printf >> 로 새 fn → 차단 (SN-printf)" -R $r -ExpectExit 2 -ExpectContains $snMsg
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "echo -e '\nfn added() {}' >> src/a.rs")
-Assert-Case -Name "셸 새 코드: echo -e >> 로 새 fn → 차단 (SN-echo)" -R $r -ExpectExit 2 -ExpectContains $snMsg
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "cat >> src/a.rs <<'X'`nfn added() {}`nX")
-Assert-Case -Name "셸 새 코드: cat >> heredoc 으로 새 fn → 차단 (SN-cat)" -R $r -ExpectExit 2 -ExpectContains $snMsg
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "tee -a src/a.rs <<'X'`npub fn added() {}`nX")
-Assert-Case -Name "셸 새 코드: tee -a heredoc 으로 새 fn → 차단 (SN-tee)" -R $r -ExpectExit 2 -ExpectContains $snMsg
+Assert-Case -Name "셸 새 주석: sed 한 줄 치환으로 doc 주석 줄 교체 → 차단 (SN-sed-comment)" -R $r -ExpectExit 2 -ExpectContains $snMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "sed -i '3a\    // 새 설명' src/a.rs")
+Assert-Case -Name "셸 새 주석: sed a 명령으로 새 주석 줄 추가 → 차단 (SN-sed-append)" -R $r -ExpectExit 2 -ExpectContains $snMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "printf '\n/// d\npub fn probe(line: &str) {\n}\n' >> src/a.rs")
+Assert-Case -Name "셸 새 주석: printf >> 로 새 /// → 차단 (SN-printf)" -R $r -ExpectExit 2 -ExpectContains $snMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "echo -e '\n// d\nfn added() {}' >> src/a.rs")
+Assert-Case -Name "셸 새 주석: echo -e >> 로 새 주석 → 차단 (SN-echo)" -R $r -ExpectExit 2 -ExpectContains $snMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "cat >> src/a.rs <<'X'`n// d`nfn added() {}`nX")
+Assert-Case -Name "셸 새 주석: cat >> heredoc 으로 새 주석 → 차단 (SN-cat)" -R $r -ExpectExit 2 -ExpectContains $snMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "tee -a tools/a.py <<'X'`n# d`nx = 1`nX")
+Assert-Case -Name "셸 새 주석: tee -a heredoc 으로 .py 에 새 # 주석 → 차단 (SN-tee)" -R $r -ExpectExit 2 -ExpectContains $snMsg
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "sed -i '419s| origin_url: None,| origin_url: Some(x),|' src/refresh.rs")
-Assert-Case -Name "셸 새 코드 (음성): sed 한 줄 값 치환은 통과 (SN-sed-value)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "sed -i '140s| origin_url: None,| origin_url: remote\n    .github_slug\n    .map(f),|' src/refresh.rs")
-Assert-Case -Name "셸 새 코드 (음성): 같은 이름 필드의 값을 다줄로 바꾸는 sed 는 통과 (SN-sed-samefield)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson 'sed -i -E ''s/^(\s*)wide: (false|true),$/\1wide: \2,\n\1menu: None,/'' src/a.rs')
-Assert-Case -Name "셸 새 코드: sed 역참조 \1 뒤 \n 으로 새 필드 줄 → 차단 (SN-sed-backref)" -R $r -ExpectExit 2 -ExpectContains $snMsg
-Assert-Case -Name "셸 새 코드: 역참조 차단 사유 줄이 새 필드 줄을 가리킨다 (SN-sed-backref-line)" -R $r -ExpectExit 2 -ExpectContains 'menu: None,'
+Assert-Case -Name "셸 새 주석 (음성): sed 한 줄 값 치환은 통과 (SN-sed-value)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson 'sed -i -E ''s|^(\s*)wide: (false,)$|\1wide: \2\n\1// menu 설명|'' src/a.rs')
+Assert-Case -Name "셸 새 주석: sed 역참조 \1 뒤 \n 으로 새 주석 줄 → 차단하고 그 줄을 짚는다 (SN-sed-backref)" -R $r -ExpectExit 2 -ExpectContains ' : // menu 설명'
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson 'sed -i -E ''s/^(\s*)wide: false,$/\1wide: true,/'' src/a.rs')
-Assert-Case -Name "셸 새 코드 (음성): 줄바꿈 없는 역참조 값 치환은 통과 (SN-sed-backref-value)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson 'sed -i -E ''s/^(\s*)wide: (false|true),$/\1wide: \2,\n\1wide: \2,/'' src/a.rs')
-Assert-Case -Name "셸 새 코드 (음성): 같은 이름 필드 줄을 역참조로 되쓰는 sed 는 통과 (SN-sed-backref-same)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson 'sed -i ''s/^foo: x$/foo: y\nfoo: z/'' src/a.rs')
-Assert-Case -Name "셸 새 코드 (음성): 앵커 달린 패턴의 같은 이름 줄은 기존 항목이라 통과 (SN-sed-anchor 오탐 수정)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson 'sed -i ''s/^mod a;$/&\nmod b;/'' src/a.rs')
-Assert-Case -Name "셸 새 코드: & 로 매치를 되쓴 뒤 \n 으로 새 선언 줄 → 차단 (SN-sed-amp)" -R $r -ExpectExit 2 -ExpectContains 'mod b;'
+Assert-Case -Name "셸 새 주석 (음성): 줄바꿈 없는 역참조 값 치환은 통과 (SN-sed-backref-value)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson 'sed -i -E ''s|^(\s*)// foo$|\1// foo\n\1bar();|'' src/a.rs')
+Assert-Case -Name "셸 새 주석 (음성): 앵커·공백 캡처가 붙은 패턴에 있던 주석 줄은 기존 주석이라 통과 (SN-sed-anchor 오탐 수정)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson 'sed -i ''s|^mod a;$|// b 설명\n&|'' src/a.rs')
+Assert-Case -Name "셸 새 주석: & 로 매치를 되쓰며 앞에 새 주석 줄 → 차단 (SN-sed-amp)" -R $r -ExpectExit 2 -ExpectContains ' : // b 설명'
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "printf -- '- a\n- b\n' >> docs/x.md")
-Assert-Case -Name "셸 새 코드 (음성): 대상 확장자 밖(.md) printf 는 통과 (SN-printf-md)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
-$snCls = "`npublic class Probe { static void Main() { } }`nX"
+Assert-Case -Name "셸 새 주석 (음성): 대상 확장자 밖(.md) printf 는 통과 (SN-printf-md)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
+$snCls = "`n// d`npublic class Probe { static void Main() { } }`nX"
 $snTempPass = @(
     @{ Id = 'SN-temp-assign'; Cmd = "S=`"`$TEMP/karina-plugin/scratch`"; cat > `"`$S/Probe.cs`" <<'X'$snCls" },
     @{ Id = 'SN-temp-env'; Cmd = "cat > `"`$TEMP/probe/Probe.cs`" <<'X'$snCls" },
-    @{ Id = 'SN-tmp-tee'; Cmd = "tee `"`${TMP}/probe/a.rs`" <<'X'`npub fn added() {}`nX" },
+    @{ Id = 'SN-tmp-tee'; Cmd = "tee `"`${TMP}/probe/a.rs`" <<'X'`n// d`npub fn added() {}`nX" },
     @{ Id = 'SN-tmp-literal'; Cmd = "cat > /tmp/probe/a.cs <<'X'$snCls" },
     @{ Id = 'SN-dotdot-nontarget'; Cmd = "cat > /tmp/../x.txt <<'X'$snCls" }
 )
 foreach ($c in $snTempPass) {
     $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson $c.Cmd)
-    Assert-Case -Name "셸 새 코드 (음성): 임시 폴더 쓰기는 변수를 펼쳐 통과 ($($c.Id))" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
+    Assert-Case -Name "셸 새 주석 (음성): 임시 폴더 쓰기는 변수를 펼쳐 통과 ($($c.Id))" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
 }
 $snBlock = @(
     @{ Id = 'SN-dotdot-literal'; Cmd = "cat > /tmp/../../repo/src/Probe.cs <<'X'$snCls" },
@@ -580,12 +587,12 @@ $snBlock = @(
 )
 foreach ($c in $snBlock) {
     $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson $c.Cmd)
-    Assert-Case -Name "셸 새 코드: 임시 폴더 밖으로 풀리는 쓰기는 차단 ($($c.Id))" -R $r -ExpectExit 2 -ExpectContains $snMsg
+    Assert-Case -Name "셸 새 주석: 임시 폴더 밖으로 풀리는 쓰기는 차단 ($($c.Id))" -R $r -ExpectExit 2 -ExpectContains $snMsg
 }
 $env:KARINA_SN_OUTSIDE = $env:TEMP
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "cat > `"`$KARINA_SN_OUTSIDE/Probe.cs`" <<'X'$snCls")
 Remove-Item Env:KARINA_SN_OUTSIDE
-Assert-Case -Name "셸 새 코드: 값이 임시 폴더인 목록 밖 환경변수는 펼치지 않아 차단 (SN-outside-env)" -R $r -ExpectExit 2 -ExpectContains $snMsg
+Assert-Case -Name "셸 새 주석: 값이 임시 폴더인 목록 밖 환경변수는 펼치지 않아 차단 (SN-outside-env)" -R $r -ExpectExit 2 -ExpectContains $snMsg
 $snCondBlock = @(
     @{ Id = 'SN-cond-subshell'; Cmd = "S=src; (S=`"`$TEMP`"); cat > `"`$S/Probe.cs`" <<'X'$snCls" },
     @{ Id = 'SN-cond-and'; Cmd = "S=src; false && S=`"`$TEMP`"; cat > `"`$S/Probe.cs`" <<'X'$snCls" },
@@ -602,7 +609,7 @@ $snCondBlock = @(
 )
 foreach ($c in $snCondBlock) {
     $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson $c.Cmd)
-    Assert-Case -Name "셸 새 코드: 실행되지 않을 수 있는 대입은 풀지 않아 차단 ($($c.Id))" -R $r -ExpectExit 2 -ExpectContains $snMsg
+    Assert-Case -Name "셸 새 주석: 실행되지 않을 수 있는 대입은 풀지 않아 차단 ($($c.Id))" -R $r -ExpectExit 2 -ExpectContains $snMsg
 }
 $snCondPass = @(
     @{ Id = 'SN-cond-and-after'; Cmd = "S=`"`$TEMP/p`"; mkdir -p `"`$S`" && cat > `"`$S/Probe.cs`" <<'X'$snCls" },
@@ -618,21 +625,21 @@ $snCondPass = @(
     @{ Id = 'SN-cond-heredoc-tokens'; Cmd = "cat > `"`$TEMP/a.txt`" <<'Y'`nif (x) {`nY`nS=`"`$TEMP/p`"; cat > `"`$S/Probe.cs`" <<'X'$snCls" }
 )
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "cat > D:/proj/AppData/Local/Temp/src/Probe.cs <<'X'$snCls")
-Assert-Case -Name "셸 새 코드: 사용자 폴더 밖 AppData/Local/Temp 는 임시 폴더가 아니다 → 차단 (SN-appdata-mid)" -R $r -ExpectExit 2 -ExpectContains $snMsg
+Assert-Case -Name "셸 새 주석: 사용자 폴더 밖 AppData/Local/Temp 는 임시 폴더가 아니다 → 차단 (SN-appdata-mid)" -R $r -ExpectExit 2 -ExpectContains $snMsg
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "python - <<'EOF'`nopen('D:/proj/AppData/Local/Temp/src/a.rs','w').write('''/// d`nfn x() {}`n''')`nEOF")
-Assert-Case -Name "python 새 코드: 사용자 폴더 밖 AppData/Local/Temp 는 임시 폴더가 아니다 → 차단 (PN-appdata-mid)" -R $r -ExpectExit 2 -ExpectContains $pnMsg
+Assert-Case -Name "python 새 주석: 사용자 폴더 밖 AppData/Local/Temp 는 임시 폴더가 아니다 → 차단 (PN-appdata-mid)" -R $r -ExpectExit 2 -ExpectContains $pnMsg
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "cat > C:/Users/u/AppData/Local/Temp/probe/Probe.cs <<'X'$snCls")
-Assert-Case -Name "셸 새 코드 (음성): 사용자 폴더 아래 AppData/Local/Temp 는 통과 (SN-appdata-user)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
+Assert-Case -Name "셸 새 주석 (음성): 사용자 폴더 아래 AppData/Local/Temp 는 통과 (SN-appdata-user)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "cat > /c/Users/u/AppData/Local/Temp/probe/Probe.cs <<'X'$snCls")
-Assert-Case -Name "셸 새 코드 (음성): Git Bash 꼴 사용자 Temp 도 통과 (SN-appdata-gitbash)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
+Assert-Case -Name "셸 새 주석 (음성): Git Bash 꼴 사용자 Temp 도 통과 (SN-appdata-gitbash)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
 foreach ($c in $snCondPass) {
     $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson $c.Cmd)
-    Assert-Case -Name "셸 새 코드 (음성): 무조건 실행되는 대입은 그대로 펼쳐 통과 ($($c.Id))" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
+    Assert-Case -Name "셸 새 주석 (음성): 무조건 실행되는 대입은 그대로 펼쳐 통과 ($($c.Id))" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
 }
-$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "python - <<'EOF'`nopen('/tmp/../repo/src/a.rs','w').write('pub fn x() {}\n')`nEOF")
-Assert-Case -Name "python 새 코드: /tmp/../ 로 빠지는 경로는 임시 폴더가 아니다 → 차단 (PN-dotdot)" -R $r -ExpectExit 2 -ExpectContains $pnMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "python - <<'EOF'`nopen('/tmp/../repo/src/a.rs','w').write('// d\npub fn x() {}\n')`nEOF")
+Assert-Case -Name "python 새 주석: /tmp/../ 로 빠지는 경로는 임시 폴더가 아니다 → 차단 (PN-dotdot)" -R $r -ExpectExit 2 -ExpectContains $pnMsg
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "python - <<'EOF'`nopen('/tmp/../a.rs','w').write('x = 1')`nEOF")
-Assert-Case -Name "python 새 코드 (음성): /tmp/../ 경로라도 한 줄 리터럴은 통과 (PN-dotdot-oneline)" -R $r -ExpectExit 0 -ExpectNotContains $pnMsg
+Assert-Case -Name "python 새 주석 (음성): /tmp/../ 경로라도 한 줄 리터럴은 통과 (PN-dotdot-oneline)" -R $r -ExpectExit 0 -ExpectNotContains $pnMsg
 }
 
 if (Test-ScenarioUnit 3) {
