@@ -10,6 +10,7 @@ try {
 } catch {}
 
 $script:PyInvokeRx = '(?i)(?:^|[\s;&|(''"/\\])(?:python3?|py)(?:\.exe)?(?=\s|$|["''])'
+$script:PyScriptWriteRx = '(?:>|\btee\s+(?:-a\s+)?)\s*(?:"[^"]+\.py"|''[^'']+\.py''|\S+\.py\b)'
 $script:PyWriteRx = [regex]::new('write_text|write_bytes|\.write\(|\bopen\s*\([^)]*?[''"](?:w|a|r\+|wb|ab|w\+|a\+)[''"]')
 $script:PyLiteralRx = [regex]::new('(?s)(?<![A-Za-z0-9_])[rRbBfFuU]{0,2}(''''''.*?''''''|""".*?"""|''(?:[^''\\\r\n]|\\.)*''|"(?:[^"\\\r\n]|\\.)*")')
 $script:ShellTokenRx = [regex]::new('''[^'']*''|"(?:[^"\\]|\\.)*"|[^\s''"]+')
@@ -25,7 +26,7 @@ function Get-PythonInvocations([string]$Cmd, [string]$HeredocRx) {
     if ($HeredocRx) {
         foreach ($m in [regex]::Matches($Cmd, $HeredocRx)) {
             $line = $m.Groups['line'].Value
-            if ($line -match $script:PyInvokeRx -or $line -match '>\s*\S+\.py\b') {
+            if ($line -match $script:PyInvokeRx -or $line -match $script:PyScriptWriteRx) {
                 $found.Add(@{ Kind = 'heredoc'; Text = $m.Groups['body'].Value })
             }
         }
@@ -140,7 +141,7 @@ function Get-ShellNewCodeWrites([string]$Cmd, [string]$HeredocRx) {
             $line = $m.Groups['line'].Value
             if ($line -match $script:PyInvokeRx) { continue }
             $t = [regex]::Match($line, '(?:^|[\s;&|(])(?:cat\b[^>\r\n]*?>>?|tee\s+(?:-a\s+)?)\s*(?<t>"[^"]+"|''[^'']+''|[^\s;&|<>]+)')
-            if ($t.Success) { $found.Add(@{ Target = $t.Groups['t'].Value.Trim('"', "'"); Lines = @($m.Groups['body'].Value -split '\r?\n'); Known = @() }) }
+            if ($t.Success) { $found.Add(@{ Target = $t.Groups['t'].Value.Trim('"', "'"); Lines = @($m.Groups['body'].Value -split '\r?\n'); Known = @(); Whole = ($t.Value -notmatch '>>|\btee\s+-a\b') }) }
         }
         $rest = [regex]::Replace($Cmd, $HeredocRx, { param($m) $m.Groups['line'].Value })
     }
@@ -190,6 +191,13 @@ function Get-ShellNewCodeWrites([string]$Cmd, [string]$HeredocRx) {
     return , $found
 }
 
+function Get-ShellStringLineFlags([string]$Target, [string[]]$Lines) {
+    try { . (Join-Path $PSScriptRoot 'comment-lines.ps1') } catch { return @() }
+    $flags = Get-CommentStringLineFlags $Target $Lines
+    if ($null -eq $flags) { return @() }
+    return $flags
+}
+
 function Test-ShellNewCode($Write) {
     $target = [string]$Write.Target
     if (-not $target -or (Test-PythonTempPath $target) -or -not $script:PyTargetExts['Slash']) { return $null }
@@ -199,9 +207,14 @@ function Test-ShellNewCode($Write) {
     if (-not ($slash -or $hash)) { return $null }
     $known = New-Object System.Collections.Generic.HashSet[string]
     foreach ($k in @($Write.Known)) { [void]$known.Add(([string]$k).Trim()) }
-    foreach ($line in @($Write.Lines)) {
-        $t = ([string]$line).Trim()
-        if ($t -ne '' -and -not $known.Contains($t) -and (Test-CommentLine $line $slash $hash)) { return $t }
+    $lines = @($Write.Lines)
+    $inString = $null
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        $t = ([string]$lines[$i]).Trim()
+        if ($t -eq '' -or $known.Contains($t) -or -not (Test-CommentLine $lines[$i] $slash $hash)) { continue }
+        if ($Write.Whole -and $null -eq $inString) { $inString = @(Get-ShellStringLineFlags $target $lines) }
+        if ($Write.Whole -and $i -lt $inString.Count -and $inString[$i]) { continue }
+        return $t
     }
     return $null
 }
