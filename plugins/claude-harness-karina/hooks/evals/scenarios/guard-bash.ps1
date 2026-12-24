@@ -555,6 +555,18 @@ $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "cat >> src/a.rs <<'X'`n// d`nfn
 Assert-Case -Name "셸 새 주석: cat >> heredoc 으로 새 주석 → 차단 (SN-cat)" -R $r -ExpectExit 2 -ExpectContains $snMsg
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "tee -a tools/a.py <<'X'`n# d`nx = 1`nX")
 Assert-Case -Name "셸 새 주석: tee -a heredoc 으로 .py 에 새 # 주석 → 차단 (SN-tee)" -R $r -ExpectExit 2 -ExpectContains $snMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "cat > `".artifacts/docs2.py`" <<'X'`np='README.md'; s=open(p).read()`ns=s[:9]+'''## 필요한 프로그램`n`n## 처음 받은 뒤`n'''+s[9:]`nopen(p,'w').write(s)`nX")
+Assert-Case -Name "셸 새 주석 (음성): .py 삼중 따옴표 문자열 안의 마크다운 제목은 통과 (SN-py-string 오탐 수정)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "tee tools/gen.ps1 <<'X'`n`$t = @'`n# 제목`n'@`nX")
+Assert-Case -Name "셸 새 주석 (음성): .ps1 here-string 안의 # 줄은 통과 (SN-ps-string)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "cat > tools/a.py <<'X'`ns='''## 제목`n## 본문`n'''`n# 진짜 주석`nX")
+Assert-Case -Name "셸 새 주석: 문자열이 닫힌 뒤의 # 주석은 차단하고 그 줄을 짚는다 (SN-py-string-after)" -R $r -ExpectExit 2 -ExpectContains ' : # 진짜 주석'
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "cat >> tools/a.py <<'X'`n'''`n# 새 주석`nX")
+Assert-Case -Name "셸 새 주석: 덧붙이는 조각은 따옴표 짝을 알 수 없어 차단을 유지 (SN-py-string-append)" -R $r -ExpectExit 2 -ExpectContains $snMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "cat > `"C:/my repo/gen.py`" <<'X'`nopen('src/a.py','a').write('''`n# 새 주석`nx = 1`n''')`nX`npython `"C:/my repo/gen.py`"")
+Assert-Case -Name "python 새 주석: 공백 든 경로에 만들어 돌리는 .py 의 본문도 판정해 차단 (PN-quoted-script)" -R $r -ExpectExit 2 -ExpectContains $pnMsg
+$r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "tee tools/gen.py <<'X'`nopen('src/a.py','a').write('''`n# 새 주석`nx = 1`n''')`nX`npython tools/gen.py")
+Assert-Case -Name "python 새 주석: tee 로 만들어 돌리는 .py 의 본문도 판정해 차단 (PN-tee-script)" -R $r -ExpectExit 2 -ExpectContains $pnMsg
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "sed -i '419s| origin_url: None,| origin_url: Some(x),|' src/refresh.rs")
 Assert-Case -Name "셸 새 주석 (음성): sed 한 줄 값 치환은 통과 (SN-sed-value)" -R $r -ExpectExit 0 -ExpectNotContains $snMsg
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson 'sed -i -E ''s|^(\s*)wide: (false,)$|\1wide: \2\n\1// menu 설명|'' src/a.rs')
