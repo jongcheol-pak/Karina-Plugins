@@ -112,6 +112,13 @@ Assert-Case -Name "guard-comment: 기존 파일 Write 의 원래 주석은 다�
 $gcTempFile = Join-Path ([System.IO.Path]::GetTempPath()) 'karina-gc-scratch.py'
 $r = Invoke-GcWrite $gcTempFile "# 스크래치 설명`nx = 1"
 Assert-Case -Name "guard-comment: 시스템 임시 폴더 아래 파일은 통과" -R $r -ExpectExit 0 -ExpectSilent $true
+$gcKeep = Join-Path $env:LOCALAPPDATA 'karina-plugin'
+$r = Invoke-GcWrite (Join-Path $gcKeep 'scratch\gc-probe\probe.py') "# 설명`nx = 1"
+Assert-Case -Name "guard-comment: 보관 루트 scratch 아래 파일은 통과" -R $r -ExpectExit 0 -ExpectSilent $true
+foreach ($sub in 'scratchx\probe.py', 'scratch\..\backup\probe.py', 'backup\probe.py', 'verify\probe.py') {
+    $r = Invoke-GcWrite (Join-Path $gcKeep $sub) "# 설명`nx = 1"
+    Assert-Case -Name "guard-comment: 보관 루트의 $sub 는 차단" -R $r -ExpectExit 2 -ExpectContains $gcBlock
+}
 
 function New-GcRepo([string]$Name, [hashtable]$Files, [switch]$GitFile) {
     $d = Join-Path $gc $Name

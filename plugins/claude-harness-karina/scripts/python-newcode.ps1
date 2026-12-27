@@ -58,7 +58,10 @@ function Test-PythonTempPath([string]$Path) {
     if ($p -match '(^|/)\.\.(/|$)') { return $false }
     if ($p -match '(?i)^(/tmp/|(?:[a-z]:|/[a-z]|/mnt/[a-z])/Users/[^/]+/AppData/Local/Temp/)') { return $true }
     $tmp = ([System.IO.Path]::GetTempPath() -replace '\\', '/').TrimEnd('/')
-    return ($tmp -and $p.StartsWith($tmp + '/', [System.StringComparison]::OrdinalIgnoreCase))
+    if ($tmp -and $p.StartsWith($tmp + '/', [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+    if (-not $env:LOCALAPPDATA) { return $false }
+    $keepScratch = ($env:LOCALAPPDATA -replace '\\', '/').TrimEnd('/') + '/karina-plugin/scratch/'
+    return ($p -replace '^/(?:mnt/)?([A-Za-z])/', '$1:/').StartsWith($keepScratch, [System.StringComparison]::OrdinalIgnoreCase)
 }
 
 function Get-PythonLiteralLineSet([string]$Script) {

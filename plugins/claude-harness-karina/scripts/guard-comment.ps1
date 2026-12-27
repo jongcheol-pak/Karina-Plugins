@@ -13,6 +13,8 @@ function Invoke-GuardComment($Data, [string]$File) {
     $fullPath = try { [System.IO.Path]::GetFullPath($File) -replace '/', '\' } catch { $File -replace '/', '\' }
     $tempRoot = [System.IO.Path]::GetTempPath().TrimEnd('\', '/') -replace '/', '\'
     if ($tempRoot -and $fullPath.StartsWith($tempRoot + '\', [System.StringComparison]::OrdinalIgnoreCase)) { return $pass }
+    $keepScratch = if ($env:LOCALAPPDATA) { ($env:LOCALAPPDATA -replace '/', '\').TrimEnd('\') + '\karina-plugin\scratch\' } else { $null }
+    if ($keepScratch -and $fullPath.StartsWith($keepScratch, [System.StringComparison]::OrdinalIgnoreCase)) { return $pass }
 
     $pairs = @()
     switch ([string]$Data.tool_name) {

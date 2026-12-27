@@ -737,6 +737,28 @@ $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "python - <<'EOF'`nopen('/tmp/..
 Assert-Case -Name "python 새 주석: /tmp/../ 로 빠지는 경로는 임시 폴더가 아니다 → 차단 (PN-dotdot)" -R $r -ExpectExit 2 -ExpectContains $pnMsg
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "python - <<'EOF'`nopen('/tmp/../a.rs','w').write('x = 1')`nEOF")
 Assert-Case -Name "python 새 주석 (음성): /tmp/../ 경로라도 한 줄 리터럴은 통과 (PN-dotdot-oneline)" -R $r -ExpectExit 0 -ExpectNotContains $pnMsg
+$ksFwd = ($env:LOCALAPPDATA -replace '\\', '/') + '/karina-plugin'
+$ksMsys = $ksFwd -replace '^([A-Za-z]):', '/$1'
+$ksPass = @(
+    @{ Id = 'KS-py'; Cmd = "python - <<'EOF'`nopen('$ksFwd/scratch/a.rs','w').write('// d\npub fn x() {}\n')`nEOF" },
+    @{ Id = 'KS-sh'; Cmd = "cat > `"$ksFwd/scratch/p/Probe.cs`" <<'X'$snCls" },
+    @{ Id = 'KS-env'; Cmd = "cat > `"`$LOCALAPPDATA/karina-plugin/scratch/Probe.cs`" <<'X'$snCls" },
+    @{ Id = 'KS-msys'; Cmd = "cat > `"$ksMsys/scratch/Probe.cs`" <<'X'$snCls" }
+)
+foreach ($c in $ksPass) {
+    $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson $c.Cmd)
+    Assert-Case -Name "새 주석: 보관 루트 scratch 쓰기는 통과 ($($c.Id))" -R $r -ExpectExit 0 -ExpectNotContains '새 주석을 씁니다'
+}
+$ksBlock = @(
+    @{ Id = 'KS-dotdot'; Cmd = "cat > `"$ksFwd/scratch/../../repo/a.cs`" <<'X'$snCls" },
+    @{ Id = 'KS-sibling'; Cmd = "cat > `"$ksFwd/scratchx/a.cs`" <<'X'$snCls" },
+    @{ Id = 'KS-backup'; Cmd = "cat > `"$ksFwd/backup/a.cs`" <<'X'$snCls" },
+    @{ Id = 'KS-verify'; Cmd = "python - <<'EOF'`nopen('$ksFwd/verify/a.rs','w').write('// d\npub fn x() {}\n')`nEOF" }
+)
+foreach ($c in $ksBlock) {
+    $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson $c.Cmd)
+    Assert-Case -Name "새 주석: 보관 루트 scratch 밖 쓰기는 차단 ($($c.Id))" -R $r -ExpectExit 2 -ExpectContains '새 주석을 씁니다'
+}
 }
 
 if (Test-ScenarioUnit 3) {
