@@ -247,18 +247,40 @@ function Get-ShellWriteHits {
     return , $hits
 }
 
+$script:TrackedPlanSedRx = [regex]::new('^\s*(?:cd[ \t]+(?:"(?<dir>(?:[A-Za-z]:|/[A-Za-z])/[^"$`\\\r\n]*)"|''(?<dir>(?:[A-Za-z]:|/[A-Za-z])/[^''"$`\\\r\n]*)''|(?<dir>(?:[A-Za-z]:|/[A-Za-z])/[A-Za-z0-9_./:-]*))[ \t]*(?:&&|;|\r?\n)\s*)?sed[ \t]+-i(?:[ \t]+-E)?[ \t]+''(?<expr>[^'']*)''[ \t]+(?:\./)?plan\.md(?:[ \t]+2>(?:&1|/dev/null))?[ \t]*(?=$|;|\r?\n|&&|\|)')
+function Save-PlanBeforeSed([string]$Dir) {
+    $keep = Join-Path ([System.IO.Path]::GetTempPath()) 'karina-plugin/scratch'
+    [void][System.IO.Directory]::CreateDirectory($keep)
+    $name = 'plan-before-sed-' + (Split-Path -Leaf $Dir) + '-' + [DateTime]::Now.ToString('yyyyMMdd-HHmmss-fff') + '.md'
+    [System.IO.File]::Copy((Join-Path $Dir 'plan.md'), (Join-Path $keep $name))
+}
+function Test-TrackedPlanSed([string]$Cmd, [string]$Cwd, [string[]]$Hits) {
+    if ($script:IsPsTool -or $Hits.Count -ne 1 -or $Hits[0] -ne 'sed -i' -or $Cmd.Contains('<<')) { return $false }
+    $m = $script:TrackedPlanSedRx.Match($Cmd)
+    if (-not $m.Success -or $m.Groups['expr'].Value.Contains('plan.md')) { return $false }
+    $dir = if ($m.Groups['dir'].Success) { $m.Groups['dir'].Value -replace '^/([A-Za-z])/', '$1:/' } else { $Cwd }
+    try {
+        if (-not $dir -or -not [System.IO.Directory]::Exists($dir)) { return $false }
+        $null = & git -C $dir cat-file -e 'HEAD:./plan.md' 2>$null
+        if ($LASTEXITCODE -ne 0) { return $false }
+        Save-PlanBeforeSed $dir
+        return $true
+    } catch { return $false }
+}
+
 # block-plan-write: plan.md 를 대상으로 하는 쓰기 명령 차단 — 근거는 `rules/bash-guard-rationale.md` §10
 function Invoke-BlockPlanWrite {
     param($data)
     $cmd = $data.tool_input.command
     if ([string]::IsNullOrWhiteSpace($cmd)) { return New-HookResult }
     $hits = Get-ShellWriteHits $cmd { param($a) $a -match '(^|[\\/])plan\.md$' }
-    if ($hits.Count -eq 0) { return New-HookResult }
+    if ($hits.Count -eq 0 -or (Test-TrackedPlanSed $cmd ([string]$data.cwd) $hits)) { return New-HookResult }
     $where = (($hits | Select-Object -Unique) -join ', ')
     return New-HookResult -Block $true -Stderr @(
         "[HARNESS] BLOCKED: plan.md 를 스크립트로 쓰려 합니다.",
         "감지된 쓰기 구문: $where.",
-        "gitignore 라 잘못 쓰면 복구할 수 없습니다 — 전체 교체는 Write, 부분 수정은 Edit 도구로 하세요(`plan/SKILL.md` 「Step 5」). 읽기는 막지 않습니다.",
+        "잘못 쓰면 승인된 계획을 잃습니다 — 전체 교체는 Write, 부분 수정은 Edit 도구로 하세요(`plan/SKILL.md` 「Step 5」). 읽기는 막지 않습니다.",
+        "git 에 커밋된 plan.md 면 명령 맨 앞의 sed -i '<식>' plan.md 하나는 통과합니다(앞에는 cd '<절대 경로>' && 만 둘 수 있고, 식은 작은따옴표로 감쌉니다).",
         '임시 폴더의 픽스처 plan.md 도 셸 명령으로는 쓸 수 없습니다(명령만 보고는 실제로 어디에 쓰는지 확인할 수 없습니다) — Write 도구로 그 경로에 쓰거나, 쓰는 코드를 Write 도구로 만든 스크립트 파일 안에 두고 그 파일을 실행하세요.'
     ) -Context "plan.md 쓰기가 차단됐습니다($where). Write·Edit 도구를 쓰세요 — 그 둘은 파일 상태를 추적해 잘림을 막습니다."
 }

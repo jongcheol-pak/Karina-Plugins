@@ -434,6 +434,91 @@ $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "sed -i 's/a/b/' /d/repo/plan.md
 Assert-Case -Name "bpw: 절대 경로 plan.md 의 sed -i 차단 (BPW12 미탐 보완)" -R $r -ExpectExit 2 -ExpectContains '스크립트로 쓰려 합니다'
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson "Set-Content -Path 'C:\r\plan.md' -Value x")
 Assert-Case -Name "bpw: 백슬래시 경로 plan.md 의 Set-Content 차단 (BPW13 미탐 보완)" -R $r -ExpectExit 2 -ExpectContains '스크립트로 쓰려 합니다'
+
+$tpMark = '스크립트로 쓰려 합니다'
+$tpRoot = Join-Path $work 'tracked plan'
+New-Item -ItemType Directory $tpRoot -Force | Out-Null
+$tpOn = Join-Path $tpRoot 'on repo'; $tpOff = Join-Path $tpRoot 'off'; $tpAdded = Join-Path $tpRoot 'added'
+foreach ($d in $tpOn, $tpOff, $tpAdded) {
+    New-Item -ItemType Directory $d -Force | Out-Null
+    git -C $d init -q 2>&1 | Out-Null
+    [System.IO.File]::WriteAllText((Join-Path $d 'plan.md'), "- [ ] T1 a`n")
+}
+git -C $tpOn add plan.md 2>&1 | Out-Null
+git -C $tpOn -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q -m init 2>&1 | Out-Null
+git -C $tpAdded add plan.md 2>&1 | Out-Null
+$tpOnFwd = $tpOn -replace '\\', '/'
+$tpOnMsys = $tpOnFwd -replace '^([A-Za-z]):', '/$1'
+$tpSed = "sed -i 's/^- \[ \]/- [\/]/' plan.md"
+function Invoke-TpCase([string]$Command, [string]$Cwd, [string]$Tool = 'Bash') {
+    $o = @{ tool_name = $Tool; tool_input = @{ command = $Command } }
+    if ($Cwd) { $o.cwd = $Cwd }
+    return Invoke-Hook 'guard-bash.ps1' ($o | ConvertTo-Json -Compress)
+}
+$tpPass = @(
+    @{ Name = '추적되는 plan.md 의 상대 경로 sed -i'; Cmd = $tpSed; Cwd = $tpOn },
+    @{ Name = '-E 와 뒤에 붙은 조회'; Cmd = "sed -i -E 's/a/b/' ./plan.md 2>/dev/null; grep -n T1 plan.md | head -3"; Cwd = $tpOn },
+    @{ Name = '맨 앞 cd 로 간 따옴표 공백 경로'; Cmd = "cd `"$tpOnFwd`"; $tpSed"; Cwd = $tpOff },
+    @{ Name = '맨 앞 cd 의 /d/ 꼴 경로'; Cmd = "cd '$tpOnMsys' && $tpSed"; Cwd = $tpOff }
+)
+$tpTmpSaved = @{ TMP = $env:TMP; TEMP = $env:TEMP; TMPDIR = $env:TMPDIR }
+$tpTmp = Join-Path $tpRoot 'tmp'; New-Item -ItemType Directory $tpTmp -Force | Out-Null
+$tpTmpBad = Join-Path $tpRoot 'tmp-bad'; New-Item -ItemType Directory $tpTmpBad -Force | Out-Null
+[System.IO.File]::WriteAllText((Join-Path $tpTmpBad 'karina-plugin'), 'x')
+try {
+    $env:TMP = $tpTmp; $env:TEMP = $tpTmp; $env:TMPDIR = $tpTmp
+    foreach ($c in $tpPass) {
+        $r = Invoke-TpCase $c.Cmd $c.Cwd
+        Assert-Case -Name "plan-sed: $($c.Name) 은 통과" -R $r -ExpectExit 0 -ExpectSilent $true
+    }
+    $tpCopies = @(Get-ChildItem -Path (Join-Path $tpTmp 'karina-plugin/scratch') -Filter 'plan-before-sed-*.md' -ErrorAction SilentlyContinue)
+    $tpBody = (@($tpCopies | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) } | Select-Object -Unique) -join '|')
+    Assert-Case -Name 'plan-sed: 통과할 때마다 고치기 전 내용의 사본을 남긴다' -R @{ code = [int]($tpBody -cne "- [ ] T1 a`n"); out = "copies=$($tpCopies.Count)" } -ExpectExit 0 -ExpectContains "copies=$($tpPass.Count)"
+    $env:TMP = $tpTmpBad; $env:TEMP = $tpTmpBad; $env:TMPDIR = $tpTmpBad
+    $r = Invoke-TpCase $tpSed $tpOn
+    Assert-Case -Name 'plan-sed: 사본을 남기지 못하면 차단' -R $r -ExpectExit 2 -ExpectContains $tpMark
+} finally { foreach ($k in $tpTmpSaved.Keys) { [Environment]::SetEnvironmentVariable($k, $tpTmpSaved[$k]) } }
+$tpPath = $env:PATH
+try {
+    $env:PATH = ''
+    $r = Invoke-TpCase $tpSed $tpOn
+} finally { $env:PATH = $tpPath }
+Assert-Case -Name 'plan-sed: git 을 실행하지 못하면 차단' -R $r -ExpectExit 2 -ExpectContains $tpMark
+$tpDeny = @(
+    @{ Name = '추적되지 않는 plan.md'; Cmd = $tpSed; Cwd = $tpOff },
+    @{ Name = 'git add 만 하고 커밋하지 않은 plan.md'; Cmd = $tpSed; Cwd = $tpAdded },
+    @{ Name = 'cwd 없는 입력'; Cmd = $tpSed; Cwd = '' },
+    @{ Name = '파일 인자가 둘인 sed'; Cmd = "sed -i 's/a/b/' ../off/plan.md plan.md"; Cwd = $tpOn },
+    @{ Name = 'cd 를 & 로 뒤로 보낸 꼴'; Cmd = "cd `"$tpOnFwd`" & $tpSed"; Cwd = $tpOff },
+    @{ Name = 'cd 를 파이프로 이은 꼴'; Cmd = "cd `"$tpOnFwd`" | $tpSed"; Cwd = $tpOff },
+    @{ Name = 'cd 가 || 로 이어진 꼴'; Cmd = "cd `"$tpOnFwd`" || $tpSed"; Cwd = $tpOff },
+    @{ Name = 'cd 가 둘인 꼴'; Cmd = "cd `"$tpOnFwd`"; cd ../off; $tpSed"; Cwd = $tpOn },
+    @{ Name = 'cd 뒤 줄바꿈으로 경로를 떼어 놓은 꼴'; Cmd = "cd`n`"$tpOnFwd`"; $tpSed"; Cwd = $tpOff },
+    @{ Name = '앞에 pushd 가 온 꼴'; Cmd = "pushd ../off; $tpSed"; Cwd = $tpOn },
+    @{ Name = '앞에 eval 이 온 꼴'; Cmd = "eval 'cd ../off'; $tpSed"; Cwd = $tpOn },
+    @{ Name = '앞에 source 가 온 꼴'; Cmd = "source go.sh; $tpSed"; Cwd = $tpOn },
+    @{ Name = '서브셸 안의 cd 뒤 sed'; Cmd = "(cd ../off; $tpSed)"; Cwd = $tpOn },
+    @{ Name = '없는 폴더로 cd'; Cmd = "cd `"$tpOnFwd/none`"; $tpSed"; Cwd = $tpOff },
+    @{ Name = '따옴표 없는 공백 경로로 cd'; Cmd = "cd $tpOnFwd; $tpSed"; Cwd = $tpOff },
+    @{ Name = '따옴표 없는 중괄호 경로로 cd'; Cmd = "cd D:/{a,b}; $tpSed"; Cwd = $tpOff },
+    @{ Name = '따옴표 없는 글롭 경로로 cd'; Cmd = "cd D:/a*; $tpSed"; Cwd = $tpOff },
+    @{ Name = '/tmp 로 cd'; Cmd = "cd /tmp/x; $tpSed"; Cwd = $tpOn },
+    @{ Name = '식의 w 로 다른 plan.md 를 쓰는 sed'; Cmd = "sed -i 's/a/b/w ../off/plan.md' plan.md"; Cwd = $tpOn },
+    @{ Name = '큰따옴표 식의 명령 치환'; Cmd = "sed -i `"s/a/`$(date)/`" plan.md"; Cwd = $tpOn },
+    @{ Name = '변수로 넘긴 대상'; Cmd = "P='plan.md'; sed -i 's/a/b/' `$P"; Cwd = $tpOn },
+    @{ Name = '상위 경로 대상'; Cmd = "sed -i 's/a/b/' ../off/plan.md"; Cwd = $tpOn },
+    @{ Name = 'heredoc 이 함께 든 명령'; Cmd = "$tpSed; bash <<'E'`necho x`nE"; Cwd = $tpOn },
+    @{ Name = '뒤에서 다시 쓰는 sed 둘'; Cmd = "$tpSed; cd ../off; $tpSed"; Cwd = $tpOn },
+    @{ Name = '뒤에 리다이렉트 쓰기가 붙은 꼴'; Cmd = "$tpSed; echo x > plan.md"; Cwd = $tpOn },
+    @{ Name = '추적 레포의 python 쓰기'; Cmd = "python -c `"open('plan.md','w').write('x')`""; Cwd = $tpOn },
+    @{ Name = '추적 레포의 리다이렉트 쓰기'; Cmd = 'echo x > plan.md'; Cwd = $tpOn }
+)
+foreach ($c in $tpDeny) {
+    $r = Invoke-TpCase $c.Cmd $c.Cwd
+    Assert-Case -Name "plan-sed: $($c.Name) 은 차단" -R $r -ExpectExit 2 -ExpectContains $tpMark
+}
+$r = Invoke-TpCase $tpSed $tpOn 'PowerShell'
+Assert-Case -Name 'plan-sed: PowerShell 도구는 차단' -R $r -ExpectExit 2 -ExpectContains $tpMark
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson 'echo x > "D:\Personal Project\r\plan.md"')
 Assert-Case -Name "bpw: 따옴표로 감싼 공백 경로 plan.md 리다이렉션 차단 (BPW14 미탐 보완)" -R $r -ExpectExit 2 -ExpectContains '스크립트로 쓰려 합니다'
 $r = Invoke-Hook 'guard-bash.ps1' (New-BashJson 'python -c "from pathlib import Path; Path(''plan.md'').write_text(''x'')"')
