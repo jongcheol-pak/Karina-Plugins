@@ -38,17 +38,17 @@
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: 역슬래시 든 커밋 heredoc 차단이 git commit -F 를 안내한다",
-      "command": "git commit -m \"$(cat <<'MSG'\n문서: 경로 C:\\\\Users 를 적는다\nMSG\n)\"",
-      "expect_exit": 2,
-      "expect_contains": "git commit -F <파일>"
+      "name": "역슬래시 둘이 든 실행 heredoc 은 조용히 통과 (차단 삭제)",
+      "command": "python - <<'PY'\nx = 'C:\\\\'\nprint(len(x))\nPY",
+      "expect_exit": 0,
+      "expect_silent": true
     },
     {
       "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: 커밋이 아닌 heredoc 역슬래시 차단은 git commit -F 를 내지 않는다",
-      "command": "python - <<'PY'\nx = 'C:\\\\'\nprint(len(x))\nPY",
-      "expect_exit": 2,
-      "expect_not_contains": "git commit -F"
+      "name": "역슬래시 둘이 든 sed -i 는 조용히 통과 (차단 삭제)",
+      "command": "sed -i 's/a\\\\.b/c/' f.txt",
+      "expect_exit": 0,
+      "expect_silent": true
     },
     {
       "hook": "block-destructive.ps1",
@@ -1380,154 +1380,6 @@
       "command": "time find ~ -name x",
       "expect_exit": 0,
       "expect_contains": "루트 전역 탐색 감지"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: 따옴표 heredoc 본문의 역슬래시 둘 차단",
-      "command": "python - <<'PY'\nx = 'C:\\\\'\nprint(len(x))\nPY",
-      "expect_exit": 2,
-      "expect_contains": "역슬래시 둘이 bash 에 하나로 넘어갑니다"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: python -c 의 작은따옴표 인자 안 역슬래시 둘 차단",
-      "command": "python -c 'print(\"a\\\\b\")'",
-      "expect_exit": 2,
-      "expect_contains": "역슬래시 둘이 bash 에 하나로 넘어갑니다"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: 따옴표 없는 heredoc 본문의 역슬래시 둘 차단",
-      "command": "cat <<EOF\na\\\\b\nEOF",
-      "expect_exit": 2,
-      "expect_contains": "역슬래시 둘이 bash 에 하나로 넘어갑니다"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: cat > 파일 heredoc 본문의 역슬래시 둘 차단",
-      "command": "cat > x.txt <<'EOF'\na\\\\b\nEOF",
-      "expect_exit": 2,
-      "expect_contains": "역슬래시 둘이 bash 에 하나로 넘어갑니다"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: python -c 의 큰따옴표 인자 안 역슬래시 넷 차단",
-      "command": "python -c \"print(len('C:\\\\\\\\'))\"",
-      "expect_exit": 2,
-      "expect_contains": "역슬래시 둘이 bash 에 하나로 넘어갑니다"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소 (음성 짝): grep 의 작은따옴표 패턴은 경고 없음(경고 경로 삭제)",
-      "command": "grep 'a\\\\.b' f",
-      "expect_exit": 0,
-      "expect_not_contains": "역슬래시"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소 (음성 짝): printf 의 작은따옴표 인자는 경고 없음(경고 경로 삭제)",
-      "command": "printf '%s' 'a\\\\b'",
-      "expect_exit": 0,
-      "expect_not_contains": "역슬래시"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: sed -i 의 작은따옴표 안 역슬래시 둘 차단 (2026-11-14 이후 실해 12회 꼴)",
-      "command": "sed -i 's/\\\\r\\\\n/\\\\r?\\\\n/g' src/a.rs",
-      "expect_exit": 2,
-      "expect_contains": "쓰기형 sed·perl"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: sed -i -E 와 묶음 -Ei 의 작은따옴표 역슬래시 둘 차단",
-      "command": "sed -i -E 's/a\\\\.b/c/' f.txt && sed -Ei 's/x\\\\.y/z/' g.txt",
-      "expect_exit": 2,
-      "expect_contains": "쓰기형 sed·perl"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: sed --in-place 의 작은따옴표 역슬래시 둘 차단",
-      "command": "sed --in-place 's/a\\\\.b/c/' f.txt",
-      "expect_exit": 2,
-      "expect_contains": "쓰기형 sed·perl"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: perl -i -pe 의 작은따옴표 역슬래시 둘 차단",
-      "command": "perl -i -pe 's/a\\\\.b/c/' f.txt",
-      "expect_exit": 2,
-      "expect_contains": "쓰기형 sed·perl"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소 (델타 음성): sed -n 의 작은따옴표 역슬래시 둘은 경고 없음(경고 경로 삭제)",
-      "command": "sed -n '/a\\\\.b/p' f.txt",
-      "expect_exit": 0,
-      "expect_not_contains": "역슬래시"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소 (델타 음성): sed -i 의 큰따옴표 역슬래시 둘은 통과",
-      "command": "sed -i \"s/a\\\\.b/c/\" f.txt",
-      "expect_exit": 0,
-      "expect_not_contains": "BLOCKED"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소 (델타 음성): 역슬래시 없는 sed -i 는 통과",
-      "command": "sed -i 's/a/b/' f.txt && grep 'x\\\\.y' g.txt",
-      "expect_exit": 0,
-      "expect_not_contains": "BLOCKED"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소 (델타 음성): python -c 의 역슬래시 하나는 경고도 차단도 없다",
-      "command": "python -c 'print(\"a\\nb\")'",
-      "expect_exit": 0,
-      "expect_not_contains": "역슬래시"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: 큰따옴표 안 역슬래시 넷도 경고 없음(경고 경로 삭제)",
-      "command": "echo \"a\\\\\\\\b\"",
-      "expect_exit": 0,
-      "expect_not_contains": "역슬래시"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: PowerShell 도구는 경고하지 않는다",
-      "tool_name": "PowerShell",
-      "command": "python -c \"x = 'C:\\\\'\"; Write-Output 'a\\\\b'",
-      "expect_exit": 0,
-      "expect_not_contains": "역슬래시"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: 큰따옴표 안 역슬래시 둘은 경고하지 않는다",
-      "command": "echo \"a\\\\b\"",
-      "expect_exit": 0,
-      "expect_not_contains": "역슬래시"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: heredoc 본문의 역슬래시 하나는 경고하지 않는다",
-      "command": "python - <<'PY'\nprint('a\\nb')\nPY",
-      "expect_exit": 0,
-      "expect_not_contains": "역슬래시"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: 역슬래시 없는 heredoc 은 경고하지 않는다",
-      "command": "python - <<'PY'\nprint(1)\nPY",
-      "expect_exit": 0,
-      "expect_not_contains": "역슬래시"
-    },
-    {
-      "hook": "guard-bash.ps1",
-      "name": "역슬래시 축소: 작은따옴표 안 역슬래시 하나는 경고하지 않는다",
-      "command": "printf '%s\\n' x",
-      "expect_exit": 0,
-      "expect_not_contains": "역슬래시"
     },
     {
       "hook": "guard-bash.ps1",

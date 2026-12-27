@@ -3,13 +3,13 @@
 > `guard-bash.ps1`의 주석에서 옮긴 판정 근거다. 스크립트에는 각 자리에 이 문서의 절을 가리키는 1줄만 남겼다.
 > **문면을 요약하지 않고 이동만 했다** — 이관은 이동이지 요약이 아니다.
 
-## §1 검사 14종을 한 프로세스에서 수행하는 이유
+## §1 검사 13종을 한 프로세스에서 수행하는 이유
 
 ```
-# guard-bash.ps1 — PreToolUse hook: Bash/PowerShell 도구 호출 시 14종 검사를 한 프로세스에서 수행
+# guard-bash.ps1 — PreToolUse hook: Bash/PowerShell 도구 호출 시 13종 검사를 한 프로세스에서 수행
 #
 # 담당 조항(정본: `skills/DESIGN.md`의 hook 담당 조항 표):
-#   E2 외부·비가역 작업 승인 · E3 커밋 시크릿 · E7 task 체크박스 갱신 · E18 Windows Bash 도구 역슬래시 축소(heredoc·python -c 차단 · 그 밖 경고) · E19 task 완료 커밋의 소스 감사 누락 경고 · E21 python 으로 소스에 새 주석 쓰기 차단 · E22 앱 조작 검증 레포의 BASE worktree 경고.
+#   E2 외부·비가역 작업 승인 · E3 커밋 시크릿 · E7 task 체크박스 갱신 · E19 task 완료 커밋의 소스 감사 누락 경고 · E21 python 으로 소스에 새 주석 쓰기 차단 · E22 앱 조작 검증 레포의 BASE worktree 경고.
 #   부수 경고 셋(전역 탐색·위험값 대입·참조 문서 통째 읽기)은 대응하는 독립 hook이 없고 이 파일이 유일한 실행 경로다.
 #
 # block-destructive는 여기 합치지 않는다 — 끌 수 없는 마지막 방어선이라 이 파일의 로드 실패가
@@ -24,9 +24,9 @@
 #   미수행된다(fail-open). 커밋 판정 라이브러리 둘의 부재는 그 검사만 빼고 stderr 로 가시화한다.
 ```
 
-**코드에서 옮긴 주석(2026-10-17 — 예산 처방 ③ 이동)**: 아래 검사 함수 8종(2026-11-02 에 더한 `Invoke-WarnTaskAudit` 은 `task-audit-rationale.md`, `Invoke-BashBackslash` 는 이 문서 §21)의 판정 근거는 이 문서가 정본이다(v1.225.0에 삭제된 `bash-hook-lib.ps1` 의 주석을 옮긴 것).
+**코드에서 옮긴 주석(2026-10-17 — 예산 처방 ③ 이동)**: 아래 검사 함수 8종(2026-11-02 에 더한 `Invoke-WarnTaskAudit` 은 `task-audit-rationale.md`)의 판정 근거는 이 문서가 정본이다(v1.225.0에 삭제된 `bash-hook-lib.ps1` 의 주석을 옮긴 것).
 
-## §2 검사 14종을 한 프로세스에 담는 구조
+## §2 검사 13종을 한 프로세스에 담는 구조
 
 v1.225.0이 Bash 계열 hook 을 `guard-bash.ps1` 하나로 통폐합하며 공유 모듈 `bash-hook-lib.ps1` 을 삭제했다.
 종전에는 검사 로직을 그 모듈에 두고 ① 검사마다 standalone 래퍼 ② 단일 디스패처
@@ -35,9 +35,9 @@ dot-source 는 넷 남아 있다 — 커밋 시점 검사인 `guard-commit-secre
 
 현행 구조:
 
-- **검사 14종 중 11종이 `guard-bash.ps1` 안의 함수다** — `Invoke-WarnLocalOps`(§13) ·
-  `Invoke-RequireTaskCheckbox` · `Invoke-BlockPlanWrite` · `Invoke-BlockInstalledAssetWrite`(§23) · `Invoke-WarnGlobalFind` · `Invoke-BashBackslash` · `Invoke-WarnDangerousAssignment` · `Invoke-BlockPythonNewCode`(I/O — 인자 `.py` 파일 읽기 — 만 여기 있고 판정은 `python-newcode.ps1` 의 순수 함수다, §22) · `Invoke-WarnBaseWorktree`(§24) · `Invoke-WarnScreenVerifier`(§25) · `Invoke-WarnReferenceCat`(§26).
-  **나머지 넷 — `Invoke-WarnCommitSecrets`(`guard-commit-secrets.ps1`) · `Invoke-WarnStaleDocs`
+- **검사 13종 중 10종이 `guard-bash.ps1` 안의 함수다** — `Invoke-WarnLocalOps`(§13) ·
+  `Invoke-RequireTaskCheckbox` · `Invoke-BlockPlanWrite` · `Invoke-BlockInstalledAssetWrite`(§23) · `Invoke-WarnGlobalFind` · `Invoke-WarnDangerousAssignment` · `Invoke-BlockPythonNewCode`(I/O — 인자 `.py` 파일 읽기 — 만 여기 있고 판정은 `python-newcode.ps1` 의 순수 함수다, §22) · `Invoke-WarnBaseWorktree`(§24) · `Invoke-WarnScreenVerifier`(§25) · `Invoke-WarnReferenceCat`(§26).
+  **나머지 셋 — `Invoke-WarnCommitSecrets`(`guard-commit-secrets.ps1`) · `Invoke-WarnStaleDocs`
   (`guard-stale-docs.ps1`) · `Invoke-WarnTaskAudit`(`guard-task-audit.ps1`) — 은 별도 파일에 있고 dot-source 한다** — 커밋 시점 검사는 스캔 캡·
   우회 변수·시크릿 패턴 연동을 담아 크기가 따로 놀고, 분리해 두어야 골든이 그 파일만 단독
   프로브할 수 있다. **dot-source 는 명령에 `commit` 이 있을 때만 하고 존재는 매 호출 확인한다** —
@@ -49,17 +49,16 @@ dot-source 는 넷 남아 있다 — 커밋 시점 검사인 `guard-commit-secre
   오인하지 말 것**(`evals/check-stale-refs.py` 의 DEAD 목록이 이 다섯을 뺀 이유).
 - **함수 계약**: 파싱된 `$data`(hook stdin JSON) → 결과 객체
   `@{ Block = [bool]; Stderr = [string[]]; Context = [string] }`.
-  **`Block = $true`(exit 2)를 내는 경로는 아홉이다** — `guard-bash.ps1` 5곳(`bash-backslash` ·
-  `block-plan-write` 의 plan.md 스크립트 쓰기 · `block-installed-write` 의 설치본 자산 셸 쓰기 ·
+  **`Block = $true`(exit 2)를 내는 경로는 일곱이다** — `guard-bash.ps1` 4곳(`block-plan-write` 의 plan.md 스크립트 쓰기 · `block-installed-write` 의 설치본 자산 셸 쓰기 ·
   `require-task-checkbox` · `block-python-newcode`) + `warn-commit-secrets` 2곳(`guard-commit-secrets.ps1`
   의 시크릿 검출·스캔 캡 초과)
   + `warn-task-audit` 1곳(`guard-task-audit.ps1` 의 (RED) task 완료 커밋 RED 줄 누락 — `task-audit-rationale.md` §2).
-  `check-block-coverage.py` 는 경로가 아니라 차단 사유 문자열을 세어 「guard-bash 경로 6 · guard-commit-secrets 경로 2 ·
-  guard-task-audit 경로 1」(합 9)을 낸다 — `block-python-newcode` 한 경로가 python·셸 두 사유를
-  내기 때문이다. 14검사 중 차단하는 것은 이 7종이고, 나머지 경고 전용 7종은 `Block` 을 세우지 않는다.
+  `check-block-coverage.py` 는 경로가 아니라 차단 사유 문자열을 세어 「guard-bash 경로 5 · guard-commit-secrets 경로 2 ·
+  guard-task-audit 경로 1」(합 8)을 낸다 — `block-python-newcode` 한 경로가 python·셸 두 사유를
+  내기 때문이다. 13검사 중 차단하는 것은 이 6종이고, 나머지 경고 전용 7종은 `Block` 을 세우지 않는다.
   출력·exit 번역은 파일 하단의 단일 caller 가 하고, 각 함수는 「판정 → 결과」만 낸다.
 - **한 검사의 예외는 나머지를 막지 않는다** — `foreach` 안에서 `try/catch` 로 격리하고
-  안전측으로 통과시킨다. 열다섯 중 하나가 깨져 전체가 침묵하는 것을 막는다.
+  안전측으로 통과시킨다. 열셋 중 하나가 깨져 전체가 침묵하는 것을 막는다.
 - **`New-HookResult` 생성기는 `guard-bash.ps1` 에 있다** — 커밋 판정 라이브러리는 커밋 명령에서만
   불러오므로 거기 두면 나머지 아홉 검사가 돌 수 없다. 라이브러리를 단독 dot-source 하는 골든
   프로브는 같은 정의를 직접 둔다.
@@ -138,7 +137,7 @@ dot-source 는 넷 남아 있다 — 커밋 시점 검사인 `guard-commit-secre
 
 ```
 # 순서: 원 hooks.json 순서에서 block-destructive(별도 스크립트)만 앞으로 뺀 나머지 3종 + warn-global-find(v1.183.0 신설)
-#   + bash-backslash(v2.72.0 신설 — warn-global-find 바로 뒤 · v3.13.0 에 차단을 더하며 `warn-` 접두를 뗐다) + warn-dangerous-assignment(v1.199.0 신설). 뒤 셋은 대응하는 독립 hook 스크립트가 없고 이 디스패처가
+#   + warn-dangerous-assignment(v1.199.0 신설). 뒤 둘은 대응하는 독립 hook 스크립트가 없고 이 디스패처가
 #   유일한 실행 경로다. **새 검사는 경고 출력 순서를 지키는 자리에 넣는다** — 경고를 내는 검사 사이에 끼우면 기존 출력 순서가 바뀐다. `block-plan-write` 는 차단 전용(경고를 내지 않는다)이라 `require-task-checkbox` 뒤에 두어도 순서가 움직이지 않는다.
 ```
 
@@ -307,21 +306,11 @@ dot-source 는 넷 남아 있다 — 커밋 시점 검사인 `guard-commit-secre
 
 같은 판정이 `guard-write.ps1` 에도 있다(`write-gate-rationale.md` §25) — 두 파일의 상향 탐색이 갈리면 쓰기는 통과하고 커밋은 막히는 조합이 생긴다.
 
-## §21 Windows Bash 도구의 역슬래시 축소
+## §21 Windows Bash 도구의 역슬래시 축소 — 차단 삭제(2026-12-27)
 
-**Windows 의 Bash 도구는 명령 문자열의 역슬래시 둘(`\\`)을 bash 에 넘기기 전에 하나로 줄인다 — 작은따옴표·따옴표 heredoc 안에서도 그렇다.** 실측(2026-11-02, win32): `printf '%s\n' 'a\\b'` → `a\b`(bash 원래 동작이면 `a\\b`) · `python - <<'PY'` 안 `x = 'C:\\'` → `SyntaxError: unterminated string literal … perhaps you escaped the end quote?`. hook 이 받는 `tool_input.command` 에는 줄기 전의 `\\` 가 그대로 있어(이벤트 로그 대조) 실행 전에 그 자리를 짚을 수 있다. PowerShell 도구는 보존한다(`'a\\b' | Format-Hex` → `61 5C 5C 62`).
+**`bash-backslash` 차단을 지웠다.** 전제는 「Windows 의 Bash 도구가 명령의 역슬래시 둘을 bash 에 넘기기 전에 하나로 줄인다」(2026-11-02 실측)였고, Claude Code 2.1.358 에서는 재현되지 않는다. 훅을 끈 `claude -p`(`disableAllHooks`)에서 네 꼴을 재니 모두 그대로 전달됐다 — 실행 heredoc · 파일로 쓰는 heredoc · `python -c` 의 작은따옴표 인자 · `sed -i` 의 작은따옴표 식. 어느 버전에서 고쳐졌는지는 모른다.
 
-**트리거는 셋이다** — ① heredoc 본문(따옴표 유무 무관)의 역슬래시 둘 ② heredoc 본문을 걷은 나머지의 작은따옴표 문자열 안 역슬래시 둘 ③ 같은 나머지의 큰따옴표 문자열 안 역슬래시 넷 이상. **큰따옴표 안 둘은 대상이 아니다** — 도구가 하나로 줄인 뒤에도 bash 큰따옴표 규칙의 결과가 원래와 같다(`echo "a\\b"`·`echo "C:\\"` 실측 — 각각 `a\b`·`C:\`). 넷은 원래 둘로 남을 것이 하나가 된다.
-
-**Windows(`$env:OS -eq 'Windows_NT'`)에서만 낸다** — macOS·Linux 는 실측하지 않았고, 축소가 도구 자체인지 Windows 의 인자 전달층인지 갈리지 않았다. `$IsWindows` 를 쓰지 않는 이유는 PowerShell 5.1 에 그 자동 변수가 없어(폴백 경로) 경고가 조용히 꺼지기 때문이다.
-
-**트리거 ① 과, ②·③ 중 `python`·`python3`·`py` 의 `-c` 인자인 것은 차단(`exit 2`)이고, 나머지 ②·③ 은 통과다(이벤트 이름 `bash-backslash`).** 처음(v2.72.0)에는 전부 경고였다 — 문면 규칙이 3개 파일 6자리에 있었는데도 재발해(사용자 보고 — 워커 4회) 문면을 경고 hook 으로 올렸다(`skills/DESIGN.md` §5 E18). 경고로도 막지 못했다: 2026-11-11~12 Karina 체인(plan 4~11) 워커 전사에서 `\\` 가 든 Bash 명령 73회 중 65회에 경고가 붙었고, 그중 40회는 같은 세션에서 이미 경고를 받은 뒤였으며, 실제로 깨진 13회는 모두 python heredoc 이나 `python -c` 였다. 경고는 결과와 함께 와 첫 호출을 막지 못한다. 그래서 사용자 지시(2026-11-13 「차단으로 올림」)로 실해가 난 두 꼴만 차단으로 올렸다(`docs/harness-conventions.md` 「안전 임계 hook 의 차단 동작 변경」 ⑤). **그 밖(grep·sed·printf 의 따옴표 패턴)은 막지도 알리지도 않는다** — 같은 달 이벤트 로그에서 경고 273회 중 144회가 그 꼴이었는데 실해는 없었고, 따옴표 파싱이 차단 경로에 들어가면 오탐이 곧 막힘이 된다. 그 꼴의 경고는 2026-12-15 지웠다 — 두 달 경고 808회가 읽을 것만 늘렸다(사용자 답 「전체 수정」). 같은 명령을 다시 내도 통과하지 않는다.
-
-**쓰기형 `sed`·`perl`(`-i`·`-i.bak`·`-Ei` 같은 묶음·`--in-place`)이 있는 세그먼트의 작은따옴표 문자열에 역슬래시 둘이 있으면 차단한다(2026-11-19 사용자 지시 「쓰기형만 차단」 — 비안전 차단 신설 ⑤).** 읽기형은 결과가 화면에 나와 틀리면 보이지만, 쓰기형은 줄어든 패턴이 맞지 않으면 아무 말 없이 적용되지 않거나 다른 자리를 고친다. 2026-11-14~19 전사에서 작은따옴표 `\\` 가 든 `sed -i` 가 12회(WorkTools 9 — 예 `sed -i 's/\\r\\n/\\r?\\n/g'` 는 bash 가 `\r\n` 을 받아 의도한 리터럴과 맞지 않는다) 있었다(reflect 0dbc67aa). 큰따옴표 둘은 위 이유로 대상이 아니고, 읽기형(`sed -n`·grep·printf)은 2026-11-13 기각대로 경고로 남는다. 세그먼트는 `&&`·`||`·`;`·`|`·줄바꿈으로 나누고 따옴표를 걷은 나머지에서 명령·옵션을 본다 — 파싱이 실패하면 통과시킨다(fail-open). 기존 heredoc·`python -c` 차단 판정 뒤에 둔다.
-
-**차단 메시지는 명령이 `git commit` 이면 「Write 로 메시지 파일을 만들어 `git commit -F <파일>`」 한 줄을 더 낸다(2026-11-20)** — 14일 로그의 이 차단 41건 중 3건이 커밋 heredoc 이었고, 종전 안내(「python <파일> 로 실행」)는 커밋 본문에는 맞지 않았다.
-
-**입력에 `agent_id` 가 실리면(서브에이전트) heredoc·`python -c` 차단에 「경로는 `/` 로 쓰고, python 안의 역슬래시 글자는 `chr(92)` 로」 한 줄을 더 낸다(2026-11-29 · reflect ccb4d5d6)** — 처방의 Write·PowerShell 도구가 `screen-verifier`(tools: Bash, Read, Glob, Grep, Skill) 같은 에이전트에 없어, Karina plan 4 검증 에이전트 둘이 차단 뒤 Write 를 불러 「No such tool available: Write」 를 2회 받았다. `$(printf '\134')` 는 따옴표 heredoc·작은따옴표 `python -c` 안에서 치환되지 않아(차단이 걸리는 두 자리) 쓰지 않는다. 쓰기형 `sed`·`perl` 차단에는 싣지 않는다 — 파일을 고치지 않는 검증 에이전트가 갈 자리가 아니다. `agent_type` 은 `--agent` 메인 세션에도 실려 거름 필드로 쓰지 않는다(`reply-language-rationale.md`).
+전제가 사라진 뒤에도 2026-12-15~26 전사에서 Opus 5.6 을 264번 막았다(현행 훅 중 가장 많다). 같은 증상(따옴표 heredoc 의 `SyntaxError`, 맞지 않는 `sed -i` 패턴)이 다시 보이면 `printf '%s' 'a\\b' | od -c` 로 먼저 잰다 — 역슬래시가 하나만 나오면 축소가 돌아온 것이다.
 
 ## §22 block-python-newcode: python·셸 명령(sed·printf·echo·cat·tee)으로 소스 파일에 새 주석을 쓰는 명령 차단
 

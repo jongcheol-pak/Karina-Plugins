@@ -1,4 +1,4 @@
-﻿# guard-bash.ps1 — PreToolUse hook: Bash/PowerShell 도구 호출 시 14종 검사를 한 프로세스에서 수행 — 근거는 `rules/bash-guard-rationale.md` §1
+﻿# guard-bash.ps1 — PreToolUse hook: Bash/PowerShell 도구 호출 시 13종 검사를 한 프로세스에서 수행 — 근거는 `rules/bash-guard-rationale.md` §1
 
 $script:GbEntryAt = [DateTime]::Now
 
@@ -147,54 +147,6 @@ function Invoke-WarnGlobalFind {
     $msg = "[GLOBAL FIND WARNING] 루트 전역 탐색 감지 (시작점: $where) — 이 명령은 Bash 도구 시한 안에 끝나지 않고, 시한을 넘기면 백그라운드로 넘어가 끝날 때까지 CPU를 먹습니다. 세션이 먼저 끝나면 find가 고아로 남을 수 있고, 커널에 갇히면 재부팅 전까지 안 죽습니다."
     $ctx = "루트 전역 탐색($where)은 Bash 도구 시한 안에 끝나지 않아 백그라운드에서 오래 돌고, 세션이 먼저 끝나면 회수 불가능한 고아 프로세스를 남길 수 있습니다. 탐색 시작점을 좁히거나(예: ~/.cargo/registry), 프로젝트 안을 찾는 것이라면 Glob 도구를 쓰세요."
     return New-HookResult -Stderr @($msg) -Context $ctx
-}
-
-# bash-backslash: Windows Bash 도구가 명령의 역슬래시 둘을 하나로 줄이는 자리 — heredoc 본문·python -c 인자·쓰기형 sed·perl 은 차단 — 근거는 `rules/bash-guard-rationale.md` §21
-$script:BackslashAgentHow = '  - Write·PowerShell 도구가 없는 서브에이전트면 경로는 / 로 쓰고, python 안의 역슬래시 글자는 chr(92) 로 만드세요(heredoc·python -c 안에서도 그대로 돕니다).'
-function Invoke-BashBackslash {
-    param($data)
-    if ($script:IsPsTool -or $env:OS -ne 'Windows_NT') { return New-HookResult }
-    $cmd = [string]$data.tool_input.command
-    if ($cmd.IndexOf('\\') -lt 0) { return New-HookResult }
-
-    $blockAt = New-Object System.Collections.Generic.List[string]
-    foreach ($hm in [regex]::Matches($cmd, $script:HeredocBlockRx)) {
-        if ($hm.Groups['body'].Value.Contains('\\')) { $blockAt.Add('heredoc 본문'); break }
-    }
-    $rest = Remove-HeredocBodyForJudge $cmd
-    foreach ($pc in [regex]::Matches($rest, '(?i)(?:^|[\s;&|(])(?:python3?|py)(?:\.exe)?(?:\s+-[A-Za-z]+)*?\s+-c\s+(''[^'']*''|"(?:[^"\\]|\\.)*")')) {
-        $arg = $pc.Groups[1].Value
-        if (($arg.StartsWith("'") -and $arg.Contains('\\')) -or ($arg.StartsWith('"') -and $arg.Contains('\\\\'))) { $blockAt.Add('python -c 인자'); break }
-    }
-    if ($blockAt.Count -gt 0) {
-        $at = $blockAt -join ' · '
-        $commitHow = if ($cmd -match '(?i)\bgit\b[^\r\n;|&]*\bcommit\b') { @('  - 커밋 본문이면 Write 도구로 메시지 파일을 만들어 git commit -F <파일> 로 넘기거나 PowerShell 도구로 보내세요.') } else { @() }
-        $agentHow = if ($data.agent_id) { @($script:BackslashAgentHow) } else { @() }
-        return New-HookResult -Block $true -Stderr (@(
-            "[HARNESS] BLOCKED: 역슬래시 둘이 bash 에 하나로 넘어갑니다 — $at",
-            "  - Windows 의 Bash 도구는 명령을 bash 에 넘기기 전에 역슬래시 둘을 하나로 줄입니다 — 따옴표 heredoc 안에서도 줄어, Python 의 'C:\\' 같은 문자열은 닫는 따옴표를 잃고 \\n 은 실제 줄바꿈이 됩니다.",
-            '  - 역슬래시가 든 스크립트는 Write 도구로 파일을 만들어 python <파일> 로 실행하거나, PowerShell 도구로 보내세요(PowerShell 도구는 그대로 넘깁니다).') + $agentHow + $commitHow + @(
-            '  - 같은 명령을 다시 내도 통과하지 않습니다.'))
-    }
-    $inPlace = $false
-    try {
-        foreach ($seg in ($rest -split '&&|\|\||[;|\r\n]')) {
-            $bare = $seg -replace '''[^'']*''', "''" -replace '"(?:[^"\\]|\\.)*"', '""'
-            if ($bare -notmatch '(?:^|[\s(])(?:sed|perl)(?:\.exe)?\s' -or $bare -notmatch '\s(?:-[A-Za-z]*i\S*|--in-place\S*)(?=\s|$)') { continue }
-            foreach ($sq in [regex]::Matches($seg, '''[^'']*''')) {
-                if ($sq.Value.Contains('\\')) { $inPlace = $true; break }
-            }
-            if ($inPlace) { break }
-        }
-    } catch { $inPlace = $false }
-    if ($inPlace) {
-        return New-HookResult -Block $true -Stderr @(
-            '[HARNESS] BLOCKED: 역슬래시 둘이 bash 에 하나로 넘어갑니다 — 쓰기형 sed·perl(-i)의 작은따옴표 문자열',
-            "  - Windows 의 Bash 도구가 역슬래시 둘을 하나로 줄여, 's/\\r\\n/…/' 같은 치환이 의도와 다른 패턴으로 돌아 조용히 적용되지 않거나 다른 곳을 고칩니다.",
-            '  - 치환은 PowerShell 도구(-replace)나 Edit 도구로 하세요(PowerShell 도구는 그대로 넘깁니다).',
-            '  - 같은 명령을 다시 내도 통과하지 않습니다.')
-    }
-    return New-HookResult
 }
 
 # warn-dangerous-assignment: 위험 경로를 담은 변수를 삭제 명령에 쓰는 형태 경고 — 근거는 `rules/bash-guard-rationale.md` §5
@@ -857,7 +809,7 @@ function Write-GbSlowEvent {
     } catch {}
 }
 
-# 검사 14종을 한 프로세스에 담는 구조 — 근거는 `rules/bash-guard-rationale.md` §2
+# 검사 13종을 한 프로세스에 담는 구조 — 근거는 `rules/bash-guard-rationale.md` §2
 # 순서: 원 hooks.json 순서에서 block-destructive — 근거는 `rules/bash-guard-rationale.md` §8
 $checks = @(
     @{ fn = 'Invoke-WarnLocalOps';        name = 'warn-local-ops' },
@@ -866,7 +818,6 @@ $checks = @(
     @{ fn = 'Invoke-BlockInstalledAssetWrite'; name = 'block-installed-write' },
     @{ fn = 'Invoke-WarnCommitSecrets';   name = 'warn-commit-secrets' },
     @{ fn = 'Invoke-WarnGlobalFind';      name = 'warn-global-find' },
-    @{ fn = 'Invoke-BashBackslash';       name = 'bash-backslash' },
     @{ fn = 'Invoke-WarnDangerousAssignment'; name = 'warn-dangerous-assignment' },
     @{ fn = 'Invoke-WarnStaleDocs';       name = 'warn-stale-docs' },
     @{ fn = 'Invoke-WarnTaskAudit';       name = 'warn-task-audit' },
