@@ -258,6 +258,7 @@ function Test-TrackedPlanSed([string]$Cmd, [string]$Cwd, [string[]]$Hits) {
     if ($script:IsPsTool -or $Hits.Count -ne 1 -or $Hits[0] -ne 'sed -i' -or $Cmd.Contains('<<')) { return $false }
     $m = $script:TrackedPlanSedRx.Match($Cmd)
     if (-not $m.Success -or $m.Groups['expr'].Value.Contains('plan.md')) { return $false }
+    if ($m.Groups['dir'].Value -match '[. ](?:/|$)') { return $false }
     $dir = if ($m.Groups['dir'].Success) { $m.Groups['dir'].Value -replace '^/([A-Za-z])/', '$1:/' } else { $Cwd }
     try {
         if (-not $dir -or -not [System.IO.Directory]::Exists($dir)) { return $false }
